@@ -208,6 +208,9 @@ class OrderChatNotificationService
 
             $chatHistory->order_id = $order->id;
             $chatHistory->order_code = (string) $order->order_code;
+            if (\Illuminate\Support\Facades\Schema::hasColumn('psx_chat_histories', 'vendor_id')) {
+                $chatHistory->vendor_id = VendorResolver::resolveVendorId($order->vendor_id ? (int) $order->vendor_id : null, $sellerId);
+            }
             $chatHistory->action_status = 'pending';
             $chatHistory->latest_chat_message = $messageText;
             $chatHistory->updated_date = Carbon::now();
@@ -307,6 +310,9 @@ class OrderChatNotificationService
 
             $chatHistory->order_id = $order->id;
             $chatHistory->order_code = (string) $order->order_code;
+            if (\Illuminate\Support\Facades\Schema::hasColumn('psx_chat_histories', 'vendor_id')) {
+                $chatHistory->vendor_id = VendorResolver::resolveVendorId($order->vendor_id ? (int) $order->vendor_id : null, $sellerId);
+            }
             $chatHistory->latest_chat_message = $messageText;
             $chatHistory->updated_date = Carbon::now();
             if ($recipient === 'buyer' || $recipient === 'both') {

@@ -79,9 +79,17 @@ class ChatHistoryService extends PsService implements ChatHistoryServiceInterfac
                 if (isset($conds['unified_user_id'])) {
                     $unifiedUserId = $conds['unified_user_id'];
                     unset($conds['unified_user_id'], $conds[ChatHistory::buyerUserId], $conds[ChatHistory::sellerUserId], $conds['return_type']);
-                    $query->where(function ($q) use ($unifiedUserId) {
+                    $vendorIds = \Illuminate\Support\Facades\DB::table('psx_vendors')
+                        ->where('owner_user_id', $unifiedUserId)
+                        ->pluck('id')
+                        ->all();
+                    $hasVendorCol = \Illuminate\Support\Facades\Schema::hasColumn('psx_chat_histories', 'vendor_id');
+                    $query->where(function ($q) use ($unifiedUserId, $vendorIds, $hasVendorCol) {
                         $q->where(ChatHistory::buyerUserId, $unifiedUserId)
                           ->orWhere(ChatHistory::sellerUserId, $unifiedUserId);
+                        if ($hasVendorCol && !empty($vendorIds)) {
+                            $q->orWhereIn('vendor_id', $vendorIds);
+                        }
                     });
                 }
                 if (!empty($conds)) {

@@ -240,19 +240,20 @@ class _ConversationListState extends State<ConversationList> {
               return const Center(child: CircularProgressIndicator());
             }
 
-            final List<Message> messages = _extractMessages(
+            final List<Message> rtdbMessages = _extractMessages(
               snapshot.data?.snapshot.value,
               isOrderScopedSession,
               effectiveItemId,
             );
 
-            if (messages.isEmpty) {
-              if (_restFallbackSessionId != sessionId ||
-                  _restFallbackFuture == null) {
-                _restFallbackSessionId = sessionId;
-                _restFallbackFuture = _fetchViaBackend(
-                    sessionId, isOrderScopedSession, effectiveItemId);
-              }
+            if (_restFallbackSessionId != sessionId ||
+                _restFallbackFuture == null) {
+              _restFallbackSessionId = sessionId;
+              _restFallbackFuture = _fetchViaBackend(
+                  sessionId, isOrderScopedSession, effectiveItemId);
+            }
+
+            if (rtdbMessages.isEmpty) {
               return FutureBuilder<List<Message>>(
                 future: _restFallbackFuture,
                 builder: (BuildContext ctx, AsyncSnapshot<List<Message>> restSnap) {
@@ -264,7 +265,35 @@ class _ConversationListState extends State<ConversationList> {
               );
             }
 
-            return _buildMessageList(messages);
+            return FutureBuilder<List<Message>>(
+              future: _restFallbackFuture,
+              builder: (BuildContext ctx, AsyncSnapshot<List<Message>> restSnap) {
+                final List<Message> backendMsgs = restSnap.data ?? <Message>[];
+                if (backendMsgs.isEmpty) {
+                  return _buildMessageList(rtdbMessages);
+                }
+                final Map<String, Message> combined = <String, Message>{};
+                final Set<String> seenSigs = <String>{};
+                void addUnique(Message m) {
+                  final String txt = (m.message ?? '').trim();
+                  final int bucket = (m.addedDateTimeStamp ?? 0) ~/ 5000;
+                  final String sig =
+                      '${m.sendByUserId ?? ''}|${m.orderId ?? ''}|$txt|$bucket';
+                  if (txt.isNotEmpty && seenSigs.contains(sig)) {
+                    return;
+                  }
+                  seenSigs.add(sig);
+                  combined[m.id ?? sig] = m;
+                }
+                rtdbMessages.forEach(addUnique);
+                backendMsgs.forEach(addUnique);
+                final List<Message> mergedList = combined.values.toList()
+                  ..sort((Message a, Message b) =>
+                      (b.addedDateTimeStamp ?? 0)
+                          .compareTo(a.addedDateTimeStamp ?? 0));
+                return _buildMessageList(mergedList);
+              },
+            );
           },
         ),
       ),

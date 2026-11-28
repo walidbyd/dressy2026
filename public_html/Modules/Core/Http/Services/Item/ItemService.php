@@ -586,6 +586,15 @@ class ItemService extends PsService implements ItemServiceInterface
             $isApprovalEnable = $this->systemConfigService->get()->is_approved_enable;
             $itemData['status'] = $isApprovalEnable ? Constants::pendingItem : Constants::publishItem;
 
+            // Standardize canonical psx_vendors.id
+            $resolvedVendorId = \App\Services\VendorResolver::resolveVendorId(
+                !empty($itemData['vendor_id']) ? (int) $itemData['vendor_id'] : null,
+                !empty($itemData['added_user_id']) ? (int) $itemData['added_user_id'] : null
+            );
+            if ($resolvedVendorId) {
+                $itemData['vendor_id'] = $resolvedVendorId;
+            }
+
             // save in item table
             $item = $this->saveItem($itemData);
 

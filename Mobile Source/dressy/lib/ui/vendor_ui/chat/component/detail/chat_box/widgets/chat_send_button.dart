@@ -50,12 +50,18 @@ class ChatSendButton extends StatelessWidget {
           final String safeItemId = (itemData.id ?? '').trim().isNotEmpty
               ? itemData.id!.trim()
               : (Utils.activeChatItemId ?? '').trim();
+          final String safeBuyerId = chatHistoryProvider.buyerId.isNotEmpty
+              ? chatHistoryProvider.buyerId
+              : (Utils.activeChatBuyerId ?? (chatFlag == PsConst.CHAT_FROM_BUYER ? (psValueHolder.loginUserId ?? '') : ''));
+          final String safeSellerId = chatHistoryProvider.sellerId.isNotEmpty
+              ? chatHistoryProvider.sellerId
+              : (Utils.activeChatSellerId ?? (chatFlag == PsConst.CHAT_FROM_SELLER ? (psValueHolder.loginUserId ?? '') : ''));
           SyncChatHistoryParameterHolder holder;
           if (chatFlag == PsConst.CHAT_FROM_BUYER) {
             holder = SyncChatHistoryParameterHolder(
                 itemId: safeItemId,
-                buyerUserId: chatHistoryProvider.buyerId,
-                sellerUserId: chatHistoryProvider.sellerId,
+                buyerUserId: safeBuyerId,
+                sellerUserId: safeSellerId,
                 type: PsConst.CHAT_TO_BUYER,
                 isUserOnline: isUserOnline,
                 message: messageController.text);
@@ -67,8 +73,8 @@ class ChatSendButton extends StatelessWidget {
           } else {
             holder = SyncChatHistoryParameterHolder(
                 itemId: safeItemId,
-                sellerUserId: chatHistoryProvider.sellerId,
-                buyerUserId: chatHistoryProvider.buyerId,
+                sellerUserId: safeSellerId,
+                buyerUserId: safeBuyerId,
                 type: PsConst.CHAT_TO_SELLER,
                 isUserOnline: isUserOnline,
                 message: messageController.text);
