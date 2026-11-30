@@ -322,6 +322,16 @@ Route::middleware(['auth:sanctum', 'isUserMobileToken', 'checkAuthUserForApi'])-
     // Chat RTDB fallback
     Route::get('chat/messages', [\App\Http\Controllers\Api\V1_0\ChatMessagesApiController::class, 'index']);
 
+    // Unified Dressy Messaging & Role-Strict Orders API
+    Route::prefix('dressy')->controller(\App\Http\Controllers\Api\V1_0\DressyMessagingApiController::class)->group(function () {
+        Route::get('conversations', 'inbox');
+        Route::post('conversations/open', 'open');
+        Route::get('conversations/{id}/messages', 'messages');
+        Route::post('conversations/{id}/messages', 'sendMessage');
+    });
+    Route::get('orders/my-purchases', [\App\Http\Controllers\Api\V1_0\DressyMessagingApiController::class, 'myPurchases']);
+    Route::get('orders/my-sales', [\App\Http\Controllers\Api\V1_0\DressyMessagingApiController::class, 'mySales']);
+
     // Silk Pay Wallet Top-Up
     Route::prefix('wallet')->controller(\App\Http\Controllers\Api\V1_0\SilkpayApiController::class)->group(function () {
         Route::get('topup-packs', 'topupPacks');

@@ -31,6 +31,7 @@ import '../../../config/ps_colors.dart';
 import '../../../config/route/route_paths.dart';
 import '../../../ui/vendor_ui/common/dialog/chat_noti_dialog.dart';
 import '../../../ui/vendor_ui/common/dialog/noti_dialog.dart';
+import '../../../ui/vendor_ui/dressy_chat/dressy_thread_view.dart';
 import '../../vendor/viewobject/user.dart';
 import '../constant/ps_constants.dart';
 import '../constant/ps_provider_const.dart';
@@ -1048,6 +1049,19 @@ mixin Utils {
     }
 
     final String? effectiveFlag = (message['flag'] ?? data['flag'])?.toString();
+    final int? convId = int.tryParse(
+        (message['conversation_id'] ?? data['conversation_id'] ?? '')
+            .toString());
+    final String? payloadType = (message['type'] ?? data['type'])?.toString();
+    if (convId != null && convId > 0 && payloadType == 'chat_message') {
+      Navigator.push<void>(
+        context,
+        MaterialPageRoute<void>(
+          builder: (_) => DressyThreadView(conversationId: convId),
+        ),
+      );
+      return;
+    }
     if (effectiveFlag != 'chat' && notiOrderId != null && notiOrderId.isNotEmpty) {
       final bool openSeller = notiSellerId != null &&
           notiSellerId.isNotEmpty &&

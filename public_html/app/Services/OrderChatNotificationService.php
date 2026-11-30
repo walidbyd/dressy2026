@@ -266,6 +266,16 @@ class OrderChatNotificationService
                 'flag' => Constants::chatNotiFlag,
                 'message_type' => 'order_confirmation_request',
             ], senderId: $buyerId);
+
+            // 5. Mirror into canonical dressy_conversations & dressy_messages
+            app(DressyMessagingService::class)->appendOrderEvent(
+                $order,
+                'pending',
+                "Nouvelle commande #{$order->order_code} passée ({$itemTitle} • {$totalAmount} DA)",
+                "Nouvelle commande #{$order->order_code}",
+                "Nouvelle commande #{$order->order_code} — {$itemTitle}",
+                'vendor'
+            );
         } catch (\Throwable $e) {
             Log::error('sendSellerConfirmationRequest error: ' . $e->getMessage() . "\n" . $e->getTraceAsString());
         }
@@ -391,6 +401,24 @@ class OrderChatNotificationService
                     $this->sendFcmPush($sellerId, $sellerPush, $senderIdVal ? (int)$senderIdVal : null);
                 }
             }
+
+            // Mirror status event into canonical dressy_conversations & dressy_messages
+            $statusMap = [
+                (int) Constants::orderPendingStatus => 'pending',
+                (int) Constants::orderApprovedStatus => 'accepted',
+                (int) Constants::orderDeliveringStatus => !empty($order->yalidine_tracking) ? 'accepted' : 'delivering',
+                (int) Constants::orderDeliveredStatus => 'delivered',
+                (int) Constants::orderCancelledStatus => 'cancelled',
+            ];
+            $mappedOrderStatus = $statusMap[(int) $order->order_status_id] ?? 'accepted';
+            app(DressyMessagingService::class)->appendOrderEvent(
+                $order,
+                $mappedOrderStatus,
+                $messageText,
+                "Commande #{$order->order_code}",
+                $statusLabel,
+                $recipient
+            );
         } catch (\Throwable $e) {
             Log::error('sendOrderStatusUpdate error: ' . $e->getMessage());
         }

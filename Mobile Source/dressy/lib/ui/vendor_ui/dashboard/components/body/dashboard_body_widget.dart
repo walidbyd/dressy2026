@@ -14,6 +14,7 @@ import '../../../../../core/vendor/viewobject/holder/product_parameter_holder.da
 import '../../../../custom_ui/activity_log/component/activity_log_view.dart';
 import '../../../../custom_ui/blog/component/list/blog_list_view.dart';
 import '../../../../custom_ui/chat/component/list/chat_list_view.dart';
+import '../../../dressy_chat/dressy_inbox_view.dart';
 import '../../../../custom_ui/contact/component/contact_us_view.dart';
 import '../../../../custom_ui/dashboard/components/body/widgets/call_forgot_password_widget.dart';
 import '../../../../custom_ui/dashboard/components/body/widgets/call_login_widget.dart';
@@ -159,10 +160,16 @@ class DashboardBodyWidgetState<T extends DashboardBodyWidget>
               },
             );
           } else if (Utils.showChatListView(widget.currentIndex)) {
-            return CustomChatListView(
-              scaffoldKey: widget.scaffoldKey,
-              buyerListProvider: widget.buyerListProvider,
-              sellerListProvider: widget.sellerListProvider,
+            return Scaffold(
+              appBar: AppBar(
+                leading: IconButton(
+                  icon: const Icon(Icons.menu),
+                  onPressed: () =>
+                      widget.scaffoldKey.currentState?.openDrawer(),
+                ),
+                title: Text('home__bottom_app_bar_message'.tr),
+              ),
+              body: const DressyInboxView(),
             );
           } else if (Utils.showPhoneSigInView(widget.currentIndex)) {
             return CustomCallPhoneSignInWidget(

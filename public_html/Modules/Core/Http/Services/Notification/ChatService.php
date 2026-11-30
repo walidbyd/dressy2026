@@ -68,11 +68,7 @@ class ChatService extends PsService implements ChatServiceInterface
 
         $conds = $this->prepareChatHistoryGetCondsData($chatData);
         $chatHistory = $this->chatHistoryService->get(conds: $conds);
-        $fallbackNewMsg = __('chatting__api_new_message_received', [], $langSymbol);
-        if ($fallbackNewMsg === 'chatting__api_new_message_received') {
-            $fallbackNewMsg = 'Nouveau message';
-        }
-        $chatNotiMessage = !empty($chatData['message']) ? (string) $chatData['message'] : $fallbackNewMsg;
+        $chatNotiMessage = !empty($chatData['message']) ? trim((string) $chatData['message']) : '';
 
         if (empty($chatHistory)) {
             // Guard: Require an existing order for this item between buyer and seller
@@ -729,11 +725,8 @@ class ChatService extends PsService implements ChatServiceInterface
             } else {
                 // if user is offline, send noti and add unread count, save chat_notis
 
-                $sendNotiMessage = $chatData['message'];
-                $notiMessage = __('chatting__api_chat_image', [], $langSymbol);
-                if ($notiMessage === 'chatting__api_chat_image') {
-                    $notiMessage = 'Image envoyée';
-                }
+                $sendNotiMessage = $chatData['message'] ?? '';
+                $notiMessage = '';
                 $chatData['offer_status'] = 1;
                 $this->handleUserOfflineAtEmptyCondition(
                     $chatData,
@@ -758,8 +751,8 @@ class ChatService extends PsService implements ChatServiceInterface
             } else {
                 // if user is offline, send noti and add unread count, save chat_notis
                 $chatHistoryData[] = '';
-                $sendChatNotiMessage = __('chatting__api_chat_image', [], $langSymbol);
-                $chatNotiMessage = ($sendChatNotiMessage !== 'chatting__api_chat_image') ? $sendChatNotiMessage : 'Image envoyée';
+                $sendChatNotiMessage = '';
+                $chatNotiMessage = '';
                 $this->handleUserOfflineAtNotEmptyCondition(
                     $chatHistory,
                     $chatData,
