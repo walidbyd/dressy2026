@@ -37,10 +37,13 @@ class _DressyThreadViewState extends State<DressyThreadView> {
   bool _isLoading = true;
   bool _isSending = false;
   bool _isActionLoading = false;
+  int? _actionOrderId;
   Timer? _pollTimer;
 
   List<Map<String, dynamic>>? _yalidineAgencies;
   String? _loadedWilayaId;
+  String _loadedWilayaName = '';
+  bool _isLoadingAgencies = false;
 
   @override
   void initState() {
@@ -62,7 +65,27 @@ class _DressyThreadViewState extends State<DressyThreadView> {
     super.dispose();
   }
 
-  Future<void> _fetchMessages({bool silent = false}) async {
+  void _scrollToLatest({bool animated = true}) {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || !_scrollCtrl.hasClients) {
+        return;
+      }
+      if (animated) {
+        _scrollCtrl.animateTo(
+          0.0,
+          duration: const Duration(milliseconds: 220),
+          curve: Curves.easeOut,
+        );
+      } else {
+        _scrollCtrl.jumpTo(0.0);
+      }
+    });
+  }
+
+  Future<void> _fetchMessages({
+    bool silent = false,
+    bool forceScrollToBottom = false,
+  }) async {
     final PsValueHolder vh = Provider.of<PsValueHolder>(context, listen: false);
     final String userId = Utils.checkUserLoginId(vh);
     if (userId.isEmpty || userId == 'nologinuser') {
@@ -93,16 +116,50 @@ class _DressyThreadViewState extends State<DressyThreadView> {
               decoded['conversation'] as Map<String, dynamic>?;
           final List<dynamic> rawMsgs =
               decoded['messages'] as List<dynamic>? ?? <dynamic>[];
+          final List<DressyMessageModel> nextMsgs = rawMsgs
+              .whereType<Map<String, dynamic>>()
+              .map(DressyMessageModel.fromJson)
+              .toList();
+
+          final bool hadNoMessages = _messages.isEmpty;
+          final int prevLastId = _messages.isNotEmpty ? _messages.last.id : 0;
+          final int nextLastId = nextMsgs.isNotEmpty ? nextMsgs.last.id : 0;
+          final bool hasNewMessages =
+              nextMsgs.length > _messages.length || nextLastId != prevLastId;
+          final bool nearBottom =
+              !_scrollCtrl.hasClients || _scrollCtrl.offset < 180;
+
           setState(() {
             if (convJson != null) {
               _conv = DressyConversationModel.fromJson(convJson);
             }
-            _messages = rawMsgs
-                .whereType<Map<String, dynamic>>()
-                .map(DressyMessageModel.fromJson)
-                .toList();
+            _messages = nextMsgs;
             _isLoading = false;
           });
+
+          if (hadNoMessages && nextMsgs.isNotEmpty) {
+            _scrollToLatest(animated: false);
+          } else if (forceScrollToBottom || (hasNewMessages && nearBottom)) {
+            _scrollToLatest(animated: true);
+          }
+
+          if (_conv?.myRole == 'vendor') {
+            final DressyMessageModel? acceptedEvent = _messages
+                .cast<DressyMessageModel?>()
+                .lastWhere(
+                  (DressyMessageModel? m) =>
+                      m != null &&
+                      m.messageType == 'order_event' &&
+                      m.orderStatus == 'accepted',
+                  orElse: () => null,
+                );
+            if (acceptedEvent != null) {
+              final String targetWilaya = acceptedEvent.fromWilayaId.isNotEmpty
+                  ? acceptedEvent.fromWilayaId
+                  : (_conv?.itemWilayaId ?? '');
+              _loadWilayaAgenciesIfNeeded(targetWilaya);
+            }
+          }
         }
       } else if (!silent) {
         setState(() => _isLoading = false);
@@ -144,7 +201,7 @@ class _DressyThreadViewState extends State<DressyThreadView> {
             }),
           )
           .timeout(const Duration(seconds: 15));
-      await _fetchMessages(silent: true);
+      await _fetchMessages(silent: true, forceScrollToBottom: true);
     } catch (_) {}
 
     if (mounted) {
@@ -180,7 +237,7 @@ class _DressyThreadViewState extends State<DressyThreadView> {
           File(picked.path).path,
         ));
       await req.send().timeout(const Duration(seconds: 25));
-      await _fetchMessages(silent: true);
+      await _fetchMessages(silent: true, forceScrollToBottom: true);
     } catch (_) {}
 
     if (mounted) {
@@ -189,11 +246,15 @@ class _DressyThreadViewState extends State<DressyThreadView> {
   }
 
   Future<void> _loadWilayaAgenciesIfNeeded(String wilayaId) async {
-    final String clean = wilayaId.trim();
-    if (clean.isEmpty || _loadedWilayaId == clean) {
+    final String clean = wilayaId.trim().isNotEmpty ? wilayaId.trim() : '16';
+    if (_loadedWilayaId == clean || _isLoadingAgencies) {
       return;
     }
     _loadedWilayaId = clean;
+    if (mounted) {
+      setState(() => _isLoadingAgencies = true);
+    }
+
     try {
       final PsValueHolder vh =
           Provider.of<PsValueHolder>(context, listen: false);
@@ -206,26 +267,47 @@ class _DressyThreadViewState extends State<DressyThreadView> {
           'Authorization': PsConfig.ps_bearer_token,
           'header-token': vh.headerToken ?? '',
         },
-      ).timeout(const Duration(seconds: 10));
+      ).timeout(const Duration(seconds: 12));
+
       if (res.statusCode == 200 && mounted) {
         final dynamic decoded = json.decode(res.body);
-        final List<dynamic> list = decoded is Map<String, dynamic> &&
-                decoded['centers'] is List
-            ? decoded['centers'] as List<dynamic>
-            : <dynamic>[];
-        setState(() {
-          _yalidineAgencies =
-              list.whereType<Map<String, dynamic>>().take(6).toList();
-        });
+        if (decoded is Map<String, dynamic>) {
+          final List<dynamic> list =
+              (decoded['all_wilaya_centers'] as List<dynamic>?) ??
+                  (decoded['centers'] as List<dynamic>?) ??
+                  <dynamic>[];
+          final String wName = (decoded['wilaya_name_fr'] ??
+                  decoded['wilaya_name'] ??
+                  _conv?.itemWilayaName ??
+                  '')
+              .toString();
+          setState(() {
+            _loadedWilayaName = wName;
+            _yalidineAgencies =
+                list.whereType<Map<String, dynamic>>().take(12).toList();
+            _isLoadingAgencies = false;
+          });
+          return;
+        }
       }
     } catch (_) {}
+
+    if (mounted) {
+      setState(() {
+        _yalidineAgencies ??= <Map<String, dynamic>>[];
+        _isLoadingAgencies = false;
+      });
+    }
   }
 
   Future<void> _sellerAction(int orderId, String action) async {
     if (_isActionLoading) {
       return;
     }
-    setState(() => _isActionLoading = true);
+    setState(() {
+      _isActionLoading = true;
+      _actionOrderId = orderId;
+    });
     final PsValueHolder vh = Provider.of<PsValueHolder>(context, listen: false);
     final String userId = Utils.checkUserLoginId(vh);
 
@@ -233,7 +315,7 @@ class _DressyThreadViewState extends State<DressyThreadView> {
       final Uri uri = Uri.parse(
         '${PsConfig.ps_app_url}orders/$orderId/seller-action?login_user_id=$userId',
       );
-      await http
+      final http.Response res = await http
           .post(
             uri,
             headers: <String, String>{
@@ -247,12 +329,77 @@ class _DressyThreadViewState extends State<DressyThreadView> {
               'action': action,
             }),
           )
-          .timeout(const Duration(seconds: 20));
-      await _fetchMessages(silent: true);
-    } catch (_) {}
+          .timeout(const Duration(seconds: 25));
+
+      dynamic decoded;
+      try {
+        decoded = json.decode(res.body);
+      } catch (_) {}
+
+      final bool ok = res.statusCode >= 200 &&
+          res.statusCode < 300 &&
+          (decoded is! Map<String, dynamic> || decoded['status'] != 'error');
+
+      if (!mounted) {
+        return;
+      }
+
+      if (ok) {
+        final String tracking = decoded is Map<String, dynamic>
+            ? (decoded['tracking'] ?? '').toString()
+            : '';
+        final String labelUrl = decoded is Map<String, dynamic>
+            ? (decoded['label_url'] ?? '').toString()
+            : '';
+        final bool isAccept = action == 'accept' || action == 'confirm';
+        final String nextStatus = isAccept ? 'accepted' : 'cancelled';
+
+        setState(() {
+          _messages = _messages.map((DressyMessageModel m) {
+            if (m.orderId == orderId && m.messageType == 'order_event') {
+              return m.copyWith(
+                orderStatus: nextStatus,
+                yalidineTracking: tracking.isNotEmpty ? tracking : null,
+                yalidineLabelUrl: labelUrl.isNotEmpty ? labelUrl : null,
+              );
+            }
+            return m;
+          }).toList();
+          _isActionLoading = false;
+          _actionOrderId = null;
+        });
+
+        if (isAccept) {
+          final String targetWilaya = (_conv?.itemWilayaId ?? '').trim();
+          _loadWilayaAgenciesIfNeeded(targetWilaya);
+        }
+
+        Fluttertoast.showToast(
+          msg: isAccept
+              ? 'order_chat__order_accepted_toast'.tr
+              : 'order_chat__order_declined_toast'.tr,
+        );
+
+        await _fetchMessages(silent: true, forceScrollToBottom: true);
+        return;
+      }
+
+      final String errMsg = decoded is Map<String, dynamic> &&
+              (decoded['message'] ?? '').toString().isNotEmpty
+          ? decoded['message'].toString()
+          : 'order_chat__action_error'.tr;
+      Fluttertoast.showToast(msg: errMsg);
+    } catch (_) {
+      if (mounted) {
+        Fluttertoast.showToast(msg: 'order_chat__action_error'.tr);
+      }
+    }
 
     if (mounted) {
-      setState(() => _isActionLoading = false);
+      setState(() {
+        _isActionLoading = false;
+        _actionOrderId = null;
+      });
     }
   }
 
@@ -274,16 +421,119 @@ class _DressyThreadViewState extends State<DressyThreadView> {
     return '${PsConfig.ps_app_image_url}$path';
   }
 
-  Widget _buildOrderEventCard(DressyMessageModel m) {
+  Widget _buildSingleLineLabel(
+    String text, {
+    TextStyle? style,
+  }) {
+    return FittedBox(
+      fit: BoxFit.scaleDown,
+      child: Text(
+        text,
+        maxLines: 1,
+        softWrap: false,
+        overflow: TextOverflow.ellipsis,
+        style: style,
+      ),
+    );
+  }
+
+  String _statusLabel(String status) {
+    switch (status) {
+      case 'accepted':
+        return 'order_chat__status_accepted'.tr;
+      case 'delivering':
+        return 'order_chat__status_delivering'.tr;
+      case 'delivered':
+        return 'order_chat__status_delivered'.tr;
+      case 'cancelled':
+        return 'order_chat__status_cancelled'.tr;
+      case 'pending':
+      default:
+        return 'order_chat__status_pending'.tr;
+    }
+  }
+
+  Color _statusColor(String status) {
+    switch (status) {
+      case 'accepted':
+      case 'delivered':
+        return const Color(0xFF059669);
+      case 'delivering':
+        return const Color(0xFF2563EB);
+      case 'cancelled':
+        return const Color(0xFFC62828);
+      case 'pending':
+      default:
+        return const Color(0xFFB45309);
+    }
+  }
+
+  Widget _buildYalidineTrackingBadge(String tracking) {
+    return InkWell(
+      onTap: () {
+        Clipboard.setData(ClipboardData(text: tracking));
+        Fluttertoast.showToast(msg: 'order_chat__yalidine_ref_copied'.tr);
+      },
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+        margin: const EdgeInsets.only(bottom: 8),
+        decoration: BoxDecoration(
+          color: const Color(0xFFECFDF5),
+          borderRadius: BorderRadius.circular(8),
+          border: Border.all(color: const Color(0xFF10B981)),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: <Widget>[
+            Flexible(
+              child: Text(
+                'Yalidine : $tracking',
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(
+                  fontWeight: FontWeight.w800,
+                  color: Color(0xFF065F46),
+                ),
+              ),
+            ),
+            const SizedBox(width: 6),
+            const Icon(Icons.copy_rounded, size: 14, color: Color(0xFF059669)),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildOrderEventCard(
+    DressyMessageModel m, {
+    required bool isLatestForOrder,
+  }) {
     final bool isVendor = (_conv?.myRole == 'vendor');
     final String st = m.orderStatus;
     final int oid = m.orderId ?? 0;
+    final String effectiveWilayaId = m.fromWilayaId.isNotEmpty
+        ? m.fromWilayaId
+        : ((_conv?.itemWilayaId ?? '').isNotEmpty ? _conv!.itemWilayaId : '16');
 
-    if (isVendor && st == 'accepted' && (_conv?.itemWilayaId ?? '').isNotEmpty) {
+    if (isVendor &&
+        isLatestForOrder &&
+        st == 'accepted' &&
+        _loadedWilayaId != effectiveWilayaId &&
+        !_isLoadingAgencies) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
-        _loadWilayaAgenciesIfNeeded(_conv!.itemWilayaId);
+        if (mounted) {
+          _loadWilayaAgenciesIfNeeded(effectiveWilayaId);
+        }
       });
     }
+
+    final Color stColor = _statusColor(st);
+    final String wilayaDisplay = _loadedWilayaName.isNotEmpty
+        ? _loadedWilayaName
+        : (_conv?.itemWilayaName ?? '');
+    final String trackingRef = m.yalidineTracking.isNotEmpty
+        ? m.yalidineTracking
+        : 'order_chat__yalidine_ref_pending'.tr;
 
     return Container(
       margin: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
@@ -307,11 +557,32 @@ class _DressyThreadViewState extends State<DressyThreadView> {
               const SizedBox(width: 8),
               Expanded(
                 child: Text(
-                  m.orderCode.isNotEmpty ? '#${m.orderCode}' : 'Commande',
+                  m.orderCode.isNotEmpty
+                      ? '#${m.orderCode}'
+                      : 'order_chat__order_placed'.tr,
                   style: const TextStyle(
                       fontWeight: FontWeight.w800,
                       fontSize: 14,
                       color: Color(0xFF2D2424)),
+                ),
+              ),
+              Container(
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                margin: const EdgeInsets.only(right: 6),
+                decoration: BoxDecoration(
+                  color: stColor.withValues(alpha: 0.12),
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: Text(
+                  _statusLabel(st),
+                  maxLines: 1,
+                  softWrap: false,
+                  style: TextStyle(
+                    fontSize: 10.5,
+                    fontWeight: FontWeight.w700,
+                    color: stColor,
+                  ),
                 ),
               ),
               if (m.createdAt != null)
@@ -325,38 +596,74 @@ class _DressyThreadViewState extends State<DressyThreadView> {
             const SizedBox(height: 8),
             Text(m.message, style: const TextStyle(fontSize: 13.5, height: 1.4)),
           ],
-          if (st == 'pending' && isVendor && oid > 0) ...<Widget>[
+          if (isLatestForOrder && st == 'pending' && isVendor && oid > 0) ...<Widget>[
             const SizedBox(height: 12),
-            Row(
-              children: <Widget>[
-                Expanded(
-                  child: OutlinedButton(
-                    onPressed: _isActionLoading
-                        ? null
-                        : () => _sellerAction(oid, 'cancel'),
-                    style: OutlinedButton.styleFrom(
-                      foregroundColor: Colors.red.shade700,
-                      side: BorderSide(color: Colors.red.shade300),
+            if (_isActionLoading && _actionOrderId == oid)
+              const Padding(
+                padding: EdgeInsets.symmetric(vertical: 6),
+                child: Center(
+                  child: SizedBox(
+                    width: 22,
+                    height: 22,
+                    child: CircularProgressIndicator(
+                      strokeWidth: 2.2,
+                      color: Color(0xFF5C1A2B),
                     ),
-                    child: Text('seller_order__decline'.tr),
                   ),
                 ),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: ElevatedButton(
-                    onPressed: _isActionLoading
-                        ? null
-                        : () => _sellerAction(oid, 'accept'),
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: const Color(0xFF5C1A2B),
-                      foregroundColor: Colors.white,
+              )
+            else
+              Row(
+                children: <Widget>[
+                  Expanded(
+                    child: OutlinedButton(
+                      onPressed: _isActionLoading
+                          ? null
+                          : () => _sellerAction(oid, 'cancel'),
+                      style: OutlinedButton.styleFrom(
+                        foregroundColor: Colors.red.shade700,
+                        side: BorderSide(color: Colors.red.shade300),
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 10, vertical: 11),
+                        minimumSize: const Size(0, 42),
+                        shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(10)),
+                      ),
+                      child: _buildSingleLineLabel(
+                        'seller_order__decline'.tr,
+                        style: const TextStyle(
+                            fontWeight: FontWeight.w600, fontSize: 13),
+                      ),
                     ),
-                    child: Text('seller_order__accept'.tr),
                   ),
-                ),
-              ],
-            ),
-          ] else if (st == 'pending' && !isVendor && oid > 0) ...<Widget>[
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: ElevatedButton(
+                      onPressed: _isActionLoading
+                          ? null
+                          : () => _sellerAction(oid, 'accept'),
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: const Color(0xFF5C1A2B),
+                        foregroundColor: Colors.white,
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 10, vertical: 11),
+                        minimumSize: const Size(0, 42),
+                        shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(10)),
+                      ),
+                      child: _buildSingleLineLabel(
+                        'seller_order__accept'.tr,
+                        style: const TextStyle(
+                            fontWeight: FontWeight.w700, fontSize: 13),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+          ] else if (isLatestForOrder &&
+              st == 'pending' &&
+              !isVendor &&
+              oid > 0) ...<Widget>[
             const SizedBox(height: 10),
             Container(
               width: double.infinity,
@@ -379,14 +686,23 @@ class _DressyThreadViewState extends State<DressyThreadView> {
               child: ElevatedButton.icon(
                 onPressed: () => _openOrderDetail(oid, false),
                 icon: const Icon(Icons.local_shipping_outlined, size: 17),
-                label: Text('order_chat__track_order'.tr),
+                label: _buildSingleLineLabel(
+                  'order_chat__track_order'.tr,
+                  style: const TextStyle(fontWeight: FontWeight.w600),
+                ),
                 style: ElevatedButton.styleFrom(
                   backgroundColor: const Color(0xFF5C1A2B),
                   foregroundColor: Colors.white,
+                  padding: const EdgeInsets.symmetric(
+                      horizontal: 12, vertical: 11),
+                  minimumSize: const Size(0, 42),
                 ),
               ),
             ),
-          ] else if (st == 'accepted' && isVendor && oid > 0) ...<Widget>[
+          ] else if (isLatestForOrder &&
+              st == 'accepted' &&
+              isVendor &&
+              oid > 0) ...<Widget>[
             const SizedBox(height: 10),
             Container(
               width: double.infinity,
@@ -406,59 +722,61 @@ class _DressyThreadViewState extends State<DressyThreadView> {
                           color: Color(0xFF92400E))),
                   const SizedBox(height: 6),
                   if (m.yalidineTracking.isNotEmpty)
-                    InkWell(
-                      onTap: () {
-                        Clipboard.setData(
-                            ClipboardData(text: m.yalidineTracking));
-                        Fluttertoast.showToast(
-                            msg: 'order_chat__yalidine_ref_copied'.tr);
-                      },
-                      child: Container(
-                        padding: const EdgeInsets.symmetric(
-                            horizontal: 10, vertical: 6),
-                        margin: const EdgeInsets.only(bottom: 8),
-                        decoration: BoxDecoration(
-                          color: const Color(0xFFECFDF5),
-                          borderRadius: BorderRadius.circular(8),
-                          border: Border.all(color: const Color(0xFF10B981)),
-                        ),
-                        child: Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: <Widget>[
-                            Text('Yalidine : ${m.yalidineTracking}',
-                                style: const TextStyle(
-                                    fontWeight: FontWeight.w800,
-                                    color: Color(0xFF065F46))),
-                            const SizedBox(width: 6),
-                            const Icon(Icons.copy_rounded,
-                                size: 14, color: Color(0xFF059669)),
-                          ],
-                        ),
-                      ),
-                    ),
+                    _buildYalidineTrackingBadge(m.yalidineTracking),
                   Text('order_chat__deposit_step_1'.tr,
                       style: const TextStyle(
-                          fontSize: 12, color: Color(0xFF78350F))),
-                  const SizedBox(height: 3),
+                          fontSize: 12, height: 1.35, color: Color(0xFF78350F))),
+                  const SizedBox(height: 4),
                   Text(
                       'order_chat__deposit_step_2'
                           .tr
-                          .replaceAll('{code}', m.orderCode),
+                          .replaceAll('{ref}', trackingRef)
+                          .replaceAll('{code}', trackingRef),
                       style: const TextStyle(
-                          fontSize: 12, color: Color(0xFF78350F))),
-                  const SizedBox(height: 3),
+                          fontSize: 12,
+                          height: 1.35,
+                          fontWeight: FontWeight.w600,
+                          color: Color(0xFF78350F))),
+                  const SizedBox(height: 4),
                   Text('order_chat__deposit_step_3'.tr,
                       style: const TextStyle(
-                          fontSize: 12, color: Color(0xFF78350F))),
-                  if (_yalidineAgencies != null &&
-                      _yalidineAgencies!.isNotEmpty) ...<Widget>[
-                    const SizedBox(height: 8),
-                    Text('order_chat__yalidine_agencies_title'.tr,
-                        style: const TextStyle(
-                            fontSize: 11.5,
-                            fontWeight: FontWeight.w700,
-                            color: Color(0xFF92400E))),
-                    const SizedBox(height: 4),
+                          fontSize: 12, height: 1.35, color: Color(0xFF78350F))),
+                  const SizedBox(height: 10),
+                  Text(
+                    '${'order_chat__yalidine_agencies_title'.tr}${wilayaDisplay.isNotEmpty ? ' ($wilayaDisplay)' : ''}:',
+                    style: const TextStyle(
+                      fontSize: 12,
+                      fontWeight: FontWeight.w700,
+                      color: Color(0xFF92400E),
+                    ),
+                  ),
+                  const SizedBox(height: 4),
+                  if (_isLoadingAgencies)
+                    Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 4),
+                      child: Row(
+                        children: <Widget>[
+                          const SizedBox(
+                            width: 14,
+                            height: 14,
+                            child: CircularProgressIndicator(
+                              strokeWidth: 2,
+                              color: Color(0xFFB45309),
+                            ),
+                          ),
+                          const SizedBox(width: 8),
+                          Expanded(
+                            child: Text(
+                              'order_chat__yalidine_agencies_loading'.tr,
+                              style: const TextStyle(
+                                  fontSize: 11.5, color: Color(0xFF78350F)),
+                            ),
+                          ),
+                        ],
+                      ),
+                    )
+                  else if (_yalidineAgencies != null &&
+                      _yalidineAgencies!.isNotEmpty)
                     ..._yalidineAgencies!.map((Map<String, dynamic> ag) {
                       final String name = (ag['name'] ?? '').toString();
                       final String commune =
@@ -469,13 +787,35 @@ class _DressyThreadViewState extends State<DressyThreadView> {
                         if (addr.isNotEmpty) addr,
                       ].join(' • ');
                       return Padding(
-                        padding: const EdgeInsets.only(bottom: 3),
-                        child: Text(info.isNotEmpty ? '$name ($info)' : name,
-                            style: const TextStyle(
-                                fontSize: 11, color: Color(0xFF78350F))),
+                        padding: const EdgeInsets.only(bottom: 4),
+                        child: Row(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: <Widget>[
+                            const Padding(
+                              padding: EdgeInsets.only(top: 1),
+                              child: Icon(Icons.location_on_outlined,
+                                  size: 13, color: Color(0xFFB45309)),
+                            ),
+                            const SizedBox(width: 4),
+                            Expanded(
+                              child: Text(
+                                info.isNotEmpty ? '$name ($info)' : name,
+                                style: const TextStyle(
+                                    fontSize: 11.5,
+                                    height: 1.3,
+                                    color: Color(0xFF78350F)),
+                              ),
+                            ),
+                          ],
+                        ),
                       );
-                    }),
-                  ],
+                    })
+                  else
+                    Text(
+                      'order_chat__yalidine_agencies_empty'.tr,
+                      style: const TextStyle(
+                          fontSize: 11.5, color: Color(0xFF78350F)),
+                    ),
                 ],
               ),
             ),
@@ -486,8 +826,20 @@ class _DressyThreadViewState extends State<DressyThreadView> {
                   child: OutlinedButton.icon(
                     onPressed: () => _openOrderDetail(oid, true),
                     icon: const Icon(Icons.local_shipping_outlined, size: 16),
-                    label: Text('order_chat__track_order'.tr,
-                        style: const TextStyle(fontSize: 12)),
+                    label: _buildSingleLineLabel(
+                      'order_chat__track_order'.tr,
+                      style: const TextStyle(
+                          fontSize: 12, fontWeight: FontWeight.w600),
+                    ),
+                    style: OutlinedButton.styleFrom(
+                      foregroundColor: const Color(0xFF5C1A2B),
+                      side: const BorderSide(color: Color(0xFF5C1A2B)),
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 8, vertical: 10),
+                      minimumSize: const Size(0, 42),
+                      shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(10)),
+                    ),
                   ),
                 ),
                 const SizedBox(width: 8),
@@ -495,58 +847,44 @@ class _DressyThreadViewState extends State<DressyThreadView> {
                   child: ElevatedButton.icon(
                     onPressed: () => _openOrderDetail(oid, true),
                     icon: const Icon(Icons.print_outlined, size: 16),
-                    label: Text('order_chat__print_bordereau'.tr,
-                        style: const TextStyle(fontSize: 12)),
+                    label: _buildSingleLineLabel(
+                      'order_chat__print_bordereau'.tr,
+                      style: const TextStyle(
+                          fontSize: 12, fontWeight: FontWeight.w600),
+                    ),
                     style: ElevatedButton.styleFrom(
                       backgroundColor: const Color(0xFF5C1A2B),
                       foregroundColor: Colors.white,
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 8, vertical: 10),
+                      minimumSize: const Size(0, 42),
+                      shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(10)),
                     ),
                   ),
                 ),
               ],
             ),
-          ] else if (oid > 0) ...<Widget>[
+          ] else if (isLatestForOrder && oid > 0) ...<Widget>[
             // Buyer after acceptance / any subsequent status update: ONLY Track Order + Tracking Ref (NEVER Print Bordereau)
             const SizedBox(height: 10),
             if (!isVendor && m.yalidineTracking.isNotEmpty)
-              InkWell(
-                onTap: () {
-                  Clipboard.setData(ClipboardData(text: m.yalidineTracking));
-                  Fluttertoast.showToast(
-                      msg: 'order_chat__yalidine_ref_copied'.tr);
-                },
-                child: Container(
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-                  margin: const EdgeInsets.only(bottom: 8),
-                  decoration: BoxDecoration(
-                    color: const Color(0xFFECFDF5),
-                    borderRadius: BorderRadius.circular(8),
-                    border: Border.all(color: const Color(0xFF10B981)),
-                  ),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: <Widget>[
-                      Text('Yalidine : ${m.yalidineTracking}',
-                          style: const TextStyle(
-                              fontWeight: FontWeight.w800,
-                              color: Color(0xFF065F46))),
-                      const SizedBox(width: 6),
-                      const Icon(Icons.copy_rounded,
-                          size: 14, color: Color(0xFF059669)),
-                    ],
-                  ),
-                ),
-              ),
+              _buildYalidineTrackingBadge(m.yalidineTracking),
             SizedBox(
               width: double.infinity,
               child: ElevatedButton.icon(
                 onPressed: () => _openOrderDetail(oid, isVendor),
                 icon: const Icon(Icons.local_shipping_outlined, size: 17),
-                label: Text('order_chat__track_order'.tr),
+                label: _buildSingleLineLabel(
+                  'order_chat__track_order'.tr,
+                  style: const TextStyle(fontWeight: FontWeight.w600),
+                ),
                 style: ElevatedButton.styleFrom(
                   backgroundColor: const Color(0xFF5C1A2B),
                   foregroundColor: Colors.white,
+                  padding: const EdgeInsets.symmetric(
+                      horizontal: 12, vertical: 11),
+                  minimumSize: const Size(0, 42),
                 ),
               ),
             ),
@@ -556,9 +894,13 @@ class _DressyThreadViewState extends State<DressyThreadView> {
     );
   }
 
-  Widget _buildBubble(DressyMessageModel m, String currentUserId) {
+  Widget _buildBubble(
+    DressyMessageModel m,
+    String currentUserId, {
+    required bool isLatestForOrder,
+  }) {
     if (m.messageType == 'order_event') {
-      return _buildOrderEventCard(m);
+      return _buildOrderEventCard(m, isLatestForOrder: isLatestForOrder);
     }
 
     final bool isMine = m.senderUserId.toString() == currentUserId;
@@ -622,13 +964,22 @@ class _DressyThreadViewState extends State<DressyThreadView> {
   Widget build(BuildContext context) {
     final PsValueHolder vh = Provider.of<PsValueHolder>(context, listen: false);
     final String currentUserId = Utils.checkUserLoginId(vh);
+    final Map<int, int> latestIdxByOrder = <int, int>{};
+    for (int i = 0; i < _messages.length; i++) {
+      final DressyMessageModel msg = _messages[i];
+      if (msg.messageType == 'order_event' && (msg.orderId ?? 0) > 0) {
+        latestIdxByOrder[msg.orderId!] = i;
+      }
+    }
 
     return Scaffold(
       appBar: AppBar(
         title: Text(
           _conv?.otherUserName.isNotEmpty == true
               ? _conv!.otherUserName
-              : (_conv?.itemTitle ?? 'Messages'),
+              : (_conv?.itemTitle.isNotEmpty == true
+                  ? _conv!.itemTitle
+                  : 'dashboard__bottom_navigation_message'.tr),
         ),
       ),
       body: Column(
@@ -640,10 +991,20 @@ class _DressyThreadViewState extends State<DressyThreadView> {
                     ? Center(child: Text('chat_view__no_messages'.tr))
                     : ListView.builder(
                         controller: _scrollCtrl,
+                        reverse: true,
                         padding: const EdgeInsets.symmetric(vertical: 10),
                         itemCount: _messages.length,
-                        itemBuilder: (_, int i) =>
-                            _buildBubble(_messages[i], currentUserId),
+                        itemBuilder: (_, int i) {
+                          final int chronIdx = _messages.length - 1 - i;
+                          final DressyMessageModel msg = _messages[chronIdx];
+                          final bool isLatest = msg.orderId == null ||
+                              latestIdxByOrder[msg.orderId!] == chronIdx;
+                          return _buildBubble(
+                            msg,
+                            currentUserId,
+                            isLatestForOrder: isLatest,
+                          );
+                        },
                       ),
           ),
           SafeArea(

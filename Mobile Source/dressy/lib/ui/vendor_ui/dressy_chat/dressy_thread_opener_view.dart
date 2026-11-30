@@ -5,6 +5,7 @@ import 'package:http/http.dart' as http;
 import 'package:provider/provider.dart';
 
 import '../../../config/ps_config.dart';
+import '../../../core/vendor/provider/language/app_localization_provider.dart';
 import '../../../core/vendor/utils/utils.dart';
 import '../../../core/vendor/viewobject/common/ps_value_holder.dart';
 import 'dressy_thread_view.dart';
@@ -109,7 +110,7 @@ class _DressyThreadOpenerViewState extends State<DressyThreadOpenerView> {
                       setState(() => _error = null);
                       _openConversation();
                     },
-                    child: const Text('Réessayer'),
+                    child: Text('retry'.tr),
                   ),
                 ],
               )

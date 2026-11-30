@@ -714,12 +714,12 @@ class OrderService extends PsService
         }
 
         $shippingInstructions = [
-            'title' => "Instructions d'expédition",
+            'title' => "Instructions d'expédition Yalidine",
             'steps' => [
-                "1. Imprimez le bordereau d'envoi Yalidine et collez-le soigneusement sur le colis.",
-                "2. Emballez le produit de façon sécurisée pour le protéger durant le transport.",
-                "3. Déposez le colis au bureau Yalidine ou remettez-le au livreur.",
-                "4. Le suivi du colis et le paiement seront automatiquement mis à jour à la livraison.",
+                "1. Emballez soigneusement l'article.",
+                "2. Présentez le colis avec la référence Yalidine {$order->yalidine_tracking} dans une agence Yalidine de votre wilaya.",
+                "3. L'agent Yalidine imprimera le bordereau sur place et enregistrera votre dépôt.",
+                "4. Le suivi du colis et votre portefeuille seront automatiquement mis à jour à la livraison.",
             ],
             'tracking' => $order->yalidine_tracking,
             'label_url' => $order->yalidine_label_url,
@@ -984,12 +984,12 @@ class OrderService extends PsService
             $chatNotiService->sendOrderStatusUpdate($order, $buyerMsg, 'buyer');
 
             $shippingInstructions = [
-                'title' => "Instructions d'expédition",
+                'title' => "Instructions d'expédition Yalidine",
                 'steps' => [
-                    "1. Imprimez le bordereau d'envoi Yalidine et collez-le soigneusement sur le colis.",
-                    "2. Emballez le produit de façon sécurisée pour le protéger durant le transport.",
-                    "3. Déposez le colis au bureau Yalidine ou remettez-le au livreur.",
-                    "4. Le suivi du colis et le paiement seront automatiquement mis à jour à la livraison.",
+                    "1. Emballez soigneusement l'article.",
+                    "2. Présentez le colis avec la référence Yalidine {$order->yalidine_tracking} dans une agence Yalidine de votre wilaya.",
+                    "3. L'agent Yalidine imprimera le bordereau sur place et enregistrera votre dépôt.",
+                    "4. Le suivi du colis et votre portefeuille seront automatiquement mis à jour à la livraison.",
                 ],
                 'tracking' => $order->yalidine_tracking,
                 'label_url' => $order->yalidine_label_url,

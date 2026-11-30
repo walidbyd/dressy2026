@@ -73,6 +73,11 @@ class DressyMessagingService
         $conv = $this->findOrCreateConversation($itemId, $buyerUserId, $vendorId, (int) $order->id);
         $vendorOwnerId = VendorResolver::resolveOwnerUserId($vendorId);
 
+        // Keep all existing order_event cards for this order in sync with live status
+        DressyMessage::where('order_id', $order->id)
+            ->where('message_type', 'order_event')
+            ->update(['order_status' => $orderStatus]);
+
         $msg = DressyMessage::create([
             'conversation_id' => $conv->id,
             'sender_user_id' => $buyerUserId,
@@ -189,9 +194,49 @@ class DressyMessagingService
         return $msg;
     }
 
+    protected function resolveLiveOrderStatus(?Order $order, ?string $storedStatus = null): string
+    {
+        if (!$order) {
+            return (string) ($storedStatus ?? '');
+        }
+
+        return match ((int) $order->order_status_id) {
+            (int) Constants::orderPendingStatus => 'pending',
+            (int) Constants::orderApprovedStatus => 'accepted',
+            (int) Constants::orderDeliveringStatus => !empty($order->yalidine_tracking) ? 'accepted' : 'delivering',
+            (int) Constants::orderDeliveredStatus => 'delivered',
+            (int) Constants::orderCancelledStatus,
+            (int) Constants::orderReturnedStatus => 'cancelled',
+            default => (string) ($storedStatus ?: 'pending'),
+        };
+    }
+
+    protected function resolveItemWilayaInfo(DressyConversation $conv, ?YalidineService $yalidine = null): array
+    {
+        try {
+            $yalidine = $yalidine ?? app(YalidineService::class);
+            $explicitFrom = $conv->lastOrder?->from_wilaya_id ?: $conv->item?->location_city_id;
+            $wilayaId = $yalidine->resolveItemFromWilaya(
+                $conv->item_id ? (int) $conv->item_id : null,
+                $conv->vendor_id ? (int) $conv->vendor_id : null,
+                $explicitFrom
+            );
+            $wilayaName = $wilayaId > 0 ? $yalidine->getWilayaNameFr($wilayaId) : '';
+            return [
+                'id' => $wilayaId > 0 ? (string) $wilayaId : '',
+                'name' => (string) $wilayaName,
+            ];
+        } catch (\Throwable $e) {
+            $fallbackId = (string) ($conv->lastOrder?->from_wilaya_id ?: $conv->item?->location_city_id ?? '');
+            return ['id' => $fallbackId, 'name' => ''];
+        }
+    }
+
     public function getInbox(int $currentUserId): array
     {
         $currentVendorId = Vendor::where('owner_user_id', $currentUserId)->value('id');
+        $yalidine = app(YalidineService::class);
+        $wilayaCache = [];
 
         $convs = DressyConversation::with(['item.cover', 'buyer', 'vendor.owner', 'lastOrder'])
             ->where(function ($q) use ($currentUserId, $currentVendorId) {
@@ -205,7 +250,7 @@ class DressyMessagingService
             ->limit(100)
             ->get();
 
-        return $convs->map(function (DressyConversation $c) use ($currentUserId, $currentVendorId) {
+        return $convs->map(function (DressyConversation $c) use ($currentUserId, $yalidine, &$wilayaCache) {
             $isBuyer = ((int) $c->buyer_user_id === $currentUserId);
             $myRole = $isBuyer ? 'buyer' : 'vendor';
             $otherUser = $isBuyer ? ($c->vendor?->owner ?? null) : $c->buyer;
@@ -214,13 +259,19 @@ class DressyMessagingService
                 : ($otherUser?->name ?? '');
             $otherAvatar = $otherUser?->user_cover_photo ?? '';
             $itemCover = $c->item?->cover?->first()?->img_path ?? '';
+            $cacheKey = (int) $c->item_id . '_' . (int) $c->vendor_id;
+            if (!isset($wilayaCache[$cacheKey])) {
+                $wilayaCache[$cacheKey] = $this->resolveItemWilayaInfo($c, $yalidine);
+            }
+            $wilayaInfo = $wilayaCache[$cacheKey];
 
             return [
                 'id' => (int) $c->id,
                 'item_id' => (int) $c->item_id,
                 'item_title' => (string) ($c->item?->title ?? ''),
                 'item_photo' => (string) $itemCover,
-                'item_wilaya_id' => (string) ($c->item?->item_location_id ?? ''),
+                'item_wilaya_id' => $wilayaInfo['id'],
+                'item_wilaya_name' => $wilayaInfo['name'],
                 'buyer_user_id' => (int) $c->buyer_user_id,
                 'vendor_id' => (int) $c->vendor_id,
                 'vendor_owner_user_id' => (int) ($c->vendor?->owner_user_id ?? 0),
@@ -258,12 +309,19 @@ class DressyMessagingService
             abort(403, 'Non autorisé.');
         }
 
+        $yalidine = app(YalidineService::class);
+        $wilayaInfo = $this->resolveItemWilayaInfo($conv, $yalidine);
+
         $msgs = DressyMessage::with('order')
             ->where('conversation_id', $conv->id)
             ->orderBy('id', 'asc')
             ->get()
-            ->map(function (DressyMessage $m) use ($myRole) {
+            ->map(function (DressyMessage $m) use ($myRole, $wilayaInfo) {
                 $ord = $m->order;
+                $liveStatus = ($m->message_type === 'order_event' && $ord)
+                    ? $this->resolveLiveOrderStatus($ord, $m->order_status)
+                    : (string) ($m->order_status ?? '');
+
                 return [
                     'id' => (int) $m->id,
                     'conversation_id' => (int) $m->conversation_id,
@@ -273,8 +331,9 @@ class DressyMessagingService
                     'message' => (string) ($m->message ?? ''),
                     'image_url' => (string) ($m->image_url ?? ''),
                     'order_id' => $m->order_id ? (int) $m->order_id : null,
-                    'order_status' => (string) ($m->order_status ?? ''),
+                    'order_status' => $liveStatus,
                     'order_code' => (string) ($ord?->order_code ?? ''),
+                    'from_wilaya_id' => (string) ($ord?->from_wilaya_id ?: $wilayaInfo['id']),
                     'yalidine_tracking' => (string) ($ord?->yalidine_tracking ?? ''),
                     'yalidine_label_url' => ($myRole === 'vendor') ? (string) ($ord?->yalidine_label_url ?? '') : '',
                     'created_at' => $m->created_at?->toIso8601String(),
@@ -292,7 +351,8 @@ class DressyMessagingService
                 'item_id' => (int) $conv->item_id,
                 'item_title' => (string) ($conv->item?->title ?? ''),
                 'item_photo' => (string) ($conv->item?->cover?->first()?->img_path ?? ''),
-                'item_wilaya_id' => (string) ($conv->item?->item_location_id ?? ''),
+                'item_wilaya_id' => $wilayaInfo['id'],
+                'item_wilaya_name' => $wilayaInfo['name'],
                 'buyer_user_id' => (int) $conv->buyer_user_id,
                 'vendor_id' => (int) $conv->vendor_id,
                 'vendor_owner_user_id' => $vendorOwnerId,

@@ -55,7 +55,9 @@ class _OrderChatCardWidgetState extends State<OrderChatCardWidget> {
       return;
     }
     _loadedWilayaId = cleanWilaya;
-    _loadingAgencies = true;
+    if (mounted) {
+      setState(() => _loadingAgencies = true);
+    }
     try {
       final http.Response res = await http
           .get(Uri.parse('${PsConfig.ps_app_url}yalidine/centers/$cleanWilaya'))
@@ -71,12 +73,18 @@ class _OrderChatCardWidgetState extends State<OrderChatCardWidget> {
             _wilayaName = decoded['wilaya_name_fr']?.toString() ??
                 decoded['wilaya_name']?.toString();
             _yalidineAgencies =
-                raw.whereType<Map<String, dynamic>>().take(6).toList();
+                raw.whereType<Map<String, dynamic>>().take(12).toList();
+            _loadingAgencies = false;
           });
+          return;
         }
       }
-    } catch (_) {} finally {
-      _loadingAgencies = false;
+    } catch (_) {}
+    if (mounted) {
+      setState(() {
+        _yalidineAgencies ??= <Map<String, dynamic>>[];
+        _loadingAgencies = false;
+      });
     }
   }
 
@@ -461,13 +469,14 @@ class _OrderChatCardWidgetState extends State<OrderChatCardWidget> {
                       children: <Widget>[
                         // Confirm Button
                         Expanded(
-                          flex: 3,
                           child: ElevatedButton.icon(
                             style: ElevatedButton.styleFrom(
                               backgroundColor: const Color(0xFF2E7D32),
                               foregroundColor: Colors.white,
                               elevation: 0,
-                              padding: const EdgeInsets.symmetric(vertical: 12),
+                              padding: const EdgeInsets.symmetric(
+                                  horizontal: 10, vertical: 11),
+                              minimumSize: const Size(0, 42),
                               shape: RoundedRectangleBorder(
                                 borderRadius: BorderRadius.circular(10),
                               ),
@@ -476,13 +485,19 @@ class _OrderChatCardWidgetState extends State<OrderChatCardWidget> {
                                 _handleSellerAction(context, 'confirm'),
                             icon: const Icon(
                               Icons.check_circle_outline_rounded,
-                              size: 18,
+                              size: 17,
                             ),
-                            label: const Text(
-                              'Je confirme',
-                              style: TextStyle(
-                                fontSize: 13,
-                                fontWeight: FontWeight.bold,
+                            label: FittedBox(
+                              fit: BoxFit.scaleDown,
+                              child: Text(
+                                'seller_order__accept'.tr,
+                                maxLines: 1,
+                                softWrap: false,
+                                overflow: TextOverflow.ellipsis,
+                                style: const TextStyle(
+                                  fontSize: 13,
+                                  fontWeight: FontWeight.bold,
+                                ),
                               ),
                             ),
                           ),
@@ -490,7 +505,6 @@ class _OrderChatCardWidgetState extends State<OrderChatCardWidget> {
                         const SizedBox(width: 10),
                         // Cancel Button
                         Expanded(
-                          flex: 2,
                           child: OutlinedButton.icon(
                             style: OutlinedButton.styleFrom(
                               foregroundColor: const Color(0xFFC62828),
@@ -498,7 +512,9 @@ class _OrderChatCardWidgetState extends State<OrderChatCardWidget> {
                                 color: Color(0xFFC62828),
                                 width: 1,
                               ),
-                              padding: const EdgeInsets.symmetric(vertical: 12),
+                              padding: const EdgeInsets.symmetric(
+                                  horizontal: 10, vertical: 11),
+                              minimumSize: const Size(0, 42),
                               shape: RoundedRectangleBorder(
                                 borderRadius: BorderRadius.circular(10),
                               ),
@@ -506,13 +522,19 @@ class _OrderChatCardWidgetState extends State<OrderChatCardWidget> {
                             onPressed: () => _showCancelDialog(context),
                             icon: const Icon(
                               Icons.close_rounded,
-                              size: 18,
+                              size: 17,
                             ),
-                            label: const Text(
-                              'J\'annule',
-                              style: TextStyle(
-                                fontSize: 13,
-                                fontWeight: FontWeight.w600,
+                            label: FittedBox(
+                              fit: BoxFit.scaleDown,
+                              child: Text(
+                                'seller_order__decline'.tr,
+                                maxLines: 1,
+                                softWrap: false,
+                                overflow: TextOverflow.ellipsis,
+                                style: const TextStyle(
+                                  fontSize: 13,
+                                  fontWeight: FontWeight.w600,
+                                ),
                               ),
                             ),
                           ),
@@ -583,87 +605,47 @@ class _OrderChatCardWidgetState extends State<OrderChatCardWidget> {
                             ],
                           ),
                           const SizedBox(height: 8),
-                          // Copyable Order & Yalidine Reference Badges
-                          Wrap(
-                            spacing: 8,
-                            runSpacing: 6,
-                            children: <Widget>[
-                              if (orderCode.isNotEmpty)
-                                InkWell(
-                                  onTap: () {
-                                    Clipboard.setData(ClipboardData(text: orderCode));
-                                    Fluttertoast.showToast(
-                                      msg: 'Référence #$orderCode copiée',
-                                      toastLength: Toast.LENGTH_SHORT,
-                                    );
-                                  },
-                                  child: Container(
-                                    padding: const EdgeInsets.symmetric(
-                                        horizontal: 10, vertical: 6),
-                                    decoration: BoxDecoration(
-                                      color: Colors.white,
-                                      borderRadius: BorderRadius.circular(8),
-                                      border: Border.all(
-                                          color: const Color(0xFFF59E0B)),
-                                    ),
-                                    child: Row(
-                                      mainAxisSize: MainAxisSize.min,
-                                      children: <Widget>[
-                                        Text(
-                                          'Réf : #$orderCode',
-                                          style: const TextStyle(
-                                            fontWeight: FontWeight.w800,
-                                            fontSize: 12.5,
-                                            color: Color(0xFF92400E),
-                                          ),
+                          // Copyable Yalidine Tracking Reference Badge
+                          if (yalidineTracking.isNotEmpty)
+                            Padding(
+                              padding: const EdgeInsets.only(bottom: 8),
+                              child: InkWell(
+                                onTap: () {
+                                  Clipboard.setData(
+                                      ClipboardData(text: yalidineTracking));
+                                  Fluttertoast.showToast(
+                                    msg: 'order_chat__yalidine_ref_copied'.tr,
+                                    toastLength: Toast.LENGTH_SHORT,
+                                  );
+                                },
+                                child: Container(
+                                  padding: const EdgeInsets.symmetric(
+                                      horizontal: 10, vertical: 6),
+                                  decoration: BoxDecoration(
+                                    color: const Color(0xFFECFDF5),
+                                    borderRadius: BorderRadius.circular(8),
+                                    border: Border.all(
+                                        color: const Color(0xFF10B981)),
+                                  ),
+                                  child: Row(
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: <Widget>[
+                                      Text(
+                                        'Yalidine : $yalidineTracking',
+                                        style: const TextStyle(
+                                          fontWeight: FontWeight.w800,
+                                          fontSize: 12.5,
+                                          color: Color(0xFF065F46),
                                         ),
-                                        const SizedBox(width: 6),
-                                        const Icon(Icons.copy_rounded,
-                                            size: 14, color: Color(0xFFB45309)),
-                                      ],
-                                    ),
+                                      ),
+                                      const SizedBox(width: 6),
+                                      const Icon(Icons.copy_rounded,
+                                          size: 14, color: Color(0xFF059669)),
+                                    ],
                                   ),
                                 ),
-                              if (yalidineTracking.isNotEmpty)
-                                InkWell(
-                                  onTap: () {
-                                    Clipboard.setData(
-                                        ClipboardData(text: yalidineTracking));
-                                    Fluttertoast.showToast(
-                                      msg: 'order_chat__yalidine_ref_copied'.tr,
-                                      toastLength: Toast.LENGTH_SHORT,
-                                    );
-                                  },
-                                  child: Container(
-                                    padding: const EdgeInsets.symmetric(
-                                        horizontal: 10, vertical: 6),
-                                    decoration: BoxDecoration(
-                                      color: const Color(0xFFECFDF5),
-                                      borderRadius: BorderRadius.circular(8),
-                                      border: Border.all(
-                                          color: const Color(0xFF10B981)),
-                                    ),
-                                    child: Row(
-                                      mainAxisSize: MainAxisSize.min,
-                                      children: <Widget>[
-                                        Text(
-                                          'Yalidine : $yalidineTracking',
-                                          style: const TextStyle(
-                                            fontWeight: FontWeight.w800,
-                                            fontSize: 12.5,
-                                            color: Color(0xFF065F46),
-                                          ),
-                                        ),
-                                        const SizedBox(width: 6),
-                                        const Icon(Icons.copy_rounded,
-                                            size: 14, color: Color(0xFF059669)),
-                                      ],
-                                    ),
-                                  ),
-                                ),
-                            ],
-                          ),
-                          const SizedBox(height: 8),
+                              ),
+                            ),
                           Text(
                             'order_chat__deposit_step_1'.tr,
                             style: const TextStyle(
@@ -672,18 +654,25 @@ class _OrderChatCardWidgetState extends State<OrderChatCardWidget> {
                               color: Color(0xFF78350F),
                             ),
                           ),
-                          const SizedBox(height: 3),
-                          Text(
-                            'order_chat__deposit_step_2'
-                                .tr
-                                .replaceAll('{code}', orderCode),
-                            style: const TextStyle(
-                              fontSize: 12,
-                              height: 1.35,
-                              color: Color(0xFF78350F),
-                            ),
-                          ),
-                          const SizedBox(height: 3),
+                          const SizedBox(height: 4),
+                          Builder(builder: (_) {
+                            final String trackingRef = yalidineTracking.isNotEmpty
+                                ? yalidineTracking
+                                : 'order_chat__yalidine_ref_pending'.tr;
+                            return Text(
+                              'order_chat__deposit_step_2'
+                                  .tr
+                                  .replaceAll('{ref}', trackingRef)
+                                  .replaceAll('{code}', trackingRef),
+                              style: const TextStyle(
+                                fontSize: 12,
+                                fontWeight: FontWeight.w600,
+                                height: 1.35,
+                                color: Color(0xFF78350F),
+                              ),
+                            );
+                          }),
+                          const SizedBox(height: 4),
                           Text(
                             'order_chat__deposit_step_3'.tr,
                             style: const TextStyle(
@@ -692,18 +681,26 @@ class _OrderChatCardWidgetState extends State<OrderChatCardWidget> {
                               color: Color(0xFF78350F),
                             ),
                           ),
-                          if (_yalidineAgencies != null &&
-                              _yalidineAgencies!.isNotEmpty) ...<Widget>[
-                            const SizedBox(height: 8),
-                            Text(
-                              '${'order_chat__yalidine_agencies_title'.tr}${_wilayaName != null ? ' ($_wilayaName)' : ''}:',
-                              style: const TextStyle(
-                                fontSize: 11.5,
-                                fontWeight: FontWeight.w700,
-                                color: Color(0xFF92400E),
-                              ),
+                          const SizedBox(height: 8),
+                          Text(
+                            '${'order_chat__yalidine_agencies_title'.tr}${_wilayaName != null && _wilayaName!.isNotEmpty ? ' ($_wilayaName)' : ''}:',
+                            style: const TextStyle(
+                              fontSize: 11.5,
+                              fontWeight: FontWeight.w700,
+                              color: Color(0xFF92400E),
                             ),
-                            const SizedBox(height: 4),
+                          ),
+                          const SizedBox(height: 4),
+                          if (_loadingAgencies)
+                            Text(
+                              'order_chat__yalidine_agencies_loading'.tr,
+                              style: const TextStyle(
+                                fontSize: 11,
+                                color: Color(0xFF78350F),
+                              ),
+                            )
+                          else if (_yalidineAgencies != null &&
+                              _yalidineAgencies!.isNotEmpty)
                             ..._yalidineAgencies!.map((Map<String, dynamic> ag) {
                               final String agName =
                                   (ag['name'] ?? '').toString();
@@ -737,8 +734,15 @@ class _OrderChatCardWidgetState extends State<OrderChatCardWidget> {
                                   ],
                                 ),
                               );
-                            }),
-                          ],
+                            })
+                          else
+                            Text(
+                              'order_chat__yalidine_agencies_empty'.tr,
+                              style: const TextStyle(
+                                fontSize: 11,
+                                color: Color(0xFF78350F),
+                              ),
+                            ),
                         ],
                       ),
                     );
@@ -751,6 +755,9 @@ class _OrderChatCardWidgetState extends State<OrderChatCardWidget> {
                           style: OutlinedButton.styleFrom(
                             foregroundColor: const Color(0xFF5C1A2B),
                             side: const BorderSide(color: Color(0xFF5C1A2B)),
+                            padding: const EdgeInsets.symmetric(
+                                horizontal: 8, vertical: 10),
+                            minimumSize: const Size(0, 42),
                             shape: RoundedRectangleBorder(
                                 borderRadius: BorderRadius.circular(10)),
                           ),
@@ -758,9 +765,15 @@ class _OrderChatCardWidgetState extends State<OrderChatCardWidget> {
                               _navigateToOrderDetail(context, orderId, true),
                           icon: const Icon(Icons.local_shipping_outlined,
                               size: 16),
-                          label: Text(
-                            'order_chat__track_order'.tr,
-                            style: const TextStyle(fontSize: 12),
+                          label: FittedBox(
+                            fit: BoxFit.scaleDown,
+                            child: Text(
+                              'order_chat__track_order'.tr,
+                              maxLines: 1,
+                              softWrap: false,
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(fontSize: 12),
+                            ),
                           ),
                         ),
                       ),
@@ -771,15 +784,24 @@ class _OrderChatCardWidgetState extends State<OrderChatCardWidget> {
                             backgroundColor: const Color(0xFF5C1A2B),
                             foregroundColor: Colors.white,
                             elevation: 0,
+                            padding: const EdgeInsets.symmetric(
+                                horizontal: 8, vertical: 10),
+                            minimumSize: const Size(0, 42),
                             shape: RoundedRectangleBorder(
                                 borderRadius: BorderRadius.circular(10)),
                           ),
                           onPressed: () =>
                               _navigateToOrderDetail(context, orderId, true),
                           icon: const Icon(Icons.print_outlined, size: 16),
-                          label: Text(
-                            'order_chat__print_bordereau'.tr,
-                            style: const TextStyle(fontSize: 12),
+                          label: FittedBox(
+                            fit: BoxFit.scaleDown,
+                            child: Text(
+                              'order_chat__print_bordereau'.tr,
+                              maxLines: 1,
+                              softWrap: false,
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(fontSize: 12),
+                            ),
                           ),
                         ),
                       ),
