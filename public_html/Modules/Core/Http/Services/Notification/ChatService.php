@@ -162,6 +162,31 @@ class ChatService extends PsService implements ChatServiceInterface
 
         $chatApiRelations = $this->chatApiRelations;
 
+        // Mirror incoming text message into canonical dressy_conversations & dressy_messages
+        try {
+            $msgText = trim((string) ($chatData['message'] ?? ''));
+            if ($msgText !== '' && !empty($chatData['item_id']) && !empty($chatData['buyer_user_id'])) {
+                $vendorId = \App\Services\VendorResolver::resolveVendorId(
+                    !empty($item->vendor_id) ? (int) $item->vendor_id : null,
+                    !empty($item->added_user_id) ? (int) $item->added_user_id : (int) ($chatData['seller_user_id'] ?? 0)
+                );
+                if ($vendorId) {
+                    $dressyMsgSvc = app(\App\Services\DressyMessagingService::class);
+                    $conv = $dressyMsgSvc->findOrCreateConversation(
+                        (int) $chatData['item_id'],
+                        (int) $chatData['buyer_user_id'],
+                        (int) $vendorId
+                    );
+                    $actualSender = ($chatData['type'] == Constants::chatToSeller)
+                        ? (int) $chatData['buyer_user_id']
+                        : (int) ($chatData['seller_user_id'] ?: ($item->added_user_id ?? $loginUserId));
+                    $dressyMsgSvc->sendChatMessage($conv->id, $actualSender, $msgText);
+                }
+            }
+        } catch (Throwable $mirrorErr) {
+            // Non-blocking sync
+        }
+
         $chatHistory = new ChatHistoryApiResource($this->chatHistoryService->get($chatHistory->id, null, $chatApiRelations));
 
         return responseDataApi($chatHistory, Constants::createdStatusCode, Constants::successStatus);

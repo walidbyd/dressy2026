@@ -186,8 +186,9 @@ class VendorItemBoughtTransactionService extends PsService
             return responseMsgApi($msg, Constants::forbiddenStatusCode);
         } else {
 
-            $vendorId = $request->vendor_id;
             $orderId = $request->order_id;
+            $orderObj = $orderId ? Order::where(Order::id, $orderId)->first() : null;
+            $vendorId = ($orderObj && !empty($orderObj->vendor_id)) ? $orderObj->vendor_id : $request->vendor_id;
 
             $getItemOrders = $this->orderItemService->getOrderItems($orderId);
             $vendor = $this->vendorService->getVendor($vendorId, ['vendorCurrency']);

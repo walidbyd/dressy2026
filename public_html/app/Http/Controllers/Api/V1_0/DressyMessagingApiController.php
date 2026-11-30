@@ -44,18 +44,24 @@ class DressyMessagingApiController extends Controller
         $itemId = (int) $request->input('item_id', 0);
         $buyerUserId = (int) $request->input('buyer_user_id', $userId);
         $vendorId = (int) $request->input('vendor_id', 0);
+        $sellerUserId = (int) $request->input('seller_user_id', 0);
         $orderId = $request->filled('order_id') ? (int) $request->input('order_id') : null;
 
         if ($itemId <= 0) {
             return response()->json(['status' => 'error', 'message' => 'item_id requis'], 422);
         }
 
-        if ($vendorId <= 0) {
-            $item = Item::find($itemId);
-            $vendorId = (int) (VendorResolver::resolveVendorId(
-                $item?->vendor_id ? (int) $item->vendor_id : null,
-                $item?->added_user_id ? (int) $item->added_user_id : null
-            ) ?? 0);
+        $item = Item::find($itemId);
+        $ownerUserId = (int) ($item?->added_user_id ?: $sellerUserId ?: 0);
+        $vendorId = (int) (VendorResolver::resolveVendorId(
+            $vendorId > 0 ? $vendorId : ($item?->vendor_id ? (int) $item->vendor_id : null),
+            $ownerUserId > 0 ? $ownerUserId : null
+        ) ?? 0);
+
+        // Ensure buyerUserId is the non-vendor participant if buyerUserId == ownerUserId was accidentally swapped
+        $resolvedOwner = (int) (VendorResolver::resolveOwnerUserId($vendorId) ?? 0);
+        if ($buyerUserId <= 0 || ($resolvedOwner > 0 && $buyerUserId === $resolvedOwner && $userId !== $resolvedOwner)) {
+            $buyerUserId = $userId;
         }
 
         if ($vendorId <= 0) {

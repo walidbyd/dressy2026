@@ -45,31 +45,20 @@ class ShippingAndBillingService extends PsService
         }
         // / check permission end
 
-        // Ensure vendor_id is properly populated from items or seller's vendor
-        if (empty($request->vendor_id) || $request->vendor_id == 0) {
-            if (!empty($request->order_summary) && is_array($request->order_summary)) {
-                $firstSummary = (object) $request->order_summary[0];
-                $firstItem = DB::table('psx_items')->where('id', $firstSummary->item_id ?? null)->first();
-                if ($firstItem) {
-                    if (!empty($firstItem->vendor_id) && $firstItem->vendor_id > 0) {
-                        $request->merge(['vendor_id' => $firstItem->vendor_id]);
-                    } elseif (!empty($firstItem->added_user_id)) {
-                        $sellerVendor = DB::table('psx_vendors')->where('owner_user_id', $firstItem->added_user_id)->first();
-                        if ($sellerVendor) {
-                            $request->merge(['vendor_id' => $sellerVendor->id]);
-                        } else {
-                            $sellerUser = DB::table('users')->where('id', $firstItem->added_user_id)->first();
-                            $sellerName = $sellerUser ? ($sellerUser->name ?? 'Seller Store') : 'Seller Store';
-                            $newVendorId = DB::table('psx_vendors')->insertGetId([
-                                'name' => $sellerName,
-                                'owner_user_id' => $firstItem->added_user_id,
-                                'status' => 2, // active
-                                'currency_id' => 16, // DZD
-                                'added_date' => Carbon::now(),
-                                'added_user_id' => $firstItem->added_user_id,
-                            ]);
-                            $request->merge(['vendor_id' => $newVendorId]);
-                        }
+        // Always resolve canonical psx_vendors.id from the actual ordered item's owner
+        // so stale client vendor_id values (like 1 or a username) never misattribute orders.
+        if (!empty($request->order_summary) && is_array($request->order_summary)) {
+            $firstSummary = (object) $request->order_summary[0];
+            $firstItem = DB::table('psx_items')->where('id', $firstSummary->item_id ?? null)->first();
+            if ($firstItem) {
+                $canonicalVendorId = \App\Services\VendorResolver::resolveVendorId(
+                    !empty($firstItem->vendor_id) ? (int) $firstItem->vendor_id : null,
+                    !empty($firstItem->added_user_id) ? (int) $firstItem->added_user_id : null
+                );
+                if ($canonicalVendorId) {
+                    $request->merge(['vendor_id' => $canonicalVendorId]);
+                    if ((int) ($firstItem->vendor_id ?? 0) !== $canonicalVendorId) {
+                        DB::table('psx_items')->where('id', $firstItem->id)->update(['vendor_id' => $canonicalVendorId]);
                     }
                 }
             }

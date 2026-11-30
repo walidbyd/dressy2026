@@ -45,9 +45,24 @@ class VendorResolver
 
     /**
      * Resolve canonical psx_vendors.id from either a vendor_id or an owner user_id.
+     * When $fallbackUserId (actual item/entity owner) is provided, NEVER accept a $id
+     * owned by a different user — always resolve or create the canonical vendor owned
+     * by $fallbackUserId.
      */
     public static function resolveVendorId(?int $id, ?int $fallbackUserId = null): ?int
     {
+        if (!empty($fallbackUserId) && $fallbackUserId > 0) {
+            if (!empty($id) && $id > 0) {
+                $ownedMatch = Vendor::where('id', $id)
+                    ->where('owner_user_id', $fallbackUserId)
+                    ->value('id');
+                if ($ownedMatch) {
+                    return (int) $ownedMatch;
+                }
+            }
+            return self::ensureForUser($fallbackUserId)?->id;
+        }
+
         if (!empty($id) && $id > 0) {
             $direct = Vendor::where('id', $id)->value('id');
             if ($direct) {
@@ -57,10 +72,6 @@ class VendorResolver
             if ($byOwner) {
                 return (int) $byOwner;
             }
-        }
-
-        if (!empty($fallbackUserId) && $fallbackUserId > 0) {
-            return self::ensureForUser($fallbackUserId)?->id;
         }
 
         return null;

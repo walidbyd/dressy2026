@@ -1030,38 +1030,13 @@ class ItemService extends PsService implements ItemServiceInterface
      */
     public function prepareVendorIdData($vendorIdValue): ?int
     {
-        if (empty($vendorIdValue)) {
-            $sellerUserId = Auth::id() ?: (request()->query('login_user_id') ?? request()->login_user_id);
-            if ($sellerUserId) {
-                $vendor = \Modules\Core\Entities\Vendor\Vendor::where('owner_user_id', $sellerUserId)->first();
-                if (! $vendor) {
-                    $vendor = \Modules\Core\Http\Services\UserService::createApprovedVendorForUser($sellerUserId);
-                }
-                if ($vendor) {
-                    return (int) $vendor->id;
-                }
-            }
+        $sellerUserId = Auth::id() ?: (request()->query('login_user_id') ?? request()->login_user_id ?? request()->added_user_id);
+        $parsedId = filter_var($vendorIdValue, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
 
-            return null;
-        }
-
-        $normalizedValue = filter_var($vendorIdValue, FILTER_VALIDATE_INT, [
-            'options' => ['min_range' => 1],
-        ]);
-
-        if ($normalizedValue === false) {
-            $sellerUserId = Auth::id() ?: (request()->query('login_user_id') ?? request()->login_user_id);
-            if ($sellerUserId) {
-                $vendor = \Modules\Core\Entities\Vendor\Vendor::where('owner_user_id', $sellerUserId)->first();
-                if ($vendor) {
-                    return (int) $vendor->id;
-                }
-            }
-
-            return null;
-        }
-
-        return $normalizedValue;
+        return \App\Services\VendorResolver::resolveVendorId(
+            $parsedId !== false ? (int) $parsedId : null,
+            $sellerUserId ? (int) $sellerUserId : null
+        );
     }
 
     // //////////////////////////////////////////////////////////////////

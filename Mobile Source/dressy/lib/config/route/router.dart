@@ -47,7 +47,7 @@ import '../../ui/custom_ui/category/view/category_filter_list_view_container.dar
 import '../../ui/custom_ui/category/view/category_vertical_list_view_container.dart';
 import '../../ui/custom_ui/category/view/search_category_history_view_container.dart';
 import '../../ui/custom_ui/chat/view/chat_image_detail_view.dart';
-import '../../ui/custom_ui/chat/view/chat_view.dart';
+import '../../ui/vendor_ui/dressy_chat/dressy_thread_opener_view.dart';
 import '../../ui/custom_ui/checkout/component/billing_address/billing_address.dart';
 import '../../ui/custom_ui/checkout/component/billing_address_list/billing_address_list.dart';
 import '../../ui/custom_ui/checkout/component/edit_billing_address/edit_billing_address_view.dart';
@@ -399,16 +399,16 @@ Route<dynamic> generateRoute(RouteSettings settings) {
             final ChatHistoryIntentHolder chatHistoryIntentHolder =
                 (args as ChatHistoryIntentHolder? ?? ChatHistoryIntentHolder)
                     as ChatHistoryIntentHolder;
-            return CustomChatView(
-              chatFlag: chatHistoryIntentHolder.chatFlag,
-              itemId: chatHistoryIntentHolder.itemId,
-              buyerUserId: chatHistoryIntentHolder.buyerUserId,
-              sellerUserId: chatHistoryIntentHolder.sellerUserId,
-              userCoverPhoto: chatHistoryIntentHolder.userCoverPhoto,
-              userName: chatHistoryIntentHolder.userName,
-              itemDetail: chatHistoryIntentHolder.itemDetail,
+            return DressyThreadOpenerView(
+              itemId: chatHistoryIntentHolder.itemId ??
+                  chatHistoryIntentHolder.itemDetail?.id ??
+                  '',
+              buyerUserId: chatHistoryIntentHolder.buyerUserId ?? '',
+              sellerUserId: chatHistoryIntentHolder.sellerUserId ??
+                  chatHistoryIntentHolder.itemDetail?.addedUserId ??
+                  '',
               orderId: chatHistoryIntentHolder.orderId,
-              orderCode: chatHistoryIntentHolder.orderCode,
+              fallbackTitle: chatHistoryIntentHolder.userName ?? 'Messages',
             );
           });
 
