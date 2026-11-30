@@ -119,7 +119,8 @@ class OrderSummaryApiResource extends JsonResource
             $vendorOwnerId = \Modules\Core\Entities\Vendor\Vendor::where('id', $this->vendor_id)->value('owner_user_id');
         }
 
-        $isSeller = (!empty($requestingUserId) && !empty($vendorOwnerId) && (int) $vendorOwnerId === (int) $requestingUserId);
+        $isBuyer = (!empty($requestingUserId) && (int) $this->user_id === (int) $requestingUserId);
+        $isSeller = !$isBuyer && (!empty($requestingUserId) && !empty($vendorOwnerId) && (int) $vendorOwnerId === (int) $requestingUserId);
         $isAdmin = false;
         if ($request->user() && ($request->user()->is_admin || $request->user()->role_id == 1)) {
             $isAdmin = true;

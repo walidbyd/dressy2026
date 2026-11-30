@@ -1295,5 +1295,7 @@
   "item_detail__sell_again_error": "تعذر إعادة نشر المنتج.",
   "order_chat__order_placed": "تم تقديم الطلب",
   "order_chat__waiting_vendor_confirmation": "بانتظار تأكيد البائع",
-  "order_chat__yalidine_ref_copied": "تم نسخ رقم تتبع ياليدين"
+  "order_chat__yalidine_ref_copied": "تم نسخ رقم تتبع ياليدين",
+  "chatting__api_new_message_received": "رسالة جديدة",
+  "chatting__api_chat_image": "تم إرسال صورة"
 }

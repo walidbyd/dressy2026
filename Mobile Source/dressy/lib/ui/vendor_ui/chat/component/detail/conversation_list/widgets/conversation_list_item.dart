@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../../../../../../../core/vendor/constant/ps_constants.dart';
+import '../../../../../../../core/vendor/provider/language/app_localization_provider.dart';
 import '../../../../../../../core/vendor/viewobject/common/ps_value_holder.dart';
 import '../../../../../../../core/vendor/viewobject/message.dart';
 import '../../../../../../custom_ui/chat/component/detail/conversation_list/widgets/common/give_review_button.dart';
@@ -53,20 +54,6 @@ class ConversationListItem extends StatelessWidget {
     final bool isOrderStatusUpdate = msgType == 'order_status_update' ||
         text.startsWith('Commande #');
 
-    // Rule: The buyer MUST NOT see the initial seller order confirmation request card!
-    // When an order is placed, ONLY the seller receives the confirmation request.
-    // The buyer only receives order status messages once the seller confirms (Accepted, Shipped, etc.).
-    final String loginUserId = psValueHolder.loginUserId ?? '';
-    final bool isBuyer = chatFlag == PsConst.CHAT_FROM_BUYER ||
-        (loginUserId.isNotEmpty && loginUserId == buyerUserId) ||
-        (sellerUserId != null && sellerUserId!.isNotEmpty && loginUserId != sellerUserId && otherUserId == sellerUserId);
-    final bool isSeller = chatFlag == PsConst.CHAT_FROM_SELLER ||
-        (sellerUserId != null && sellerUserId!.isNotEmpty && loginUserId == sellerUserId);
-
-    if (isConfirmationRequest && (isBuyer || !isSeller)) {
-      return const SizedBox.shrink();
-    }
-
     if (isConfirmationRequest || isOrderStatusUpdate) {
       return OrderChatCardWidget(
         messageObj: messageObj,
@@ -75,6 +62,11 @@ class ConversationListItem extends StatelessWidget {
         sellerUserId: sellerUserId,
         chatFlag: chatFlag,
       );
+    }
+
+    if (messageObj.message == 'chatting__api_new_message_received' ||
+        messageObj.message == 'chatting__api_chat_image') {
+      messageObj.message = messageObj.message!.tr;
     }
 
     // Checking User id

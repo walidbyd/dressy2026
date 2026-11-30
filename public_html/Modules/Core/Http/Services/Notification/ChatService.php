@@ -68,7 +68,11 @@ class ChatService extends PsService implements ChatServiceInterface
 
         $conds = $this->prepareChatHistoryGetCondsData($chatData);
         $chatHistory = $this->chatHistoryService->get(conds: $conds);
-        $chatNotiMessage = !empty($chatData['message']) ? (string) $chatData['message'] : 'chatting__api_new_message_received';
+        $fallbackNewMsg = __('chatting__api_new_message_received', [], $langSymbol);
+        if ($fallbackNewMsg === 'chatting__api_new_message_received') {
+            $fallbackNewMsg = 'Nouveau message';
+        }
+        $chatNotiMessage = !empty($chatData['message']) ? (string) $chatData['message'] : $fallbackNewMsg;
 
         if (empty($chatHistory)) {
             // Guard: Require an existing order for this item between buyer and seller
@@ -110,6 +114,9 @@ class ChatService extends PsService implements ChatServiceInterface
                     $chatHistoryData = $this->prepareChatHistoryData($chatData, 0, 0, 1, 0);
                     $chatHistory = $this->chatHistoryService->save($chatHistoryData, $loginUserId);
                     $this->saveChatNoti($chatData, $chatNotiMessage, $loginUserId, Constants::chatMessageType);
+                    $senderId = ($chatData['type'] == Constants::chatToSeller) ? $chatData['buyer_user_id'] : $chatData['seller_user_id'];
+                    $receiverId = ($chatData['type'] == Constants::chatToSeller) ? $chatData['seller_user_id'] : $chatData['buyer_user_id'];
+                    $this->sendChatNoti($this->prepareSendChatNotiData($chatData, Constants::chatNotiFlag, $senderId, $receiverId, $chatNotiMessage));
                 } catch (Throwable $e) {
                     throw new PsApiException($e->getMessage(), Constants::internalServerErrorStatusCode);
                 }
@@ -135,6 +142,9 @@ class ChatService extends PsService implements ChatServiceInterface
                 try {
                     $this->chatHistoryService->update($chatHistory->id, $chatHistoryData, $loginUserId);
                     $this->saveChatNoti($chatData, $chatNotiMessage, $loginUserId, Constants::chatMessageType);
+                    $senderId = ($chatData['type'] == Constants::chatToSeller) ? $chatData['buyer_user_id'] : $chatData['seller_user_id'];
+                    $receiverId = ($chatData['type'] == Constants::chatToSeller) ? $chatData['seller_user_id'] : $chatData['buyer_user_id'];
+                    $this->sendChatNoti($this->prepareSendChatNotiData($chatData, Constants::chatNotiFlag, $senderId, $receiverId, $chatNotiMessage));
                 } catch (Throwable $e) {
                     $message = __('chatting__api_db_error', [], $langSymbol);
                     throw new PsApiException($message, Constants::internalServerErrorStatusCode);
@@ -720,7 +730,10 @@ class ChatService extends PsService implements ChatServiceInterface
                 // if user is offline, send noti and add unread count, save chat_notis
 
                 $sendNotiMessage = $chatData['message'];
-                $notiMessage = 'chatting__api_new_message_received';
+                $notiMessage = __('chatting__api_chat_image', [], $langSymbol);
+                if ($notiMessage === 'chatting__api_chat_image') {
+                    $notiMessage = 'Image envoyée';
+                }
                 $chatData['offer_status'] = 1;
                 $this->handleUserOfflineAtEmptyCondition(
                     $chatData,
@@ -746,7 +759,7 @@ class ChatService extends PsService implements ChatServiceInterface
                 // if user is offline, send noti and add unread count, save chat_notis
                 $chatHistoryData[] = '';
                 $sendChatNotiMessage = __('chatting__api_chat_image', [], $langSymbol);
-                $chatNotiMessage = 'chatting__api_new_message_received';
+                $chatNotiMessage = ($sendChatNotiMessage !== 'chatting__api_chat_image') ? $sendChatNotiMessage : 'Image envoyée';
                 $this->handleUserOfflineAtNotEmptyCondition(
                     $chatHistory,
                     $chatData,

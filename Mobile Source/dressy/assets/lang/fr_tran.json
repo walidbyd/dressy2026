@@ -1295,5 +1295,7 @@
   "item_detail__sell_again_error": "Impossible de republier l'article.",
   "order_chat__order_placed": "Commande passée",
   "order_chat__waiting_vendor_confirmation": "En attente de confirmation du vendeur",
-  "order_chat__yalidine_ref_copied": "Référence Yalidine copiée"
+  "order_chat__yalidine_ref_copied": "Référence Yalidine copiée",
+  "chatting__api_new_message_received": "Nouveau message",
+  "chatting__api_chat_image": "Image envoyée"
 }

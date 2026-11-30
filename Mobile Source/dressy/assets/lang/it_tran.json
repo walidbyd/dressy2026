@@ -1080,5 +1080,7 @@
   "item_detail__sell_again_error": "Unable to republish item.",
   "order_chat__order_placed": "Order Placed",
   "order_chat__waiting_vendor_confirmation": "Waiting for vendor confirmation",
-  "order_chat__yalidine_ref_copied": "Yalidine tracking reference copied"
+  "order_chat__yalidine_ref_copied": "Yalidine tracking reference copied",
+  "chatting__api_new_message_received": "New message",
+  "chatting__api_chat_image": "Image sent"
 }

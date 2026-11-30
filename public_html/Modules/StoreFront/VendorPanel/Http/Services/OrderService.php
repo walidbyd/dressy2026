@@ -459,20 +459,16 @@ class OrderService extends PsService
 
     public function getSellerOrdersFromApi($request)
     {
-        $userId = $request->login_user_id;
-        $vendor = Vendor::where('owner_user_id', $userId)->first();
+        $userId = (int) $request->login_user_id;
+        $vendor = \App\Services\VendorResolver::ensureForUser($userId);
 
-        // Check if seller has any orders either via vendor_id or via owned items
-        $hasAnyOrders = Order::where('is_payment_fail', 0)
-            ->where(function ($query) use ($vendor, $userId) {
-                if ($vendor) {
-                    $query->where('vendor_id', $vendor->id);
-                }
-                $query->orWhereHas('orderItems.item', function ($q) use ($userId) {
-                    $q->where('added_user_id', $userId);
-                });
-            })
-            ->exists();
+        // Strict role separation: My Sales only shows orders for this vendor where current user is NOT the buyer
+        $hasAnyOrders = $vendor
+            ? Order::where('is_payment_fail', 0)
+                ->where('user_id', '!=', $userId)
+                ->where('vendor_id', $vendor->id)
+                ->exists()
+            : false;
 
         if (! $vendor && ! $hasAnyOrders) {
             if ($request->has('noPagination') || (isset($request->noPagination) && $request->noPagination)) {
@@ -539,14 +535,8 @@ class OrderService extends PsService
         $conds['order_type'] = $request->order_type;
 
         $ordersQuery = Order::where('is_payment_fail', 0)
-            ->where(function ($query) use ($vendor, $userId) {
-                if ($vendor) {
-                    $query->where('vendor_id', $vendor->id);
-                }
-                $query->orWhereHas('orderItems.item', function ($q) use ($userId) {
-                    $q->where('added_user_id', $userId);
-                });
-            })
+            ->where('user_id', '!=', $userId)
+            ->where('vendor_id', $vendor->id)
             ->when($relations, function ($query, $relations) {
                 $query->with($relations);
             })
@@ -569,14 +559,8 @@ class OrderService extends PsService
         }
 
         $totalOrders = Order::where('is_payment_fail', 0)
-            ->where(function ($query) use ($vendor, $userId) {
-                if ($vendor) {
-                    $query->where('vendor_id', $vendor->id);
-                }
-                $query->orWhereHas('orderItems.item', function ($q) use ($userId) {
-                    $q->where('added_user_id', $userId);
-                });
-            })
+            ->where('user_id', '!=', $userId)
+            ->where('vendor_id', $vendor->id)
             ->get();
 
         if ($noPagination || $request->has('noPagination') || (isset($request->noPagination) && $request->noPagination)) {
