@@ -30,36 +30,59 @@ class PushNotificationMessageApiController extends PsApiController
     public function allNotis(Request $request)
     {
         $response = collect();
-        if (isset($request->login_user_id) && ! empty($request->login_user_id)) {
-            $loginUserID = $request->login_user_id;
-            $conds['login_user_id'] = $loginUserID;
-            $chatMessages = $this->chatNotiService->getAll(conds: $conds, noPagination: Constants::yes);
+        $chatMessages = collect();
+        [$limit, $offset] = $this->getLimitOffsetFromSetting($request);
+        $limit = max(1, (int) $limit);
+        $offset = max(0, (int) ($offset ?? 0));
+        $fetchWindow = $offset + $limit;
+
+        $loginUserID = trim((string) ($request->login_user_id ?: $request->user_id ?: ''));
+        if ($loginUserID !== '' && $loginUserID !== 'nologinuser') {
+            $chatMessages = $this->chatNotiService->getAll(
+                conds: ['login_user_id' => $loginUserID],
+                relation: ['item.defaultPhoto', 'buyer', 'seller'],
+                limit: $fetchWindow,
+                noPagination: Constants::yes
+            );
         }
 
-        [$limit, $offset] = $this->getLimitOffsetFromSetting($request);
-
+        $targetUserId = $request->user_id ?: $loginUserID;
         $notiIds = $this->pushNotificationUserService->getAll(
-            $request->user_id,
+            $targetUserId,
             Constants::yes,
             Constants::yes
         )->pluck('noti_id');
 
         $pushNotis = $this->pushNotificationMessageService->getAll(
             relation: $this->pushNotiMessageApiRelation,
-            limit: $limit,
-            offset: $offset,
+            limit: $fetchWindow,
+            conds: [
+                'non_empty' => true,
+                'order_by' => 'added_date',
+                'order_type' => 'desc',
+            ],
             notIds: $notiIds,
             noPagination: Constants::yes
         );
 
         foreach ($pushNotis as $pushNoti) {
-            $response->push($pushNoti);
+            if (trim((string) ($pushNoti->message ?? '')) !== '') {
+                $response->push($pushNoti);
+            }
         }
         foreach ($chatMessages as $chatMessage) {
-            $response->push($chatMessage);
+            if (trim((string) ($chatMessage->chat_noti_message ?? '')) !== '') {
+                $response->push($chatMessage);
+            }
         }
-        // return $response->sortByDesc('added_date');
-        $data = PushNotificationMessageApiResource::collection($response->sortByDesc('added_date'));
+
+        $sorted = $response->sortByDesc(function ($item) {
+            $ts = $item->added_date ? strtotime((string) $item->added_date) : 0;
+            return sprintf('%012d_%010d', $ts ?: 0, (int) ($item->id ?? 0));
+        })->values();
+
+        $paged = $sorted->slice($offset, $limit)->values();
+        $data = PushNotificationMessageApiResource::collection($paged);
 
         return $this->handleNoDataResponse($offset, $data);
     }

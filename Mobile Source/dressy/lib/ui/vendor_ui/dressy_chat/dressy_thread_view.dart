@@ -29,6 +29,10 @@ class DressyThreadView extends StatefulWidget {
 }
 
 class _DressyThreadViewState extends State<DressyThreadView> {
+  static final Map<String, ({List<Map<String, dynamic>> agencies, String wilayaName, DateTime cachedAt})>
+      _wilayaAgenciesCache =
+          <String, ({List<Map<String, dynamic>> agencies, String wilayaName, DateTime cachedAt})>{};
+
   final TextEditingController _textCtrl = TextEditingController();
   final ScrollController _scrollCtrl = ScrollController();
 
@@ -48,10 +52,11 @@ class _DressyThreadViewState extends State<DressyThreadView> {
   @override
   void initState() {
     super.initState();
+    Utils.activeConversationId = widget.conversationId;
     WidgetsBinding.instance.addPostFrameCallback((_) {
       _fetchMessages();
       _pollTimer = Timer.periodic(
-        const Duration(seconds: 4),
+        const Duration(seconds: 5),
         (_) => _fetchMessages(silent: true),
       );
     });
@@ -59,6 +64,9 @@ class _DressyThreadViewState extends State<DressyThreadView> {
 
   @override
   void dispose() {
+    if (Utils.activeConversationId == widget.conversationId) {
+      Utils.activeConversationId = null;
+    }
     _pollTimer?.cancel();
     _textCtrl.dispose();
     _scrollCtrl.dispose();
@@ -210,6 +218,9 @@ class _DressyThreadViewState extends State<DressyThreadView> {
   }
 
   Future<void> _sendImage() async {
+    if (_isSending) {
+      return;
+    }
     final ImagePicker picker = ImagePicker();
     final XFile? picked =
         await picker.pickImage(source: ImageSource.gallery, imageQuality: 80);
@@ -251,6 +262,22 @@ class _DressyThreadViewState extends State<DressyThreadView> {
       return;
     }
     _loadedWilayaId = clean;
+
+    final ({List<Map<String, dynamic>> agencies, String wilayaName, DateTime cachedAt})?
+        cached = _wilayaAgenciesCache[clean];
+    if (cached != null &&
+        DateTime.now().difference(cached.cachedAt) <
+            const Duration(minutes: 15)) {
+      if (mounted) {
+        setState(() {
+          _loadedWilayaName = cached.wilayaName;
+          _yalidineAgencies = cached.agencies;
+          _isLoadingAgencies = false;
+        });
+      }
+      return;
+    }
+
     if (mounted) {
       setState(() => _isLoadingAgencies = true);
     }
@@ -281,10 +308,16 @@ class _DressyThreadViewState extends State<DressyThreadView> {
                   _conv?.itemWilayaName ??
                   '')
               .toString();
+          final List<Map<String, dynamic>> agencies =
+              list.whereType<Map<String, dynamic>>().take(12).toList();
+          _wilayaAgenciesCache[clean] = (
+            agencies: agencies,
+            wilayaName: wName,
+            cachedAt: DateTime.now(),
+          );
           setState(() {
             _loadedWilayaName = wName;
-            _yalidineAgencies =
-                list.whereType<Map<String, dynamic>>().take(12).toList();
+            _yalidineAgencies = agencies;
             _isLoadingAgencies = false;
           });
           return;

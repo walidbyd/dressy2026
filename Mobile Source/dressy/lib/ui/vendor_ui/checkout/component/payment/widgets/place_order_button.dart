@@ -116,6 +116,7 @@ class _PlaceOrderButtonState extends State<PlaceOrderButton> {
   PsValueHolder? psValueHolder;
   UserRepository? userRepository;
   late String isSingleCheckout;
+  bool _isPlacingOrder = false;
 
   @override
   Widget build(BuildContext context) {
@@ -151,8 +152,11 @@ class _PlaceOrderButtonState extends State<PlaceOrderButton> {
       child: OrderPlaceButtonWidget(
           titleTextColor: widget.titleTextColor,
           color: widget.color,
-          onPressed: !widget.vendorExpOrSoldOut
+          onPressed: (!widget.vendorExpOrSoldOut && !_isPlacingOrder)
               ? () async {
+                  if (_isPlacingOrder) {
+                    return;
+                  }
                   int itemQuantity = 0;
 
                   /// Payment need (default to COD = 5)
@@ -301,6 +305,7 @@ class _PlaceOrderButtonState extends State<PlaceOrderButton> {
                       }
                     }
                     if (isNotSoldOut) {
+                      setState(() => _isPlacingOrder = true);
                       await _continueCheckout(
                           itemInfoList, widget.totalPrice ?? '0.00');
                     }
@@ -318,6 +323,9 @@ class _PlaceOrderButtonState extends State<PlaceOrderButton> {
                           });
                     }
                   } finally {
+                    if (mounted) {
+                      setState(() => _isPlacingOrder = false);
+                    }
                     if (PsProgressDialog.isShowing()) {
                       await PsProgressDialog.dismissDialog();
                     }

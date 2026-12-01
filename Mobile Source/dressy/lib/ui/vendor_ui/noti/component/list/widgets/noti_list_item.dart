@@ -9,7 +9,6 @@ import '../../../../../../core/vendor/provider/language/app_localization_provide
 import '../../../../../../core/vendor/provider/noti/noti_provider.dart';
 import '../../../../../../core/vendor/utils/utils.dart';
 import '../../../../../../core/vendor/viewobject/common/ps_value_holder.dart';
-import '../../../../../../core/vendor/viewobject/holder/intent_holder/chat_history_intent_holder.dart';
 import '../../../../../../core/vendor/viewobject/holder/noti_post_parameter_holder.dart';
 import '../../../../../../core/vendor/viewobject/noti.dart';
 import '../../../../common/ps_ui_widget.dart';
@@ -26,11 +25,64 @@ class NotiListItem extends StatelessWidget {
   final AnimationController? animationController;
   final Animation<double>? animation;
 
+  Widget _buildLeadingIcon(BuildContext context) {
+    final bool hasItemPhoto =
+        (noti.defaultPhoto?.imgPath ?? '').trim().isNotEmpty;
+    if (hasItemPhoto) {
+      return ClipRRect(
+        borderRadius: BorderRadius.circular(PsDimens.space6),
+        child: SizedBox(
+          width: PsDimens.space40,
+          height: PsDimens.space40,
+          child: PsNetworkImage(
+            photoKey: 'noti_${noti.id ?? ''}',
+            defaultPhoto: noti.defaultPhoto,
+            imageAspectRation: PsConst.Aspect_Ratio_1x,
+            boxfit: BoxFit.cover,
+            onTap: () => onTap(context),
+          ),
+        ),
+      );
+    }
+
+    IconData iconData = Icons.notifications_outlined;
+    Color iconColor = PsColors.primary500;
+    if (noti.type == PsConst.CHAT_MESSAGE) {
+      iconData = Icons.chat_bubble_outline_rounded;
+      iconColor = const Color(0xFF5C1A2B);
+    } else if (noti.type == 'ORDER_PLACED' || noti.type == PsConst.OFFER_RECEIVED) {
+      iconData = Icons.shopping_bag_outlined;
+      iconColor = const Color(0xFF059669);
+    } else if (noti.type == 'ORDER_UPDATE') {
+      iconData = Icons.local_shipping_outlined;
+      iconColor = const Color(0xFF2563EB);
+    } else if (noti.type == PsConst.OFFER_REJECTED) {
+      iconData = Icons.cancel_outlined;
+      iconColor = PsColors.error500;
+    } else if (noti.type == PsConst.OFFER_ACCEPTED) {
+      iconData = Icons.check_circle_outline;
+      iconColor = PsColors.success500;
+    }
+
+    return Container(
+      width: PsDimens.space40,
+      height: PsDimens.space40,
+      decoration: BoxDecoration(
+        color: iconColor.withValues(alpha: 0.12),
+        borderRadius: BorderRadius.circular(PsDimens.space8),
+      ),
+      child: Icon(iconData, color: iconColor, size: 22),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final NotiProvider? notiProvider = Provider.of<NotiProvider>(context);
     final PsValueHolder psValueHolder = Provider.of<PsValueHolder>(context);
     final AppLocalization? langProvider = Provider.of<AppLocalization>(context);
+    final String msgText = (noti.message ?? '').trim();
+    final String titleText = (noti.title ?? '').trim();
+    final bool showTitle = titleText.isNotEmpty && titleText != msgText;
 
     animationController!.forward();
     return AnimatedBuilder(
@@ -46,108 +98,88 @@ class NotiListItem extends StatelessWidget {
                     ? Utils.isLightMode(context)
                         ? PsColors.primary50
                         : PsColors.text700
-                    : Utils.isLightMode(context) ? PsColors.achromatic50 : PsColors.achromatic800,
+                    : Utils.isLightMode(context)
+                        ? PsColors.achromatic50
+                        : PsColors.achromatic800,
                 child: Column(
                   children: <Widget>[
                     Container(
                         padding: const EdgeInsets.only(
-                            left: PsDimens.space18,
+                            left: PsDimens.space16,
                             right: PsDimens.space12,
                             top: PsDimens.space12,
                             bottom: PsDimens.space12),
-                        child: Column(
+                        child: Row(
+                          crossAxisAlignment: CrossAxisAlignment.start,
                           children: <Widget>[
-                            Row(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              mainAxisAlignment: MainAxisAlignment.start,
-                              children: <Widget>[
-                                if (noti.type == PsConst.CHAT_MESSAGE)
-                                  Icon(
-                                    Icons.mail,
-                                    color: PsColors.achromatic500,
-                                  )
-                                else if (noti.type == PsConst.OFFER_REJECTED)
-                                  Icon(
-                                    Icons.cancel,
-                                    color: PsColors.error500,
-                                  )
-                                else if (noti.type == PsConst.OFFER_RECEIVED)
-                                  Icon(
-                                    Icons.sell,
-                                    color: PsColors.info500,
-                                  )
-                                else if (noti.type == PsConst.OFFER_ACCEPTED)
-                                  Icon(
-                                    Icons.check_circle,
-                                    color: PsColors.success500,
-                                  )
-                                else if (noti.type == PsConst.PUSH_NOTI)
-                                  ClipRRect(
-                                    child: Container(
-                                      width: PsDimens.space24,
-                                      height: PsDimens.space24,
-                                      child: PsNetworkImage(
-                                        photoKey: '',
-                                        defaultPhoto: noti.defaultPhoto,
-                                        imageAspectRation:
-                                            PsConst.Aspect_Ratio_1x,
-                                        onTap: () {
-                                          onTap(context);
-                                        },
-                                      ),
-                                    ),
-                                  ),
-                                const SizedBox(
-                                  width: PsDimens.space18,
-                                ),
-                                Flexible(
-                                  child: Row(
-                                    mainAxisSize: MainAxisSize.max,
-                                    mainAxisAlignment:
-                                        MainAxisAlignment.spaceBetween,
-                                    crossAxisAlignment:
-                                        CrossAxisAlignment.start,
+                            _buildLeadingIcon(context),
+                            const SizedBox(width: PsDimens.space12),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: <Widget>[
+                                  Row(
+                                    crossAxisAlignment: CrossAxisAlignment.start,
                                     children: <Widget>[
-                                      Flexible(
-                                        child: Text(noti.message!,
-                                            textAlign: TextAlign.start,
-                                            overflow: TextOverflow.ellipsis,
-                                            maxLines: 2,
-                                            style: Theme.of(context)
-                                                .textTheme
-                                                .titleSmall!
-                                                .copyWith(
-                                                    fontWeight: FontWeight.w400,
-                                                    color: Utils.isLightMode(
-                                                            context)
-                                                        ? PsColors.text800 : PsColors.text50)),
-                                      ),
-                                      Container(
-                                        margin: const EdgeInsets.symmetric(
-                                            horizontal: PsDimens.space4),
-                                        alignment: Alignment.topRight,
+                                      Expanded(
                                         child: Text(
-                                          noti.addedDateStr!,
-                                          maxLines: 1,
+                                          showTitle ? titleText : msgText,
+                                          maxLines: showTitle ? 1 : 2,
                                           overflow: TextOverflow.ellipsis,
-                                          textAlign: TextAlign.right,
                                           style: Theme.of(context)
                                               .textTheme
-                                              .bodySmall!
+                                              .titleSmall!
                                               .copyWith(
-                                                  color: Utils.isLightMode(
-                                                          context)
-                                                      ? PsColors.text500 : PsColors.text50),
+                                                fontWeight: showTitle ||
+                                                        noti.isRead == '0'
+                                                    ? FontWeight.w700
+                                                    : FontWeight.w400,
+                                                color: Utils.isLightMode(
+                                                        context)
+                                                    ? PsColors.text800
+                                                    : PsColors.text50,
+                                              ),
                                         ),
+                                      ),
+                                      const SizedBox(width: PsDimens.space6),
+                                      Text(
+                                        noti.addedDateStr ?? '',
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: Theme.of(context)
+                                            .textTheme
+                                            .bodySmall!
+                                            .copyWith(
+                                              color: Utils.isLightMode(context)
+                                                  ? PsColors.text500
+                                                  : PsColors.text50,
+                                            ),
                                       ),
                                     ],
                                   ),
-                                ),
-                                if (!Utils.isLoginUserEmpty(psValueHolder))
-                                  PopupMenuButton<String>(
-                                      child: const Icon(
-                                        Icons.more_vert,
-                                      ),
+                                  if (showTitle && msgText.isNotEmpty) ...<Widget>[
+                                    const SizedBox(height: 3),
+                                    Text(
+                                      msgText,
+                                      maxLines: 2,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: Theme.of(context)
+                                          .textTheme
+                                          .bodyMedium!
+                                          .copyWith(
+                                            fontSize: 13,
+                                            color: Utils.isLightMode(context)
+                                                ? PsColors.text700
+                                                : PsColors.text100,
+                                          ),
+                                    ),
+                                  ],
+                                ],
+                              ),
+                            ),
+                            if (!Utils.isLoginUserEmpty(psValueHolder))
+                              PopupMenuButton<String>(
+                                  child: const Icon(Icons.more_vert),
                                       onSelected: (Object? value) async {
                                         final NotiPostParameterHolder
                                             notiPostParameterHolder =
@@ -194,7 +226,7 @@ class NotiListItem extends StatelessWidget {
                                               PopupMenuItem<String>(
                                                 height: PsDimens.space40,
                                                 child: Text(
-                                                  'Mark as read',
+                                                  'noti__mark_as_read'.tr,
                                                   style: Theme.of(context)
                                                       .textTheme
                                                       .bodySmall!
@@ -206,7 +238,7 @@ class NotiListItem extends StatelessWidget {
                                               PopupMenuItem<String>(
                                                 height: PsDimens.space40,
                                                 child: Text(
-                                                  'Mark as unread',
+                                                  'noti__mark_as_unread'.tr,
                                                   style: Theme.of(context)
                                                       .textTheme
                                                       .bodySmall!
@@ -217,20 +249,18 @@ class NotiListItem extends StatelessWidget {
                                             PopupMenuItem<String>(
                                               height: PsDimens.space40,
                                               child: Text(
-                                                'Delete',
+                                                'noti__delete'.tr,
                                                 style: Theme.of(context)
                                                     .textTheme
                                                     .bodySmall!
                                                     .copyWith(
                                                         fontSize: 14,
-                                                        color:
-                                                            Theme.of(context).primaryColor),
+                                                        color: Theme.of(context)
+                                                            .primaryColor),
                                               ),
                                               value: '/Delete',
                                             ),
-                                          ])
-                              ],
-                            ),
+                                          ]),
                           ],
                         )),
                     Divider(
@@ -262,34 +292,48 @@ class NotiListItem extends StatelessWidget {
         Provider.of<NotiProvider>(context, listen: false);
     final AppLocalization? langProvider =
         Provider.of<AppLocalization>(context, listen: false);
-    print(noti.defaultPhoto!.imgPath);
-    // dynamic retrunData;
+    final String? loginUserId = provider.psValueHolder?.loginUserId;
     final NotiPostParameterHolder notiPostParameterHolder =
         NotiPostParameterHolder(
             notiId: noti.id,
             notiType: noti.type,
-            userId: provider.psValueHolder!.loginUserId,
+            userId: loginUserId,
             deviceToken: provider.psValueHolder!.deviceToken);
     provider.postNoti(
         notiPostParameterHolder.toMap(),
-        provider.psValueHolder!.loginUserId,
+        loginUserId,
         langProvider!.currentLocale.languageCode);
-    if (noti.type == 'PUSH_NOTI') {
+
+    if (noti.type == PsConst.PUSH_NOTI) {
       await Navigator.pushNamed(
         context,
         RoutePaths.noti,
         arguments: noti,
       );
     } else {
-      await Navigator.pushNamed(context, RoutePaths.chatView,
-          arguments: ChatHistoryIntentHolder(
-            chatFlag: PsConst.CHAT_FROM_SELLER,
-            itemId: noti.itemId,
-            buyerUserId: noti.buyerUserId,
-            sellerUserId: noti.sellerUserId,
-            userCoverPhoto: noti.userCoverPhoto,
-            userName: noti.userName,
-          ));
+      await Utils.handleNotificationTap(
+        context,
+        <String, dynamic>{
+          'type': noti.type == PsConst.CHAT_MESSAGE
+              ? 'chat_message'
+              : (noti.isVendorNotification == '1'
+                  ? 'order_sale'
+                  : 'order_purchase'),
+          'flag': 'chat',
+          'order_id': noti.orderId ?? '',
+          'order_code': noti.orderCode ?? '',
+          'conversation_id': noti.conversationId ?? '',
+          'item_id': noti.itemId ?? '',
+          'buyer_user_id': noti.buyerUserId ?? '',
+          'seller_user_id': noti.sellerUserId ?? '',
+          'sender_name': noti.userName ?? '',
+          'sender_profile_photo': noti.userCoverPhoto ?? '',
+          'is_vendor_notification': noti.isVendorNotification ?? '0',
+          'message_type': noti.messageType ?? '',
+          'message': noti.message ?? '',
+        },
+        loginUserId,
+      );
     }
     await provider.loadDataList(reset: true);
   }

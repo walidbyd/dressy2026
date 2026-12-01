@@ -216,23 +216,7 @@ class OrderChatNotificationService
             $chatHistory->updated_date = Carbon::now();
             $chatHistory->save();
 
-            // 2. Insert notification record into psx_chat_notis
-            $chatNoti = new ChatNoti();
-            $chatNoti->buyer_user_id = $buyerId;
-            $chatNoti->seller_user_id = $sellerId;
-            $chatNoti->item_id = $itemId;
-            $chatNoti->order_id = $order->id;
-            $chatNoti->order_code = (string) $order->order_code;
-            $chatNoti->message_type = 'order_confirmation_request';
-            $chatNoti->action_status = 'pending';
-            $chatNoti->chat_noti_message = $messageText;
-            $chatNoti->type = Constants::chatMessageType;
-            $chatNoti->chat_flag = Constants::chatNotiFlag;
-            $chatNoti->is_read = 0;
-            $chatNoti->added_user_id = $buyerId;
-            $chatNoti->save();
-
-            // 3. Write message into Firebase Realtime Database
+            // 2. Write message into Firebase Realtime Database (canonical psx_chat_notis + FCM handled by DressyMessagingService)
             $firebaseMessage = [
                 'id' => $messageKey,
                 'itemId' => (string) $itemId,
@@ -252,29 +236,16 @@ class OrderChatNotificationService
             ];
             $this->writeToFirebase($sessionId, $messageKey, $firebaseMessage);
 
-            // 4. Send FCM Push Notification to Seller
-            $this->sendFcmPush($sellerId, [
-                'title' => "Nouvelle commande #{$order->order_code}",
-                'message' => $messageText,
-                'order_id' => (string) $order->id,
-                'order_code' => (string) $order->order_code,
-                'item_id' => (string) $itemId,
-                'buyer_user_id' => (string) $buyerId,
-                'seller_user_id' => (string) $sellerId,
-                'sender_id' => (string) $buyerId,
-                'receiver_id' => (string) $sellerId,
-                'flag' => Constants::chatNotiFlag,
-                'message_type' => 'order_confirmation_request',
-            ], senderId: $buyerId);
-
-            // 5. Mirror into canonical dressy_conversations & dressy_messages
+            // 3. Mirror into canonical dressy_conversations, dressy_messages, psx_chat_notis & FCM Push
             app(DressyMessagingService::class)->appendOrderEvent(
                 $order,
                 'pending',
                 "Nouvelle commande #{$order->order_code} passée ({$itemTitle} • {$totalAmount} DA)",
                 "Nouvelle commande #{$order->order_code}",
                 "Nouvelle commande #{$order->order_code} — {$itemTitle}",
-                'vendor'
+                'vendor',
+                true,
+                'order_sale'
             );
         } catch (\Throwable $e) {
             Log::error('sendSellerConfirmationRequest error: ' . $e->getMessage() . "\n" . $e->getTraceAsString());
@@ -333,23 +304,7 @@ class OrderChatNotificationService
             }
             $chatHistory->save();
 
-            // 2. Insert into psx_chat_notis
-            $chatNoti = new ChatNoti();
-            $chatNoti->buyer_user_id = $buyerId;
-            $chatNoti->seller_user_id = $sellerId;
-            $chatNoti->item_id = $itemId;
-            $chatNoti->order_id = $order->id;
-            $chatNoti->order_code = (string) $order->order_code;
-            $chatNoti->message_type = 'order_status_update';
-            $chatNoti->action_status = 'status_update';
-            $chatNoti->chat_noti_message = $messageText;
-            $chatNoti->type = Constants::chatMessageType;
-            $chatNoti->chat_flag = Constants::chatNotiFlag;
-            $chatNoti->is_read = 0;
-            $chatNoti->added_user_id = ($recipient === 'buyer') ? $sellerId : $buyerId;
-            $chatNoti->save();
-
-            // 3. Write message into Firebase RTDB
+            // 2. Write message into Firebase Realtime Database (canonical psx_chat_notis + FCM handled by DressyMessagingService)
             $firebaseMessage = [
                 'id' => $messageKey,
                 'itemId' => (string) $itemId,
@@ -370,39 +325,7 @@ class OrderChatNotificationService
             ];
             $this->writeToFirebase($sessionId, $messageKey, $firebaseMessage);
 
-            // 4. Send FCM Push Notification to designated recipient(s)
-            $pushData = [
-                'title' => "Commande #{$order->order_code}",
-                'message' => $messageText,
-                'order_id' => (string) $order->id,
-                'order_code' => (string) $order->order_code,
-                'yalidine_tracking' => (string) ($order->yalidine_tracking ?? ''),
-                'item_id' => (string) $itemId,
-                'buyer_user_id' => (string) $buyerId,
-                'seller_user_id' => (string) $sellerId,
-                'flag' => Constants::chatNotiFlag,
-                'sender_id' => (string) ($triggerUserId ?? (auth()->id() ?? auth('sanctum')->id() ?? '0')),
-                'message_type' => 'order_status_update',
-            ];
-
-            $senderIdVal = $triggerUserId ?? (auth()->id() ?? auth('sanctum')->id());
-
-            if ($recipient === 'buyer' || $recipient === 'both') {
-                if ($senderIdVal === null || (int)$buyerId !== (int)$senderIdVal) {
-                    $buyerPush = $pushData;
-                    $buyerPush['receiver_id'] = (string) $buyerId;
-                    $this->sendFcmPush($buyerId, $buyerPush, $senderIdVal ? (int)$senderIdVal : null);
-                }
-            }
-            if ($recipient === 'seller' || $recipient === 'both') {
-                if ($senderIdVal === null || (int)$sellerId !== (int)$senderIdVal) {
-                    $sellerPush = $pushData;
-                    $sellerPush['receiver_id'] = (string) $sellerId;
-                    $this->sendFcmPush($sellerId, $sellerPush, $senderIdVal ? (int)$senderIdVal : null);
-                }
-            }
-
-            // Mirror status event into canonical dressy_conversations & dressy_messages
+            // Mirror status event into canonical dressy_conversations, dressy_messages, psx_chat_notis & FCM Push
             $statusMap = [
                 (int) Constants::orderPendingStatus => 'pending',
                 (int) Constants::orderApprovedStatus => 'accepted',
@@ -420,7 +343,8 @@ class OrderChatNotificationService
                 $messageText,
                 "Commande #{$order->order_code}",
                 $statusLabel,
-                $recipient
+                $recipient,
+                true
             );
         } catch (\Throwable $e) {
             Log::error('sendOrderStatusUpdate error: ' . $e->getMessage());

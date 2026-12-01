@@ -70,6 +70,9 @@ class ChatNotiService extends PsService implements ChatNotiServiceInterface
         $chatNotis = ChatNoti::when($relation, function ($q, $relation) {
             $q->with($relation);
         })
+            ->whereNotNull(ChatNoti::chatNotiMessage)
+            ->whereRaw('TRIM(' . ChatNoti::chatNotiMessage . ") <> ''")
+            ->where(ChatNoti::chatNotiMessage, '<>', 'chatting__api_new_message_received')
             ->when($limit, function ($query, $limit) {
                 $query->limit($limit);
             })
@@ -78,29 +81,29 @@ class ChatNotiService extends PsService implements ChatNotiServiceInterface
             })
             ->when($conds, function ($query, $conds) {
                 if (isset($conds['login_user_id']) && $conds['login_user_id'] != null) {
-
-                    $conds1[ChatNoti::buyerUserId] = $conds['login_user_id'];
-                    $conds1[ChatNoti::chatFlag] = Constants::chatFromSeller;
-                    if (isset($conds[ChatNoti::isRead]) && $conds[ChatNoti::isRead] !== null) {
-                        $conds1[ChatNoti::isRead] = $conds[ChatNoti::isRead];
-                    }
-                    if (isset($conds['item_id']) && $conds['item_id'] !== null) {
-                        $conds1['item_id'] = $conds['item_id'];
-                    }
-                    $query->where($conds1);
-
-                    $conds2[ChatNoti::sellerUserId] = $conds['login_user_id'];
-                    $conds2[ChatNoti::chatFlag] = Constants::chatFromBuyer;
-                    if (isset($conds[ChatNoti::isRead]) && $conds[ChatNoti::isRead] !== null) {
-                        $conds2[ChatNoti::isRead] = $conds[ChatNoti::isRead];
-                    }
-                    if (isset($conds['item_id']) && $conds['item_id'] !== null) {
-                        $conds2['item_id'] = $conds['item_id'];
-                    }
-                    $query->orWhere(function ($query) use ($conds2) {
-                        $query->where($conds2);
+                    $query->where(function ($outer) use ($conds) {
+                        $conds1 = [
+                            ChatNoti::buyerUserId => $conds['login_user_id'],
+                            ChatNoti::chatFlag => Constants::chatFromSeller,
+                        ];
+                        $conds2 = [
+                            ChatNoti::sellerUserId => $conds['login_user_id'],
+                            ChatNoti::chatFlag => Constants::chatFromBuyer,
+                        ];
+                        if (isset($conds[ChatNoti::isRead]) && $conds[ChatNoti::isRead] !== null) {
+                            $conds1[ChatNoti::isRead] = $conds[ChatNoti::isRead];
+                            $conds2[ChatNoti::isRead] = $conds[ChatNoti::isRead];
+                        }
+                        if (isset($conds['item_id']) && $conds['item_id'] !== null) {
+                            $conds1['item_id'] = $conds['item_id'];
+                            $conds2['item_id'] = $conds['item_id'];
+                        }
+                        $outer->where($conds1)->orWhere(function ($sub) use ($conds2) {
+                            $sub->where($conds2);
+                        });
                     });
                 } else {
+                    $conds2 = [];
                     if (isset($conds[ChatNoti::sellerUserId]) && $conds[ChatNoti::sellerUserId] !== null) {
                         $conds2[ChatNoti::sellerUserId] = $conds[ChatNoti::sellerUserId];
                     }
@@ -116,13 +119,13 @@ class ChatNotiService extends PsService implements ChatNotiServiceInterface
                     if (isset($conds[ChatNoti::itemId]) && $conds[ChatNoti::itemId] !== null) {
                         $conds2[ChatNoti::itemId] = $conds[ChatNoti::itemId];
                     }
-                    $query->orWhere(function ($query) use ($conds2) {
+                    if (!empty($conds2)) {
                         $query->where($conds2);
-                    });
+                    }
                 }
-
             })
-            ->latest();
+            ->orderByDesc(ChatNoti::addedDate)
+            ->orderByDesc(ChatNoti::id);
 
         if ($pagPerPage) {
             return $chatNotis->paginate($pagPerPage)->onEachSide(1)->withQueryString();

@@ -1138,5 +1138,10 @@
   "seller__shipment_status": "Stato spedizione",
   "seller__tracking_copied": "Numero di tracciamento copiato",
   "seller__yalidine_tracking": "Tracciamento Yalidine",
-  "seller_sales_transactions_title": "Transazioni"
+  "seller_sales_transactions_title": "Transazioni",
+  "home__bottom_app_bar_messages": "Messaggi",
+  "home__bottom_app_bar_message": "Messaggi",
+  "noti__mark_as_read": "Segna come letto",
+  "noti__mark_as_unread": "Segna come non letto",
+  "noti__delete": "Elimina"
 }

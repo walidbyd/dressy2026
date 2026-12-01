@@ -1138,5 +1138,10 @@
   "seller__shipment_status": "สถานะการจัดส่ง",
   "seller__tracking_copied": "คัดลอกหมายเลขพัสดุแล้ว",
   "seller__yalidine_tracking": "ติดตามพัสดุ Yalidine",
-  "seller_sales_transactions_title": "ประวัติธุรกรรม"
+  "seller_sales_transactions_title": "ประวัติธุรกรรม",
+  "home__bottom_app_bar_messages": "ข้อความ",
+  "home__bottom_app_bar_message": "ข้อความ",
+  "noti__mark_as_read": "ทำเครื่องหมายว่าอ่านแล้ว",
+  "noti__mark_as_unread": "ทำเครื่องหมายว่ายังไม่อ่าน",
+  "noti__delete": "ลบ"
 }

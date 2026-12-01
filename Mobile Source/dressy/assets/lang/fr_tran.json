@@ -1320,5 +1320,10 @@
   "order_chat__status_delivered_paid": "Livré et payé",
   "order_chat__status_returned": "Retournée",
   "order_chat__status_attempt_failed": "Échec livraison",
-  "order_chat__attempt_failed_banner": "Yalidine a signalé une tentative de livraison échouée. Consultez le suivi ou répondez au livreur."
+  "order_chat__attempt_failed_banner": "Yalidine a signalé une tentative de livraison échouée. Consultez le suivi ou répondez au livreur.",
+  "home__bottom_app_bar_messages": "Messages",
+  "home__bottom_app_bar_message": "Messages",
+  "noti__mark_as_read": "Marquer comme lu",
+  "noti__mark_as_unread": "Marquer comme non lu",
+  "noti__delete": "Supprimer"
 }

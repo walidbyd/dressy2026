@@ -1138,5 +1138,10 @@
   "seller__shipment_status": "배송 상태",
   "seller__tracking_copied": "운송장 번호가 복사되었습니다",
   "seller__yalidine_tracking": "Yalidine 배송 조회",
-  "seller_sales_transactions_title": "거래 내역"
+  "seller_sales_transactions_title": "거래 내역",
+  "home__bottom_app_bar_messages": "메시지",
+  "home__bottom_app_bar_message": "메시지",
+  "noti__mark_as_read": "읽음으로 표시",
+  "noti__mark_as_unread": "읽지 않음으로 표시",
+  "noti__delete": "삭제"
 }

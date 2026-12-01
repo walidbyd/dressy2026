@@ -15,6 +15,67 @@ import '../../../core/vendor/viewobject/default_photo.dart';
 import 'ps_hero.dart';
 import 'ps_square_progress_widget.dart';
 
+({int? width, int? height}) _resolveMemCacheSize(
+    BuildContext context, double? width, double? height) {
+  final double dpr =
+      MediaQuery.maybeDevicePixelRatioOf(context)?.clamp(1.0, 2.5) ?? 2.0;
+  int? bound(double? logical) {
+    if (logical == null || !logical.isFinite || logical <= 0) {
+      return 720;
+    }
+    return (logical * dpr).round().clamp(48, 1080);
+  }
+
+  return (width: bound(width), height: bound(height));
+}
+
+Widget _buildBoundedCachedImage({
+  required BuildContext context,
+  required PsValueHolder psValueHolder,
+  required String imageUrl,
+  required String thumbnailImagePath,
+  required double? width,
+  required double? height,
+  required BoxFit boxfit,
+  required String fallbackAsset,
+  bool includeErrorSize = true,
+}) {
+  final ({int? width, int? height}) cacheSize =
+      _resolveMemCacheSize(context, width, height);
+  return CachedNetworkImage(
+    width: width,
+    height: height,
+    fit: boxfit,
+    memCacheWidth: cacheSize.width,
+    memCacheHeight: cacheSize.height,
+    imageUrl: imageUrl,
+    placeholder: (BuildContext context, String url) {
+      if (psValueHolder.isUseThumbnailAsPlaceHolder ?? false) {
+        return CachedNetworkImage(
+          width: width,
+          height: height,
+          fit: boxfit,
+          memCacheWidth: cacheSize.width,
+          memCacheHeight: cacheSize.height,
+          placeholder: (BuildContext context, String url) =>
+              PsSquareProgressWidget(),
+          imageUrl: thumbnailImagePath,
+          errorWidget: (BuildContext context, String url, Object? error) =>
+              PsSquareProgressWidget(),
+        );
+      }
+      return PsSquareProgressWidget();
+    },
+    errorWidget: (BuildContext context, String url, Object? error) =>
+        Image.asset(
+      fallbackAsset,
+      width: includeErrorSize ? width : null,
+      height: includeErrorSize ? height : null,
+      fit: boxfit,
+    ),
+  );
+}
+
 class PsNetworkImage extends StatefulWidget {
   const PsNetworkImage(
       {Key? key,
@@ -90,34 +151,16 @@ class _PsNetworkImageState extends State<PsNetworkImage> {
         tag: widget.photoKey!,
         child: GestureDetector(
           onTap: widget.onTap as void Function()?,
-          child: CachedNetworkImage(
-            placeholder: (BuildContext context, String url) {
-              if (psValueHolder.isUseThumbnailAsPlaceHolder!) {
-                return CachedNetworkImage(
-                  width: width,
-                  height: height,
-                  fit: widget.boxfit,
-                  placeholder: (BuildContext context, String url) {
-                    return PsSquareProgressWidget();
-                  },
-                  imageUrl: thumbnailImagePath,
-                  errorWidget:
-                      (BuildContext context, String url, Object? error) =>
-                          PsSquareProgressWidget(),
-                );
-              } else {
-                return PsSquareProgressWidget();
-              }
-            },
+          child: _buildBoundedCachedImage(
+            context: context,
+            psValueHolder: psValueHolder,
+            imageUrl: fullImagePath,
+            thumbnailImagePath: thumbnailImagePath,
             width: width,
             height: height,
-            fit: widget.boxfit,
-            imageUrl: fullImagePath,
-            errorWidget: (BuildContext context, String url, Object? error) =>
-                Image.asset(
-              'assets/images/placeholder_image.png',
-              fit: widget.boxfit,
-            ),
+            boxfit: widget.boxfit,
+            fallbackAsset: 'assets/images/placeholder_image.png',
+            includeErrorSize: false,
           ),
         ),
       );
@@ -195,65 +238,29 @@ class _PsNetworkImageWithUrlState extends State<PsNetworkImageWithUrl> {
       if (widget.photoKey == '') {
         return GestureDetector(
           onTap: widget.onTap as void Function()?,
-          child: CachedNetworkImage(
-            placeholder: (BuildContext context, String url) {
-              if (psValueHolder.isUseThumbnailAsPlaceHolder!) {
-                return CachedNetworkImage(
-                  width: width,
-                  height: height,
-                  fit: widget.boxfit,
-                  placeholder: (BuildContext context, String url) {
-                    return PsSquareProgressWidget();
-                  },
-                  imageUrl: thumbnailImagePath,
-                );
-              } else {
-                return PsSquareProgressWidget();
-              }
-            },
+          child: _buildBoundedCachedImage(
+            context: context,
+            psValueHolder: psValueHolder,
+            imageUrl: fullImagePath,
+            thumbnailImagePath: thumbnailImagePath,
             width: width,
             height: height,
-            fit: widget.boxfit,
-            imageUrl: fullImagePath,
-            errorWidget: (BuildContext context, String url, Object? error) =>
-                Image.asset(
-              'assets/images/placeholder_image.png',
-              width: width,
-              height: height,
-              fit: widget.boxfit,
-            ),
+            boxfit: widget.boxfit,
+            fallbackAsset: 'assets/images/placeholder_image.png',
           ),
         );
       } else {
         return GestureDetector(
           onTap: widget.onTap as void Function()?,
-          child: CachedNetworkImage(
-            placeholder: (BuildContext context, String url) {
-              if (psValueHolder.isUseThumbnailAsPlaceHolder!) {
-                return CachedNetworkImage(
-                  width: width,
-                  height: height,
-                  fit: widget.boxfit,
-                  placeholder: (BuildContext context, String url) {
-                    return PsSquareProgressWidget();
-                  },
-                  imageUrl: thumbnailImagePath,
-                );
-              } else {
-                return PsSquareProgressWidget();
-              }
-            },
+          child: _buildBoundedCachedImage(
+            context: context,
+            psValueHolder: psValueHolder,
+            imageUrl: fullImagePath,
+            thumbnailImagePath: thumbnailImagePath,
             width: width,
             height: height,
-            fit: widget.boxfit,
-            imageUrl: '${PsConfig.ps_app_image_url}${widget.imagePath}',
-            errorWidget: (BuildContext context, String url, Object? error) =>
-                Image.asset(
-              'assets/images/placeholder_image.png',
-              width: widget.width,
-              height: widget.height,
-              fit: widget.boxfit,
-            ),
+            boxfit: widget.boxfit,
+            fallbackAsset: 'assets/images/placeholder_image.png',
           ),
         );
       }
@@ -333,65 +340,29 @@ class _PsNetworkImageWithUrlForUserState
       if (widget.photoKey == '') {
         return GestureDetector(
           onTap: widget.onTap as void Function()?,
-          child: CachedNetworkImage(
-            placeholder: (BuildContext context, String url) {
-              if (psValueHolder.isUseThumbnailAsPlaceHolder!) {
-                return CachedNetworkImage(
-                  width: width,
-                  height: height,
-                  fit: widget.boxfit,
-                  placeholder: (BuildContext context, String url) {
-                    return PsSquareProgressWidget();
-                  },
-                  imageUrl: thumbnailImagePath,
-                );
-              } else {
-                return PsSquareProgressWidget();
-              }
-            },
+          child: _buildBoundedCachedImage(
+            context: context,
+            psValueHolder: psValueHolder,
+            imageUrl: fullImagePath,
+            thumbnailImagePath: thumbnailImagePath,
             width: width,
             height: height,
-            fit: widget.boxfit,
-            imageUrl: fullImagePath,
-            errorWidget: (BuildContext context, String url, Object? error) =>
-                Image.asset(
-              'assets/images/user_default_photo.png',
-              width: width,
-              height: height,
-              fit: widget.boxfit,
-            ),
+            boxfit: widget.boxfit,
+            fallbackAsset: 'assets/images/user_default_photo.png',
           ),
         );
       } else {
         return GestureDetector(
           onTap: widget.onTap as void Function()?,
-          child: CachedNetworkImage(
-            placeholder: (BuildContext context, String url) {
-              if (psValueHolder.isUseThumbnailAsPlaceHolder!) {
-                return CachedNetworkImage(
-                  width: width,
-                  height: height,
-                  fit: widget.boxfit,
-                  placeholder: (BuildContext context, String url) {
-                    return PsSquareProgressWidget();
-                  },
-                  imageUrl: thumbnailImagePath,
-                );
-              } else {
-                return PsSquareProgressWidget();
-              }
-            },
+          child: _buildBoundedCachedImage(
+            context: context,
+            psValueHolder: psValueHolder,
+            imageUrl: fullImagePath,
+            thumbnailImagePath: thumbnailImagePath,
             width: width,
             height: height,
-            fit: widget.boxfit,
-            imageUrl: '${PsConfig.ps_app_image_url}${widget.imagePath}',
-            errorWidget: (BuildContext context, String url, Object? error) =>
-                Image.asset(
-              'assets/images/user_default_photo.png',
-              width: widget.width,
-              height: widget.height,
-              fit: widget.boxfit,
-            ),
+            boxfit: widget.boxfit,
+            fallbackAsset: 'assets/images/user_default_photo.png',
           ),
         );
       }
@@ -526,34 +497,15 @@ class _PsNetworkCircleImageState extends State<PsNetworkCircleImage> {
             onTap: widget.onTap as void Function()?,
             child: ClipRRect(
               borderRadius: BorderRadius.circular(10000.0),
-              child: CachedNetworkImage(
-                placeholder: (BuildContext context, String url) {
-                  if (psValueHolder.isUseThumbnailAsPlaceHolder!) {
-                    return CachedNetworkImage(
-                      width: width,
-                      height: height,
-                      fit: widget.boxfit,
-                      placeholder: (BuildContext context, String url) {
-                        return PsSquareProgressWidget();
-                      },
-                      imageUrl: thumbnailImagePath,
-                    );
-                  } else {
-                    return PsSquareProgressWidget();
-                  }
-                },
+              child: _buildBoundedCachedImage(
+                context: context,
+                psValueHolder: psValueHolder,
+                imageUrl: fullImagePath,
+                thumbnailImagePath: thumbnailImagePath,
                 width: width,
                 height: height,
-                fit: widget.boxfit,
-                imageUrl: fullImagePath,
-                errorWidget:
-                    (BuildContext context, String url, Object? error) =>
-                        Image.asset(
-                  'assets/images/placeholder_image.png',
-                  width: width,
-                  height: height,
-                  fit: widget.boxfit,
-                ),
+                boxfit: widget.boxfit,
+                fallbackAsset: 'assets/images/placeholder_image.png',
               ),
             ));
       } else {
@@ -563,34 +515,15 @@ class _PsNetworkCircleImageState extends State<PsNetworkCircleImage> {
               tag: '${widget.photoKey}${widget.imagePath}',
               child: ClipRRect(
                 borderRadius: BorderRadius.circular(10000.0),
-                child: CachedNetworkImage(
-                  placeholder: (BuildContext context, String url) {
-                    if (psValueHolder.isUseThumbnailAsPlaceHolder!) {
-                      return CachedNetworkImage(
-                        width: width,
-                        height: height,
-                        fit: widget.boxfit,
-                        placeholder: (BuildContext context, String url) {
-                          return PsSquareProgressWidget();
-                        },
-                        imageUrl: thumbnailImagePath,
-                      );
-                    } else {
-                      return PsSquareProgressWidget();
-                    }
-                  },
+                child: _buildBoundedCachedImage(
+                  context: context,
+                  psValueHolder: psValueHolder,
+                  imageUrl: fullImagePath,
+                  thumbnailImagePath: thumbnailImagePath,
                   width: width,
                   height: height,
-                  fit: widget.boxfit,
-                  imageUrl: '${PsConfig.ps_app_image_url}${widget.imagePath}',
-                  errorWidget:
-                      (BuildContext context, String url, Object? error) =>
-                          Image.asset(
-                    'assets/images/placeholder_image.png',
-                    width: widget.width,
-                    height: widget.height,
-                    fit: widget.boxfit,
-                  ),
+                  boxfit: widget.boxfit,
+                  fallbackAsset: 'assets/images/placeholder_image.png',
                 ),
               )),
         );
@@ -679,34 +612,15 @@ class _PsNetworkCircleImageForUserState
             onTap: widget.onTap as void Function()?,
             child: ClipRRect(
               borderRadius: BorderRadius.circular(10000.0),
-              child: CachedNetworkImage(
-                placeholder: (BuildContext context, String url) {
-                  if (psValueHolder.isUseThumbnailAsPlaceHolder!) {
-                    return CachedNetworkImage(
-                      width: width,
-                      height: height,
-                      fit: widget.boxfit,
-                      placeholder: (BuildContext context, String url) {
-                        return PsSquareProgressWidget();
-                      },
-                      imageUrl: thumbnailImagePath,
-                    );
-                  } else {
-                    return PsSquareProgressWidget();
-                  }
-                },
+              child: _buildBoundedCachedImage(
+                context: context,
+                psValueHolder: psValueHolder,
+                imageUrl: fullImagePath,
+                thumbnailImagePath: thumbnailImagePath,
                 width: width,
                 height: height,
-                fit: widget.boxfit,
-                imageUrl: fullImagePath,
-                errorWidget:
-                    (BuildContext context, String url, Object? error) =>
-                        Image.asset(
-                  'assets/images/user_default_photo.png',
-                  width: width,
-                  height: height,
-                  fit: widget.boxfit,
-                ),
+                boxfit: widget.boxfit,
+                fallbackAsset: 'assets/images/user_default_photo.png',
               ),
             ));
       } else {
@@ -716,34 +630,15 @@ class _PsNetworkCircleImageForUserState
               tag: '${widget.photoKey}${widget.imagePath}',
               child: ClipRRect(
                 borderRadius: BorderRadius.circular(10000.0),
-                child: CachedNetworkImage(
-                  placeholder: (BuildContext context, String url) {
-                    if (psValueHolder.isUseThumbnailAsPlaceHolder!) {
-                      return CachedNetworkImage(
-                        width: width,
-                        height: height,
-                        fit: widget.boxfit,
-                        placeholder: (BuildContext context, String url) {
-                          return PsSquareProgressWidget();
-                        },
-                        imageUrl: thumbnailImagePath,
-                      );
-                    } else {
-                      return PsSquareProgressWidget();
-                    }
-                  },
+                child: _buildBoundedCachedImage(
+                  context: context,
+                  psValueHolder: psValueHolder,
+                  imageUrl: fullImagePath,
+                  thumbnailImagePath: thumbnailImagePath,
                   width: width,
                   height: height,
-                  fit: widget.boxfit,
-                  imageUrl: '${PsConfig.ps_app_image_url}${widget.imagePath}',
-                  errorWidget:
-                      (BuildContext context, String url, Object? error) =>
-                          Image.asset(
-                    'assets/images/user_default_photo.png',
-                    width: width,
-                    height: height,
-                    fit: widget.boxfit,
-                  ),
+                  boxfit: widget.boxfit,
+                  fallbackAsset: 'assets/images/user_default_photo.png',
                 ),
               )),
         );
@@ -919,34 +814,15 @@ class _PsNetworkCircleIconImageState extends State<PsNetworkCircleIconImage> {
             onTap: widget.onTap as void Function()?,
             child: ClipRRect(
               borderRadius: BorderRadius.circular(10000.0),
-              child: CachedNetworkImage(
-                placeholder: (BuildContext context, String url) {
-                  if (psValueHolder.isUseThumbnailAsPlaceHolder!) {
-                    return CachedNetworkImage(
-                      width: width,
-                      height: height,
-                      fit: widget.boxfit,
-                      placeholder: (BuildContext context, String url) {
-                        return PsSquareProgressWidget();
-                      },
-                      imageUrl: thumbnailImagePath,
-                    );
-                  } else {
-                    return PsSquareProgressWidget();
-                  }
-                },
+              child: _buildBoundedCachedImage(
+                context: context,
+                psValueHolder: psValueHolder,
+                imageUrl: fullImagePath,
+                thumbnailImagePath: thumbnailImagePath,
                 width: width,
                 height: height,
-                fit: widget.boxfit,
-                imageUrl: fullImagePath,
-                errorWidget:
-                    (BuildContext context, String url, Object? error) =>
-                        Image.asset(
-                  'assets/images/placeholder_image.png',
-                  width: width,
-                  height: height,
-                  fit: widget.boxfit,
-                ),
+                boxfit: widget.boxfit,
+                fallbackAsset: 'assets/images/placeholder_image.png',
               ),
             ));
       } else {
@@ -957,35 +833,15 @@ class _PsNetworkCircleIconImageState extends State<PsNetworkCircleIconImage> {
                   '${widget.photoKey}${PsConfig.ps_app_image_url}${widget.defaultIcon?.imgPath}',
               child: ClipRRect(
                 borderRadius: BorderRadius.circular(10000.0),
-                child: CachedNetworkImage(
-                  placeholder: (BuildContext context, String url) {
-                    if (psValueHolder.isUseThumbnailAsPlaceHolder!) {
-                      return CachedNetworkImage(
-                        width: width,
-                        height: height,
-                        fit: widget.boxfit,
-                        placeholder: (BuildContext context, String url) {
-                          return PsSquareProgressWidget();
-                        },
-                        imageUrl: thumbnailImagePath,
-                      );
-                    } else {
-                      return PsSquareProgressWidget();
-                    }
-                  },
+                child: _buildBoundedCachedImage(
+                  context: context,
+                  psValueHolder: psValueHolder,
+                  imageUrl: fullImagePath,
+                  thumbnailImagePath: thumbnailImagePath,
                   width: width,
                   height: height,
-                  fit: widget.boxfit,
-                  imageUrl:
-                      '${PsConfig.ps_app_image_url}${widget.defaultIcon?.imgPath}',
-                  errorWidget:
-                      (BuildContext context, String url, Object? error) =>
-                          Image.asset(
-                    'assets/images/placeholder_image.png',
-                    width: width,
-                    height: height,
-                    fit: widget.boxfit,
-                  ),
+                  boxfit: widget.boxfit,
+                  fallbackAsset: 'assets/images/placeholder_image.png',
                 ),
               )),
         );
@@ -1069,41 +925,16 @@ class _PsNetworkIconState extends State<PsNetworkIcon> {
         tag: widget.photoKey!,
         child: GestureDetector(
           onTap: widget.onTap as void Function()?,
-          child: CachedNetworkImage(
-            placeholder: (BuildContext context, String url) {
-              if (psValueHolder.isUseThumbnailAsPlaceHolder!) {
-                return CachedNetworkImage(
-                  width: width,
-                  height: height,
-                  fit: widget.boxfit,
-                  placeholder: (BuildContext context, String url) {
-                    return PsSquareProgressWidget();
-                  },
-                  imageUrl: thumbnailImagePath,
-                  errorWidget:
-                      (BuildContext context, String url, Object? error) =>
-                          Image.asset(
-                    'assets/images/placeholder_image.png',
-                    // width: width,
-                    // height: height,
-                    fit: widget.boxfit,
-                  ),
-                );
-              } else {
-                return PsSquareProgressWidget();
-              }
-            },
+          child: _buildBoundedCachedImage(
+            context: context,
+            psValueHolder: psValueHolder,
+            imageUrl: fullImagePath,
+            thumbnailImagePath: thumbnailImagePath,
             width: width,
             height: height,
-            fit: widget.boxfit,
-            imageUrl: fullImagePath,
-            errorWidget: (BuildContext context, String url, Object? error) =>
-                Image.asset(
-              'assets/images/placeholder_image.png',
-              // width: width,
-              // height: height,
-              fit: widget.boxfit,
-            ),
+            boxfit: widget.boxfit,
+            fallbackAsset: 'assets/images/placeholder_image.png',
+            includeErrorSize: false,
           ),
         ),
       );

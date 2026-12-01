@@ -609,7 +609,7 @@ class PsApiService extends PsApi {
       String loginUserId,
       String languageCode) async {
     final String url =
-        '${PsUrl.ps_noti_url}login_user_id=$loginUserId&language_symbol=$languageCode';
+        '${PsUrl.ps_noti_url}login_user_id=$loginUserId&limit=$limit&offset=${offset ?? 0}&language_symbol=$languageCode';
 
     return await postData<Noti, List<Noti>>(
       Noti(),

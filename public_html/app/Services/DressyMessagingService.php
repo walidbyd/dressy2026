@@ -9,6 +9,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use Modules\Core\Constants\Constants;
 use Modules\Core\Entities\Item\Item;
+use Modules\Core\Entities\Notification\ChatNoti;
 use Modules\Core\Entities\Vendor\Vendor;
 use Modules\StoreFront\VendorPanel\Entities\Order;
 use Modules\StoreFront\VendorPanel\Transformers\Api\App\V1_0\Order\OrderHistoryApiResource;
@@ -43,6 +44,72 @@ class DressyMessagingService
         }
 
         return $conv;
+    }
+
+    protected function recordInAppNotification(
+        int $itemId,
+        int $buyerUserId,
+        int $sellerUserId,
+        string $recipient,
+        string $type,
+        string $messageText,
+        string $title = '',
+        int $addedByUserId = 0,
+        ?int $orderId = null,
+        ?string $orderCode = null,
+        ?int $conversationId = null,
+        string $messageType = 'order_event',
+        string $actionStatus = 'none'
+    ): void {
+        try {
+            $cleanMsg = trim($messageText);
+            if ($cleanMsg === '' || $itemId <= 0 || $buyerUserId <= 0 || $sellerUserId <= 0) {
+                return;
+            }
+            if (!Schema::hasTable('psx_chat_notis')) {
+                return;
+            }
+
+            static $hasConvCol = null;
+            static $hasTitleCol = null;
+            if ($hasConvCol === null) {
+                $hasConvCol = Schema::hasColumn('psx_chat_notis', 'conversation_id');
+                $hasTitleCol = Schema::hasColumn('psx_chat_notis', 'notification_title');
+            }
+
+            $targets = [];
+            if ($recipient === 'vendor' || $recipient === 'seller' || $recipient === 'both') {
+                $targets[] = Constants::chatFromBuyer;
+            }
+            if ($recipient === 'buyer' || $recipient === 'both') {
+                $targets[] = Constants::chatFromSeller;
+            }
+
+            foreach ($targets as $chatFlag) {
+                $noti = new ChatNoti();
+                $noti->item_id = $itemId;
+                $noti->buyer_user_id = $buyerUserId;
+                $noti->seller_user_id = $sellerUserId;
+                $noti->order_id = $orderId;
+                $noti->order_code = $orderCode;
+                if ($hasConvCol && $conversationId) {
+                    $noti->conversation_id = $conversationId;
+                }
+                if ($hasTitleCol && trim($title) !== '') {
+                    $noti->notification_title = mb_substr(trim($title), 0, 250);
+                }
+                $noti->message_type = $messageType;
+                $noti->action_status = $actionStatus;
+                $noti->type = $type;
+                $noti->chat_noti_message = mb_substr($cleanMsg, 0, 250);
+                $noti->chat_flag = $chatFlag;
+                $noti->is_read = 0;
+                $noti->added_user_id = $addedByUserId > 0 ? $addedByUserId : $buyerUserId;
+                $noti->save();
+            }
+        } catch (\Throwable $e) {
+            \Illuminate\Support\Facades\Log::warning('recordInAppNotification failed: ' . $e->getMessage());
+        }
     }
 
     public function appendOrderEvent(
@@ -96,7 +163,7 @@ class DressyMessagingService
         if ($recipient === 'buyer' || $recipient === 'both') {
             $conv->buyer_unread_count = (int) $conv->buyer_unread_count + 1;
         }
-        if ($recipient === 'vendor' || $recipient === 'both') {
+        if ($recipient === 'vendor' || $recipient === 'seller' || $recipient === 'both') {
             $conv->vendor_unread_count = (int) $conv->vendor_unread_count + 1;
         }
         $conv->save();
@@ -104,10 +171,31 @@ class DressyMessagingService
         $title = $pushTitle !== '' ? $pushTitle : "Commande #{$order->order_code}";
         $body = $pushBody !== '' ? $pushBody : $messageText;
         $priorityPayload = $highPriority ? ['priority' => 'high'] : [];
+        $notiType = ($orderStatus === 'pending') ? 'ORDER_PLACED' : 'ORDER_UPDATE';
 
-        if (($recipient === 'vendor' || $recipient === 'both') && $vendorOwnerId && $vendorOwnerId !== $buyerUserId) {
+        if ($vendorOwnerId) {
+            $this->recordInAppNotification(
+                itemId: $itemId,
+                buyerUserId: $buyerUserId,
+                sellerUserId: (int) $vendorOwnerId,
+                recipient: $recipient,
+                type: $notiType,
+                messageText: $body,
+                title: $title,
+                addedByUserId: $buyerUserId,
+                orderId: (int) $order->id,
+                orderCode: (string) $order->order_code,
+                conversationId: (int) $conv->id,
+                messageType: 'order_event',
+                actionStatus: $orderStatus
+            );
+        }
+
+        if (($recipient === 'vendor' || $recipient === 'seller' || $recipient === 'both') && $vendorOwnerId && $vendorOwnerId !== $buyerUserId) {
             PushHelper::sendToUser($vendorOwnerId, $body, Constants::chatNotiFlag, array_merge($priorityPayload, [
                 'title' => $title,
+                'sender_name' => $title,
+                'sender_profile_photo' => '',
                 'type' => $pushType !== '' ? $pushType : 'order_sale',
                 'order_id' => (string) $order->id,
                 'order_code' => (string) $order->order_code,
@@ -121,6 +209,8 @@ class DressyMessagingService
         if (($recipient === 'buyer' || $recipient === 'both') && $buyerUserId > 0) {
             PushHelper::sendToUser($buyerUserId, $body, Constants::chatNotiFlag, array_merge($priorityPayload, [
                 'title' => $title,
+                'sender_name' => $title,
+                'sender_profile_photo' => '',
                 'type' => $pushType !== '' ? $pushType : 'order_purchase',
                 'order_id' => (string) $order->id,
                 'order_code' => (string) $order->order_code,
@@ -181,10 +271,34 @@ class DressyMessagingService
         $conv->save();
 
         if ($recipientUserId && (int) $recipientUserId !== $senderUserId) {
-            $senderName = DB::table('users')->where('id', $senderUserId)->value('name') ?: 'Dressy';
-            $preview = $cleanText !== '' ? mb_substr($cleanText, 0, 80) : '📷';
-            PushHelper::sendToUser((int) $recipientUserId, "{$senderName}: {$preview}", Constants::chatNotiFlag, [
+            $senderRow = DB::table('users')->select('name', 'user_cover_photo')->where('id', $senderUserId)->first();
+            $senderName = trim((string) ($senderRow?->name ?? '')) ?: 'Dressy';
+            $senderAvatar = (string) ($senderRow?->user_cover_photo ?? '');
+            $preview = $cleanText !== '' ? mb_substr($cleanText, 0, 80) : '📷 Photo';
+            $formattedPreview = "{$senderName}: {$preview}";
+
+            if ($vendorOwnerId) {
+                $this->recordInAppNotification(
+                    itemId: (int) $conv->item_id,
+                    buyerUserId: (int) $conv->buyer_user_id,
+                    sellerUserId: (int) $vendorOwnerId,
+                    recipient: $senderRole === 'buyer' ? 'vendor' : 'buyer',
+                    type: Constants::chatMessageType,
+                    messageText: $formattedPreview,
+                    title: $senderName,
+                    addedByUserId: $senderUserId,
+                    orderId: $conv->last_order_id ? (int) $conv->last_order_id : null,
+                    orderCode: $conv->lastOrder?->order_code,
+                    conversationId: (int) $conv->id,
+                    messageType: $msgType,
+                    actionStatus: 'chat'
+                );
+            }
+
+            PushHelper::sendToUser((int) $recipientUserId, $formattedPreview, Constants::chatNotiFlag, [
                 'title' => $senderName,
+                'sender_name' => $senderName,
+                'sender_profile_photo' => $senderAvatar,
                 'type' => 'chat_message',
                 'conversation_id' => (string) $conv->id,
                 'item_id' => (string) $conv->item_id,

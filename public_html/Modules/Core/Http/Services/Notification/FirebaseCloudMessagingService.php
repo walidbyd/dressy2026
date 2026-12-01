@@ -10,7 +10,9 @@ use App\Http\Contracts\Notification\FirebaseCloudMessagingServiceInterface;
 use App\Http\Services\PsService;
 use Google\Auth\OAuth2;
 use GuzzleHttp\Client;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Log;
 use Modules\Core\Constants\Constants;
 use Modules\Core\Entities\Item;
 use Modules\Core\Http\Services\UserAccessApiTokenService;
@@ -135,13 +137,39 @@ class FirebaseCloudMessagingService extends PsService implements FirebaseCloudMe
         return $fields;
     }
 
-    private function prepareTokenNotiMessageData($token, $notiArr, $notiData)
+    private function prepareTokenNotiMessageData($token, $notiArr, $notiData, $isHighPriority = true)
     {
+        $stringData = [];
+        foreach ($notiData as $k => $v) {
+            if ($v !== null) {
+                $stringData[(string) $k] = is_scalar($v) ? (string) $v : json_encode($v);
+            }
+        }
+
         $message_data = [
             'token' => $token,
             'notification' => $notiArr,
-            'data' => $notiData,
-
+            'data' => $stringData,
+            'android' => [
+                'priority' => $isHighPriority ? 'HIGH' : 'NORMAL',
+                'notification' => [
+                    'icon' => 'ic_notification',
+                    'color' => '#ED7768',
+                    'channel_id' => 'dressy_high_importance_channel',
+                    'sound' => 'default',
+                    'click_action' => 'FLUTTER_NOTIFICATION_CLICK',
+                ],
+            ],
+            'apns' => [
+                'headers' => [
+                    'apns-priority' => $isHighPriority ? '10' : '5',
+                ],
+                'payload' => [
+                    'aps' => [
+                        'sound' => 'default',
+                    ],
+                ],
+            ],
         ];
 
         return $message_data;
@@ -168,25 +196,40 @@ class FirebaseCloudMessagingService extends PsService implements FirebaseCloudMe
         return $noti_arr;
     }
 
-    private function prepareTokenNotiData($type = null, $message = null, $flag = null, $clickAction = null, $rating = null, $buyerId = null, $sellerId = null, $itemId = null, $senderName = null, $senderProfilePhoto = null, $senderId = null, $receiverId = null, $chatHistoryId = null, $orderId = null, $orderCode = null)
+    private function prepareTokenNotiData($type = null, $message = null, $flag = null, $clickAction = null, $rating = null, $buyerId = null, $sellerId = null, $itemId = null, $senderName = null, $senderProfilePhoto = null, $senderId = null, $receiverId = null, $chatHistoryId = null, $orderId = null, $orderCode = null, $conversationId = null, $subType = null, $title = null, $orderStatus = null)
     {
         $notiData = [
-            'message' => $message,
-            'flag' => $flag,
+            'message' => (string) ($message ?? ''),
+            'flag' => (string) ($flag ?? ''),
             'sound' => 'default',
-            'click_action' => $clickAction,
+            'click_action' => (string) ($clickAction ?? ''),
         ];
+
+        if (!empty($title)) {
+            $notiData['title'] = (string) $title;
+        }
+        if (!empty($subType)) {
+            $notiData['type'] = (string) $subType;
+        }
+        if (!empty($conversationId)) {
+            $notiData['conversation_id'] = (string) $conversationId;
+        }
+        if (!empty($orderStatus)) {
+            $notiData['order_status'] = (string) $orderStatus;
+        }
 
         if ($type === Constants::reviewNotiFlag) {
             $notiData['rating'] = (string) $rating;
         }
 
         if ($type === Constants::chatNotiFlag) {
-            $notiData['buyer_id'] = (string) $buyerId;
-            $notiData['seller_id'] = (string) $sellerId;
-            $notiData['item_id'] = (string) $itemId;
-            $notiData['sender_name'] = (string) $senderName;
-            $notiData['sender_profile_photo'] = (string) $senderProfilePhoto;
+            $notiData['buyer_id'] = (string) ($buyerId ?? '');
+            $notiData['buyer_user_id'] = (string) ($buyerId ?? '');
+            $notiData['seller_id'] = (string) ($sellerId ?? '');
+            $notiData['seller_user_id'] = (string) ($sellerId ?? '');
+            $notiData['item_id'] = (string) ($itemId ?? '');
+            $notiData['sender_name'] = (string) ($senderName ?? '');
+            $notiData['sender_profile_photo'] = (string) ($senderProfilePhoto ?? '');
             $notiData['action'] = 'abc';
             if (!empty($senderId)) {
                 $notiData['sender_id'] = (string) $senderId;
@@ -325,14 +368,18 @@ class FirebaseCloudMessagingService extends PsService implements FirebaseCloudMe
 
         } elseif ($flag == Constants::chatNotiFlag) {
 
-            $message = $data['message'];
-            $buyer_id = $data['buyer_user_id'];
-            $seller_id = $data['seller_user_id'];
-            $sender_name = $data['sender_name'];
-            $item_id = $data['item_id'];
-            $sender_profile_photo = $data['sender_profile_photo'];
+            $message = (string) ($data['message'] ?? '');
+            $buyer_id = (string) ($data['buyer_user_id'] ?? $data['buyer_id'] ?? '');
+            $seller_id = (string) ($data['seller_user_id'] ?? $data['seller_id'] ?? '');
+            $sender_name = (string) ($data['sender_name'] ?? '');
+            $item_id = (string) ($data['item_id'] ?? '');
+            $sender_profile_photo = (string) ($data['sender_profile_photo'] ?? '');
+            $title = trim((string) ($data['title'] ?? ''));
+            if ($title === '') {
+                $title = $sender_name !== '' ? $sender_name : (string) __('site_name');
+            }
 
-            $noti_arr = $this->prepareNotiArr(__('site_name'), $message);
+            $noti_arr = $this->prepareNotiArr($title, $message);
 
             $noti_data = $this->prepareTokenNotiData(
                 type: Constants::chatNotiFlag,
@@ -348,21 +395,32 @@ class FirebaseCloudMessagingService extends PsService implements FirebaseCloudMe
                 receiverId: $data['receiver_id'] ?? $data['receiver_user_id'] ?? null,
                 chatHistoryId: $data['chat_history_id'] ?? null,
                 orderId: $data['order_id'] ?? null,
-                orderCode: $data['order_code'] ?? null
+                orderCode: $data['order_code'] ?? null,
+                conversationId: $data['conversation_id'] ?? null,
+                subType: $data['type'] ?? null,
+                title: $title,
+                orderStatus: $data['order_status'] ?? null
             );
 
         } else {
-            $noti_arr = $this->prepareNotiArr($data['title'] ?? __('site_name'), $message);
+            $title = trim((string) ($data['title'] ?? __('site_name')));
+            $noti_arr = $this->prepareNotiArr($title, $message);
             $noti_data = $this->prepareTokenNotiData(
                 type: $flag,
                 message: $message,
                 flag: $flag,
                 itemId: $data['item_id'] ?? null,
-                clickAction: $click_action
+                clickAction: $click_action,
+                orderId: $data['order_id'] ?? null,
+                orderCode: $data['order_code'] ?? null,
+                conversationId: $data['conversation_id'] ?? null,
+                subType: $data['type'] ?? null,
+                title: $title
             );
         }
 
-        $message_data = $this->prepareTokenNotiMessageData($registatoin_id, $noti_arr, $noti_data);
+        $isHighPriority = ($data['priority'] ?? 'high') !== 'normal';
+        $message_data = $this->prepareTokenNotiMessageData($registatoin_id, $noti_arr, $noti_data, $isHighPriority);
 
         $fields = $this->prepareNotiFieldData($message_data);
 
@@ -425,35 +483,34 @@ class FirebaseCloudMessagingService extends PsService implements FirebaseCloudMe
 
     private function getToken()
     {
-        $scopes = ['https://www.googleapis.com/auth/firebase.messaging'];
+        $token = Cache::remember('fcm_httpv1_access_token', 2700, function () {
+            $scopes = ['https://www.googleapis.com/auth/firebase.messaging'];
+            $jsonKey = $this->getFirebasePrivateKeyFile();
 
-        $jsonKey = $this->getFirebasePrivateKeyFile();
+            $oauth2 = new OAuth2([
+                'audience' => $jsonKey['token_uri'],
+                'issuer' => $jsonKey['client_email'],
+                'signingAlgorithm' => 'RS256',
+                'signingKey' => $jsonKey['private_key'],
+                'scope' => $scopes,
+                'sub' => $jsonKey['client_email'],
+                'tokenCredentialUri' => $jsonKey['token_uri'],
+            ]);
 
-        $oauth2 = new OAuth2([
-            'audience' => $jsonKey['token_uri'],
-            'issuer' => $jsonKey['client_email'],
-            'signingAlgorithm' => 'RS256',
-            'signingKey' => $jsonKey['private_key'],
-            'scope' => $scopes,
-            'sub' => $jsonKey['client_email'],
-            'tokenCredentialUri' => $jsonKey['token_uri'],
-        ]);
+            $accessToken = $oauth2->fetchAuthToken();
+            if (!isset($accessToken['access_token'])) {
+                throw new PsApiException('Error fetching OAuth2 access token.', Constants::badRequestStatusCode);
+            }
 
-        $accessToken = $oauth2->fetchAuthToken();
+            return $accessToken['access_token'];
+        });
 
-        if (! isset($accessToken['access_token'])) {
-            throw new PsApiException('Error fetching OAuth2 access token.', Constants::badRequestStatusCode);
-        }
-
-        $dataArr = [
+        return [
             'status' => 'success',
             'code' => Constants::okStatusCode,
             'message' => 'Token have been generated successfully',
-            'token' => $accessToken['access_token'],
+            'token' => $token,
         ];
-
-        return $dataArr;
-
     }
 
     private function handleTopicSubscribe($topicSubscribeData)
@@ -498,8 +555,6 @@ class FirebaseCloudMessagingService extends PsService implements FirebaseCloudMe
         if (empty($jsonKey)) {
             throw new PsApiException('There is no content in this json file', Constants::badRequestStatusCode);
         }
-
-        $jsonKey = json_decode(file_get_contents($filePath), true);
 
         return $jsonKey;
     }

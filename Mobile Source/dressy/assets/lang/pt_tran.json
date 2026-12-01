@@ -1138,5 +1138,10 @@
   "seller__shipment_status": "Status da Entrega",
   "seller__tracking_copied": "Código de rastreamento copiado",
   "seller__yalidine_tracking": "Rastreamento Yalidine",
-  "seller_sales_transactions_title": "Transações"
+  "seller_sales_transactions_title": "Transações",
+  "home__bottom_app_bar_messages": "Mensagens",
+  "home__bottom_app_bar_message": "Mensagens",
+  "noti__mark_as_read": "Marcar como lida",
+  "noti__mark_as_unread": "Marcar como não lida",
+  "noti__delete": "Excluir"
 }

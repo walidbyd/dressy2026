@@ -1320,5 +1320,10 @@
   "order_chat__status_delivered_paid": "تم التوصيل والدفع",
   "order_chat__status_returned": "مرتجع",
   "order_chat__status_attempt_failed": "فشل التوصيل",
-  "order_chat__attempt_failed_banner": "أبلغت ياليدين عن فشل محاولة التوصيل. يرجى مراجعة التتبع أو الرد على الموزع."
+  "order_chat__attempt_failed_banner": "أبلغت ياليدين عن فشل محاولة التوصيل. يرجى مراجعة التتبع أو الرد على الموزع.",
+  "home__bottom_app_bar_messages": "الرسائل",
+  "home__bottom_app_bar_message": "الرسائل",
+  "noti__mark_as_read": "تحديد كمقروء",
+  "noti__mark_as_unread": "تحديد كغير مقروء",
+  "noti__delete": "حذف"
 }

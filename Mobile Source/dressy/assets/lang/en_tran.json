@@ -1320,5 +1320,10 @@
   "order_chat__status_delivered_paid": "Delivered & Paid",
   "order_chat__status_returned": "Returned",
   "order_chat__status_attempt_failed": "Attempt Failed",
-  "order_chat__attempt_failed_banner": "Yalidine reported a failed delivery attempt. Please check tracking details or contact the courier."
+  "order_chat__attempt_failed_banner": "Yalidine reported a failed delivery attempt. Please check tracking details or contact the courier.",
+  "home__bottom_app_bar_messages": "Messages",
+  "home__bottom_app_bar_message": "Messages",
+  "noti__mark_as_read": "Mark as read",
+  "noti__mark_as_unread": "Mark as unread",
+  "noti__delete": "Delete"
 }

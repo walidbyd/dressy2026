@@ -234,6 +234,8 @@ class _LatestVendorListWidgetState extends State<LatestVendorListWidget> {
                                   imageUrl: myAvatarUrl,
                                   width: 56,
                                   height: 56,
+                                  memCacheWidth: 168,
+                                  memCacheHeight: 168,
                                   fit: BoxFit.cover,
                                   errorWidget: (_, __, ___) => const Icon(
                                     Icons.person_rounded,

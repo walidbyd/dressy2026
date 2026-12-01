@@ -1137,5 +1137,10 @@
   "seller__shipment_status": "Sendungsstatus",
   "seller__tracking_copied": "Sendungsnummer in die Zwischenablage kopiert",
   "seller__yalidine_tracking": "Yalidine-Sendungsverfolgung",
-  "seller_sales_transactions_title": "Transaktionen"
+  "seller_sales_transactions_title": "Transaktionen",
+  "home__bottom_app_bar_messages": "Nachrichten",
+  "home__bottom_app_bar_message": "Nachrichten",
+  "noti__mark_as_read": "Als gelesen markieren",
+  "noti__mark_as_unread": "Als ungelesen markieren",
+  "noti__delete": "Löschen"
 }

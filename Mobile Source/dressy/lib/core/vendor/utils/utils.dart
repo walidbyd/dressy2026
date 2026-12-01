@@ -1,5 +1,6 @@
 // ignore_for_file: unnecessary_null_comparison
 
+import 'dart:convert';
 import 'dart:io';
 import 'dart:ui' as ui;
 
@@ -14,6 +15,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_image_compress/flutter_image_compress.dart';
 import 'package:flutter_linkify/flutter_linkify.dart';
+import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:fluttertoast/fluttertoast.dart';
 import 'package:in_app_review/in_app_review.dart';
 import 'package:intl/intl.dart';
@@ -41,7 +43,6 @@ import '../db/common/ps_shared_preferences.dart';
 import '../provider/common/notification_provider.dart';
 import '../provider/language/app_localization_provider.dart';
 import '../provider/user/user_provider.dart';
-import '../repository/user_repository.dart';
 import '../viewobject/common/ps_value_holder.dart';
 import '../viewobject/holder/intent_holder/chat_history_intent_holder.dart';
 import '../viewobject/holder/intent_holder/product_detail_intent_holder.dart';
@@ -122,6 +123,18 @@ mixin Utils {
       }
     }
   }
+  static final GlobalKey<NavigatorState> navigatorKey =
+      GlobalKey<NavigatorState>();
+  static final ValueNotifier<int> inboxRefreshNotifier = ValueNotifier<int>(0);
+  static int? activeConversationId;
+  static final FlutterLocalNotificationsPlugin _localNotifications =
+      FlutterLocalNotificationsPlugin();
+  static const String _highChannelId = 'dressy_high_importance_channel';
+  static bool _localNotiInitialized = false;
+  static bool _fcmListenersAttached = false;
+  static Function? _latestOnMessageReceived;
+  static Map<String, dynamic>? _pendingNotificationTapPayload;
+
   static bool isReachChatView = false;
   static String? activeChatOrderId;
   static String? activeChatBuyerId;
@@ -804,24 +817,6 @@ mixin Utils {
     }
   }
 
-  static Future<void> _onSelectBroadCastNotification(
-      BuildContext context, String? payload) async {
-    showDialog<dynamic>(
-        context: context,
-        builder: (_) {
-          return ChatNotiDialog(
-              description: '$payload',
-              leftButtonText: 'chat_noti__cancel'.tr,
-              rightButtonText: 'chat_noti__open'.tr,
-              onAgreeTap: () {
-                Navigator.pushNamed(
-                  context,
-                  RoutePaths.notiList,
-                );
-              });
-        });
-  }
-
   // static void subscribeToModelTopics(List<String?> subcatList) {
   //   if (Platform.isIOS) {
   //     FirebaseMessaging.instance.requestPermission(
@@ -870,8 +865,184 @@ mixin Utils {
         });
   }
 
+  static Future<void> initLocalNotifications() async {
+    if (_localNotiInitialized) {
+      return;
+    }
+    _localNotiInitialized = true;
+
+    const AndroidInitializationSettings androidInit =
+        AndroidInitializationSettings('@drawable/ic_notification');
+    const DarwinInitializationSettings darwinInit =
+        DarwinInitializationSettings();
+    const InitializationSettings initSettings = InitializationSettings(
+      android: androidInit,
+      iOS: darwinInit,
+    );
+
+    await _localNotifications.initialize(
+      settings: initSettings,
+      onDidReceiveNotificationResponse: (NotificationResponse response) {
+        final String? payload = response.payload;
+        if (payload == null || payload.isEmpty) {
+          return;
+        }
+        try {
+          final dynamic decoded = json.decode(payload);
+          if (decoded is Map<String, dynamic>) {
+            final BuildContext? navCtx = navigatorKey.currentContext;
+            if (navCtx != null) {
+              handleNotificationTap(navCtx, decoded, null);
+            } else {
+              _pendingNotificationTapPayload = decoded;
+            }
+          }
+        } catch (_) {}
+      },
+    );
+
+    if (Platform.isAndroid) {
+      const AndroidNotificationChannel channel = AndroidNotificationChannel(
+        _highChannelId,
+        'Dressy Notifications',
+        description: 'Order updates, sales alerts, and customer messages',
+        importance: Importance.high,
+      );
+      await _localNotifications
+          .resolvePlatformSpecificImplementation<
+              AndroidFlutterLocalNotificationsPlugin>()
+          ?.createNotificationChannel(channel);
+    }
+
+    final NotificationAppLaunchDetails? launchDetails =
+        await _localNotifications.getNotificationAppLaunchDetails();
+    if (launchDetails != null &&
+        launchDetails.didNotificationLaunchApp &&
+        (launchDetails.notificationResponse?.payload ?? '').isNotEmpty) {
+      try {
+        final dynamic decoded =
+            json.decode(launchDetails.notificationResponse!.payload!);
+        if (decoded is Map<String, dynamic>) {
+          _pendingNotificationTapPayload = decoded;
+        }
+      } catch (_) {}
+    }
+  }
+
+  static Future<void> _showForegroundLocalNotification(
+      RemoteMessage event, String? loginUserId) async {
+    try {
+      await initLocalNotifications();
+      final Map<String, dynamic> data = event.data;
+      final String? senderId =
+          (data['sender_id'] ?? data['sender_user_id'])?.toString();
+      final BuildContext? ctx = navigatorKey.currentContext;
+      String currentUserId = loginUserId ?? '';
+      if (currentUserId.isEmpty && ctx != null) {
+        final PsValueHolder vh =
+            Provider.of<PsValueHolder>(ctx, listen: false);
+        currentUserId = vh.loginUserId ?? '';
+      }
+      if (currentUserId.isNotEmpty &&
+          senderId != null &&
+          senderId.isNotEmpty &&
+          senderId == currentUserId) {
+        return;
+      }
+
+      final String? notiOrderId = data['order_id']?.toString();
+      final String? notiBuyerId =
+          (data['buyer_id'] ?? data['buyer_user_id'])?.toString();
+      final String? notiSellerId =
+          (data['seller_id'] ?? data['seller_user_id'])?.toString();
+      final String? notiItemId = data['item_id']?.toString();
+      final int? convId = int.tryParse((data['conversation_id'] ?? '').toString());
+
+      final bool isActiveUnifiedConv = activeConversationId != null &&
+          convId != null &&
+          convId > 0 &&
+          convId == activeConversationId;
+      final bool isSameOrder = notiOrderId != null &&
+          notiOrderId.isNotEmpty &&
+          notiOrderId == activeChatOrderId;
+      final bool isSameChat = notiBuyerId != null &&
+          notiSellerId != null &&
+          notiBuyerId == activeChatBuyerId &&
+          notiSellerId == activeChatSellerId &&
+          (notiItemId == null ||
+              activeChatItemId == null ||
+              notiItemId == activeChatItemId);
+
+      if (isActiveUnifiedConv || (isReachChatView && (isSameOrder || isSameChat))) {
+        return;
+      }
+
+      final String title = (event.notification?.title ??
+              data['title'] ??
+              data['sender_name'] ??
+              'Dressy')
+          .toString();
+      final String body = (event.notification?.body ??
+              data['message'] ??
+              data['body'] ??
+              '')
+          .toString();
+      if (body.trim().isEmpty) {
+        return;
+      }
+
+      const AndroidNotificationDetails androidDetails =
+          AndroidNotificationDetails(
+        _highChannelId,
+        'Dressy Notifications',
+        channelDescription: 'Order updates, sales alerts, and customer messages',
+        icon: '@drawable/ic_notification',
+        largeIcon: DrawableResourceAndroidBitmap('@mipmap/ic_launcher'),
+        color: Color(0xFFED7768),
+        importance: Importance.high,
+        priority: Priority.high,
+      );
+      const DarwinNotificationDetails darwinDetails = DarwinNotificationDetails(
+        presentAlert: true,
+        presentBadge: true,
+        presentSound: true,
+      );
+      final int notiId =
+          DateTime.now().millisecondsSinceEpoch.remainder(100000);
+      await _localNotifications.show(
+        id: notiId,
+        title: title,
+        body: body,
+        notificationDetails: const NotificationDetails(
+          android: androidDetails,
+          iOS: darwinDetails,
+        ),
+        payload: json.encode(data),
+      );
+    } catch (e) {
+      psPrint('showForegroundLocalNotification error: $e');
+    }
+  }
+
   static void fcmConfigure(BuildContext context, FirebaseMessaging _fcm,
       String? loginUserId, Function onMessageReceived) {
+    _latestOnMessageReceived = onMessageReceived;
+    initLocalNotifications();
+
+    if (_pendingNotificationTapPayload != null) {
+      final Map<String, dynamic> pending = _pendingNotificationTapPayload!;
+      _pendingNotificationTapPayload = null;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        handleNotificationTap(
+            navigatorKey.currentContext ?? context, pending, loginUserId);
+      });
+    }
+
+    if (_fcmListenersAttached) {
+      return;
+    }
+    _fcmListenersAttached = true;
+
     _fcm.requestPermission(
       alert: true,
       announcement: false,
@@ -881,95 +1052,41 @@ mixin Utils {
       provisional: false,
       sound: true,
     );
-    // On Init
+    // On Init (terminated app opened from notification)
     FirebaseMessaging.instance
         .getInitialMessage()
         .then((RemoteMessage? event) async {
       if (event != null) {
         final Map<String, dynamic> message = event.data;
-        print('onMessage: $message');
-        print(event);
-
         final String notiMessage = _parseNotiMessage(message)!;
-
-        Utils.takeDataFromNoti(context, message, loginUserId);
-
-        await PsSharedPreferences.instance.replaceNotiMessage(
-          notiMessage,
-        );
+        await PsSharedPreferences.instance.replaceNotiMessage(notiMessage);
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          handleNotificationTap(
+              navigatorKey.currentContext ?? context, message, loginUserId);
+        });
       }
-      onMessageReceived();
+      _latestOnMessageReceived?.call();
     });
-    // On Open
+    // On Foreground Message (show rich heads-up local notification instead of hijacking UI)
     FirebaseMessaging.onMessage.listen((RemoteMessage event) async {
       final Map<String, dynamic> message = event.data;
-      print('onMessage: $message');
-      print(event);
-
       final String notiMessage = _parseNotiMessage(message)!;
-
-      Utils.takeDataFromNoti(context, message, loginUserId);
-
-      await PsSharedPreferences.instance.replaceNotiMessage(
-        notiMessage,
-      );
-      onMessageReceived();
+      await _showForegroundLocalNotification(event, loginUserId);
+      await PsSharedPreferences.instance.replaceNotiMessage(notiMessage);
+      inboxRefreshNotifier.value++;
+      _latestOnMessageReceived?.call();
     });
-    // OnLaunch, OnResume
+    // On Background / Resumed Tap
     FirebaseMessaging.onMessageOpenedApp.listen((RemoteMessage event) async {
       final Map<String, dynamic> message = event.data;
-      print('onMessage: $message');
-      print(event);
-
       final String notiMessage = _parseNotiMessage(message)!;
-
-      Utils.takeDataFromNoti(context, message, loginUserId);
-
-      await PsSharedPreferences.instance.replaceNotiMessage(
-        notiMessage,
-      );
-      onMessageReceived();
+      await PsSharedPreferences.instance.replaceNotiMessage(notiMessage);
+      await handleNotificationTap(
+          navigatorKey.currentContext ?? context, message, loginUserId);
+      _latestOnMessageReceived?.call();
     });
-    // Background
+    // Background isolate handler
     FirebaseMessaging.onBackgroundMessage(myBackgroundMessageHandler);
-
-    //
-    //   _fcm.configure(
-    //     onMessage: (Map<String, dynamic> message) async {
-    //       print('onMessage: $message');
-
-    //       final String notiMessage = _parseNotiMessage(message);
-
-    //       Utils.takeDataFromNoti(context, message, loginUserId);
-
-    //       await PsSharedPreferences.instance.replaceNotiMessage(
-    //         notiMessage,
-    //       );
-    //     },
-    //     onBackgroundMessage: Platform.isIOS ? null : myBackgroundMessageHandler,
-    //     onLaunch: (Map<String, dynamic> message) async {
-    //       print('onLaunch: $message');
-
-    //       final String notiMessage = _parseNotiMessage(message);
-
-    //       Utils.takeDataFromNoti(context, message, loginUserId);
-
-    //       await PsSharedPreferences.instance.replaceNotiMessage(
-    //         notiMessage,
-    //       );
-    //     },
-    //     onResume: (Map<String, dynamic> message) async {
-    //       print('onResume: $message');
-
-    //       final String notiMessage = _parseNotiMessage(message);
-
-    //       Utils.takeDataFromNoti(context, message, loginUserId);
-
-    //       await PsSharedPreferences.instance.replaceNotiMessage(
-    //         notiMessage,
-    //       );
-    //     },
-    //   );
   }
 
   static Future<dynamic> myBackgroundMessageHandler(RemoteMessage event) async {
@@ -997,87 +1114,128 @@ mixin Utils {
     return notiMessage;
   }
 
-  static dynamic takeDataFromNoti(
-      BuildContext context, Map<String, dynamic> message, String? loginUserId) {
-    final UserRepository userRepository =
-        Provider.of<UserRepository>(context, listen: false);
-    final PsValueHolder psValueHolder =
-        Provider.of<PsValueHolder>(context, listen: false);
-    final UserProvider userProvider =
-        UserProvider(repo: userRepository, psValueHolder: psValueHolder);
+  static Future<void> handleNotificationTap(BuildContext? context,
+      Map<String, dynamic> message, String? loginUserId) async {
+    final BuildContext? navContext = navigatorKey.currentContext ?? context;
+    if (navContext == null || !navContext.mounted) {
+      return;
+    }
 
+    final PsValueHolder psValueHolder =
+        Provider.of<PsValueHolder>(navContext, listen: false);
     final dynamic data = message['notification'] ?? message;
 
-    // Deep-link Chabit AI / Order Confirmation notifications directly into ChabitChatScreen
     final String? chabitType = (message['type'] ?? data['type'])?.toString();
     final String? chabitFlag = (message['flag'] ?? data['flag'])?.toString();
     if (chabitType == 'chabit_chat' || chabitFlag == 'chabit_chat') {
       final int? threadId = int.tryParse(
           (message['thread_id'] ?? data['thread_id'] ?? '').toString());
       if (!Utils.isLoginUserEmpty(psValueHolder)) {
-        Navigator.pushNamed(context, RoutePaths.chabitChat,
+        await Navigator.pushNamed(navContext, RoutePaths.chabitChat,
             arguments: threadId);
       } else {
-        Utils.navigateOnUserVerificationView(context, () async {
-          Navigator.pushNamed(context, RoutePaths.chabitChat,
+        Utils.navigateOnUserVerificationView(navContext, () async {
+          await Navigator.pushNamed(navContext, RoutePaths.chabitChat,
               arguments: threadId);
         });
       }
       return;
     }
 
-    final String currentUserId = userProvider.psValueHolder?.loginUserId ?? psValueHolder.loginUserId ?? '';
-    final String? senderId = (message['sender_id'] ?? data['sender_id'] ?? message['sender_user_id'] ?? data['sender_user_id'])?.toString();
-    if (currentUserId.isNotEmpty && senderId != null && senderId.isNotEmpty && senderId == currentUserId) {
-      // NEVER show notification popup to the user who sent it!
-      return;
-    }
+    final String currentUserId =
+        (loginUserId != null && loginUserId.isNotEmpty)
+            ? loginUserId
+            : (psValueHolder.loginUserId ?? '');
 
     final String? notiOrderId = (message['order_id'] ?? data['order_id'])?.toString();
-    final String? notiBuyerId = (message['buyer_id'] ?? message['buyer_user_id'] ?? data['buyer_id'] ?? data['buyer_user_id'])?.toString();
-    final String? notiSellerId = (message['seller_id'] ?? message['seller_user_id'] ?? data['seller_id'] ?? data['seller_user_id'])?.toString();
+    final String? notiBuyerId = (message['buyer_id'] ??
+            message['buyer_user_id'] ??
+            data['buyer_id'] ??
+            data['buyer_user_id'])
+        ?.toString();
+    final String? notiSellerId = (message['seller_id'] ??
+            message['seller_user_id'] ??
+            data['seller_id'] ??
+            data['seller_user_id'])
+        ?.toString();
     final String? notiItemId = (message['item_id'] ?? data['item_id'])?.toString();
-
-    final bool isSameOrder = notiOrderId != null && notiOrderId.isNotEmpty && notiOrderId == activeChatOrderId;
-    final bool isSameChat = notiBuyerId != null && notiSellerId != null &&
-        notiBuyerId == activeChatBuyerId && notiSellerId == activeChatSellerId &&
-        (notiItemId == null || activeChatItemId == null || notiItemId == activeChatItemId);
-
-    if (isReachChatView && (isSameOrder || isSameChat)) {
-      // User is actively in this chat screen; suppress the banner so chat feels clean!
-      return;
-    }
-
     final String? effectiveFlag = (message['flag'] ?? data['flag'])?.toString();
     final int? convId = int.tryParse(
         (message['conversation_id'] ?? data['conversation_id'] ?? '')
             .toString());
-    final String? payloadType = (message['type'] ?? data['type'])?.toString();
-    if (convId != null && convId > 0 && payloadType == 'chat_message') {
-      Navigator.push<void>(
-        context,
+    final String payloadType =
+        (message['type'] ?? data['type'] ?? '').toString().toLowerCase();
+    final String msgType =
+        (message['message_type'] ?? data['message_type'] ?? '')
+            .toString()
+            .toLowerCase();
+    final bool isVendorNoti =
+        (message['is_vendor_notification'] ?? data['is_vendor_notification'])
+                ?.toString() ==
+            '1';
+
+    final bool isChatPayload = payloadType == 'chat_message' ||
+        msgType == 'text' ||
+        msgType == 'image';
+    if (isChatPayload) {
+      if (convId != null && convId > 0) {
+        await Navigator.push<void>(
+          navContext,
+          MaterialPageRoute<void>(
+            builder: (_) => DressyThreadView(conversationId: convId),
+          ),
+        );
+        return;
+      }
+      if (notiBuyerId != null &&
+          notiBuyerId.isNotEmpty &&
+          notiSellerId != null &&
+          notiSellerId.isNotEmpty) {
+        _navigateToChat(
+          navContext,
+          notiSellerId,
+          notiBuyerId,
+          (message['sender_name'] ?? data['sender_name'])?.toString(),
+          (message['sender_profile_photo'] ?? data['sender_profile_photo'])
+              ?.toString(),
+          notiItemId,
+          (message['action'] ?? data['action'])?.toString(),
+          currentUserId,
+        );
+        return;
+      }
+    }
+
+    if (notiOrderId != null && notiOrderId.isNotEmpty) {
+      final bool openSeller = payloadType == 'order_sale' ||
+          isVendorNoti ||
+          (notiSellerId != null &&
+              notiSellerId.isNotEmpty &&
+              notiSellerId == currentUserId &&
+              notiBuyerId != currentUserId);
+      await Navigator.pushNamed(
+        navContext,
+        openSeller ? RoutePaths.sellerOrderDetail : RoutePaths.orderDetail,
+        arguments: <String, dynamic>{'orderId': notiOrderId},
+      );
+      return;
+    }
+
+    if (convId != null && convId > 0) {
+      await Navigator.push<void>(
+        navContext,
         MaterialPageRoute<void>(
           builder: (_) => DressyThreadView(conversationId: convId),
         ),
       );
       return;
     }
-    if (effectiveFlag != 'chat' && notiOrderId != null && notiOrderId.isNotEmpty) {
-      final bool openSeller = notiSellerId != null &&
-          notiSellerId.isNotEmpty &&
-          notiSellerId == currentUserId;
-      Navigator.pushNamed(
-        context,
-        openSeller ? RoutePaths.sellerOrderDetail : RoutePaths.orderDetail,
-        arguments: <String, dynamic>{'orderId': notiOrderId},
-      );
-      return;
-    }
+
     if ((effectiveFlag == 'follow' || effectiveFlag == 'new_item') &&
         notiItemId != null &&
         notiItemId.isNotEmpty) {
-      Navigator.pushNamed(
-        context,
+      await Navigator.pushNamed(
+        navContext,
         RoutePaths.productDetail,
         arguments: ProductDetailIntentHolder(
           productId: notiItemId,
@@ -1088,116 +1246,57 @@ mixin Utils {
       return;
     }
     if (effectiveFlag == 'wallet') {
-      Navigator.pushNamed(context, RoutePaths.wallet);
+      await Navigator.pushNamed(navContext, RoutePaths.wallet);
+      return;
+    }
+    if (effectiveFlag == 'review') {
+      final String rating = (message['rating'] ?? data['rating'] ?? '5').toString();
+      final String notiMessage =
+          (message['message'] ?? data['body'] ?? data['message'] ?? '').toString();
+      final String ratingMessage = 'noti_message__text1'.tr +
+          rating.split('.')[0] +
+          'noti_message__text2'.tr +
+          '\n"' +
+          notiMessage +
+          '"';
+      await _onSelectReviewNotification(navContext, ratingMessage, currentUserId);
+      return;
+    }
+    if (effectiveFlag == 'broadcast' || effectiveFlag == 'subscribe') {
+      await Navigator.pushNamed(navContext, RoutePaths.notiList);
+      return;
+    }
+    if (effectiveFlag == 'chat' &&
+        notiSellerId != null &&
+        notiSellerId.isNotEmpty &&
+        notiBuyerId != null &&
+        notiBuyerId.isNotEmpty) {
+      _navigateToChat(
+        navContext,
+        notiSellerId,
+        notiBuyerId,
+        (message['sender_name'] ?? data['sender_name'])?.toString(),
+        (message['sender_profile_photo'] ?? data['sender_profile_photo'])
+            ?.toString(),
+        notiItemId,
+        (message['action'] ?? data['action'])?.toString(),
+        currentUserId,
+      );
       return;
     }
 
-    if (Platform.isAndroid) {
-      // final String flag = message['data']['flag']; //backend flag
-      // final String notiMessage = message['data']['message'];
-      final String? flag = message['flag']; //backend flag
-      final String? notiMessage = message['message'];
-
-      if (flag == 'broadcast') {
-        _onSelectBroadCastNotification(context, notiMessage);
-      } else if (flag == 'subscribe') {
-        _onSelectBroadCastNotification(context, notiMessage);
-      } else if (flag == 'approval') {
-        _onSelectApprovalNotification(context, notiMessage);
-      } else if (flag == 'chat') {
-        isNotiFromToolbar = true;
-
-        final String? sellerId = message['seller_id'];
-        final String? buyerId = message['buyer_id'];
-        final String? senderName = message['sender_name'];
-        final String? senderProflePhoto = message['sender_profile_photo'];
-        final String? itemId = message['item_id'];
-        final String? action = message['action'];
-
-        if (userProvider.psValueHolder!.loginUserId != null &&
-            userProvider.psValueHolder!.loginUserId != '' &&
-            !isReachChatView) {
-          _showChatNotification(context, notiMessage, sellerId, buyerId,
-              senderName, senderProflePhoto, itemId, action, loginUserId);
-        }
-      } else if (flag == 'review') {
-        // final String rating = message['data']['rating'];
-        final String rating = message['rating'];
-        final String ratingMessage = 'noti_message__text1'.tr +
-            rating.split('.')[0] +
-            'noti_message__text2'.tr +
-            '\n"' +
-            notiMessage! +
-            '"';
-        _onSelectReviewNotification(
-            context, ratingMessage, userProvider.psValueHolder!.loginUserId);
-      } else {
-        _onSelectApprovalNotification(context, notiMessage);
-      }
-    } else if (Platform.isIOS) {
-      final String? flag = data['flag'];
-      String? notiMessage = data['body'];
-      notiMessage ??= data['message'];
-      notiMessage ??= '';
-
-      if (flag == 'broadcast') {
-        _onSelectBroadCastNotification(context, notiMessage);
-      } else if (flag == 'approval') {
-        _onSelectApprovalNotification(context, notiMessage);
-      } else if (flag == 'chat') {
-        isNotiFromToolbar = true;
-        final String? sellerId = data['seller_id'];
-        final String? buyerId = data['buyer_id'];
-        final String? senderName = data['sender_name'];
-        final String? senderProflePhoto = data['sender_profile_photo'];
-        final String? itemId = data['item_id'];
-        final String? action = data['action'];
-
-        if (userProvider.psValueHolder!.loginUserId != null &&
-            userProvider.psValueHolder!.loginUserId != '' &&
-            !isReachChatView) {
-          _showChatNotification(context, notiMessage, sellerId, buyerId,
-              senderName, senderProflePhoto, itemId, action, loginUserId);
-        }
-      } else if (flag == 'review') {
-        final String rating = data['rating'];
-        final String ratingMessage = 'noti_message__text1'.tr +
-            rating.split('.')[0] +
-            'noti_message__text2'.tr +
-            '\n"' +
-            notiMessage +
-            '"';
-        _onSelectReviewNotification(
-            context, ratingMessage, userProvider.psValueHolder!.loginUserId);
-      } else {
-        _onSelectApprovalNotification(context, notiMessage);
-      }
+    final String notiMessage =
+        (message['message'] ?? data['body'] ?? data['message'] ?? '').toString();
+    if (notiMessage.isNotEmpty) {
+      await _onSelectApprovalNotification(navContext, notiMessage);
+    } else {
+      await Navigator.pushNamed(navContext, RoutePaths.notiList);
     }
   }
 
-  static Future<void> _showChatNotification(
-      BuildContext context,
-      String? payload,
-      String? sellerId,
-      String? buyerId,
-      String? senderName,
-      String? senderProflePhoto,
-      String? itemId,
-      String? action,
-      String? loginUserId) async {
-    return showDialog<dynamic>(
-      context: context,
-      builder: (_) {
-        return ChatNotiDialog(
-            description: '$payload',
-            leftButtonText: 'dialog__cancel'.tr,
-            rightButtonText: 'chat_noti__open'.tr,
-            onAgreeTap: () {
-              _navigateToChat(context, sellerId, buyerId, senderName,
-                  senderProflePhoto, itemId, action, loginUserId);
-            });
-      },
-    );
+  static dynamic takeDataFromNoti(
+      BuildContext context, Map<String, dynamic> message, String? loginUserId) {
+    return handleNotificationTap(context, message, loginUserId);
   }
 
   static void _navigateToChat(

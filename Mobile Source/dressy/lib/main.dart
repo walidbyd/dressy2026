@@ -115,6 +115,12 @@ Future<void> main() async {
     Utils.psPrint('Camera init error: $e');
   }
 
+  try {
+    await Utils.initLocalNotifications().timeout(const Duration(seconds: 3));
+  } catch (e) {
+    Utils.psPrint('LocalNotifications init error: $e');
+  }
+
   PsConfig.showLog = true;
   runApp(PSApp());
 }
@@ -181,6 +187,7 @@ class _PSAppState extends State<PSApp> {
             },
             themedBuilder: (BuildContext context, ThemeState theme) {
               return MaterialApp(
+                navigatorKey: Utils.navigatorKey,
                 debugShowCheckedModeBanner: false,
                 title: 'Dressy',
                 theme: theme.themeData,

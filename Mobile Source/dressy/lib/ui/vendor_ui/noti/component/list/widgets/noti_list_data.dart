@@ -28,6 +28,12 @@ class _NotiListDataState extends State<NotiListData> {
   }
 
   @override
+  void dispose() {
+    _scrollController.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
     provider = Provider.of<NotiProvider>(context);
     return ListView.builder(
@@ -37,6 +43,8 @@ class _NotiListDataState extends State<NotiListData> {
         itemBuilder: (BuildContext context, int index) {
           final int count = provider.notiList.data!.length;
           return CustomNotiListItem(
+            key: ValueKey<String>(
+                '${provider.notiList.data![index].id ?? index}_${provider.notiList.data![index].type ?? ''}'),
             animationController: widget.animationController,
             animation: curveAnimation(widget.animationController,
                 count: count, index: index),

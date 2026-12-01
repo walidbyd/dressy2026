@@ -84,6 +84,10 @@ class PushNotificationMessageService extends PsService implements PushNotificati
         $push_notification_messages = PushNotificationMessage::when($relation, function ($q, $relation) {
             $q->with($relation);
         })
+            ->when(!empty($conds['non_empty']), function ($query) {
+                $query->whereNotNull(PushNotificationMessage::message)
+                    ->whereRaw('TRIM(' . PushNotificationMessage::message . ") <> ''");
+            })
             ->when($limit, function ($query, $limit) {
                 $query->limit($limit);
             })
@@ -96,9 +100,8 @@ class PushNotificationMessageService extends PsService implements PushNotificati
             ->when($notIds, function ($query, $notIds) {
                 $query->whereNotIn(PushNotificationMessage::id, $notIds);
             })
-            ->when(empty($conds['order_by']), function ($query, $extra) {
+            ->when(empty($conds['order_by']), function ($query) {
                 $query->orderBy(PushNotificationMessage::message, 'asc');
-
             });
 
         if ($pagPerPage) {

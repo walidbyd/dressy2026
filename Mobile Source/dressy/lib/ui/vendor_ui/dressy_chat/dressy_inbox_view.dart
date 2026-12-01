@@ -1,5 +1,6 @@
 import 'dart:convert';
 
+import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
 import 'package:intl/intl.dart';
@@ -28,7 +29,20 @@ class _DressyInboxViewState extends State<DressyInboxView> {
   @override
   void initState() {
     super.initState();
+    Utils.inboxRefreshNotifier.addListener(_onInboxRefreshTick);
     WidgetsBinding.instance.addPostFrameCallback((_) => _loadInbox());
+  }
+
+  @override
+  void dispose() {
+    Utils.inboxRefreshNotifier.removeListener(_onInboxRefreshTick);
+    super.dispose();
+  }
+
+  void _onInboxRefreshTick() {
+    if (mounted) {
+      _loadInbox();
+    }
   }
 
   Future<void> _loadInbox() async {
@@ -158,13 +172,19 @@ class _DressyInboxViewState extends State<DressyInboxView> {
               : '';
 
           return ListTile(
+            key: ValueKey<int>(c.id),
             contentPadding:
                 const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
             leading: CircleAvatar(
               radius: 24,
               backgroundColor: PsColors.primary500.withValues(alpha: 0.12),
-              backgroundImage:
-                  avatarUrl.isNotEmpty ? NetworkImage(avatarUrl) : null,
+              backgroundImage: avatarUrl.isNotEmpty
+                  ? CachedNetworkImageProvider(
+                      avatarUrl,
+                      maxWidth: 144,
+                      maxHeight: 144,
+                    )
+                  : null,
               child: avatarUrl.isEmpty
                   ? Text(
                       c.otherUserName.isNotEmpty
@@ -242,12 +262,14 @@ class _DressyInboxViewState extends State<DressyInboxView> {
                 if (itemImgUrl.isNotEmpty)
                   ClipRRect(
                     borderRadius: BorderRadius.circular(8),
-                    child: Image.network(
-                      itemImgUrl,
+                    child: CachedNetworkImage(
+                      imageUrl: itemImgUrl,
                       width: 44,
                       height: 44,
+                      memCacheWidth: 132,
+                      memCacheHeight: 132,
                       fit: BoxFit.cover,
-                      errorBuilder: (_, __, ___) => const SizedBox.shrink(),
+                      errorWidget: (_, __, ___) => const SizedBox.shrink(),
                     ),
                   ),
               ],

@@ -1138,5 +1138,10 @@
   "seller__shipment_status": "配送状況",
   "seller__tracking_copied": "追跡番号をコピーしました",
   "seller__yalidine_tracking": "Yalidine追跡",
-  "seller_sales_transactions_title": "取引履歴"
+  "seller_sales_transactions_title": "取引履歴",
+  "home__bottom_app_bar_messages": "メッセージ",
+  "home__bottom_app_bar_message": "メッセージ",
+  "noti__mark_as_read": "既読にする",
+  "noti__mark_as_unread": "未読にする",
+  "noti__delete": "削除"
 }

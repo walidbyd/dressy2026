@@ -651,6 +651,8 @@ class __ProfileDetailWidgetState extends State<ProfileDetailWidget> {
                             CachedNetworkImage(
                               imageUrl:
                                   story.thumbnailUrl ?? story.mediaUrl ?? '',
+                              memCacheWidth: 360,
+                              memCacheHeight: 480,
                               fit: BoxFit.cover,
                               placeholder: (_, __) => Container(
                                 color: Colors.grey.shade300,

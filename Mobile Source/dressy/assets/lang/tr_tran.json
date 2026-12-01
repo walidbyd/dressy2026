@@ -1138,5 +1138,10 @@
   "seller__shipment_status": "Gönderi Durumu",
   "seller__tracking_copied": "Takip numarası panoya kopyalandı",
   "seller__yalidine_tracking": "Yalidine Kargo Takibi",
-  "seller_sales_transactions_title": "İşlemler"
+  "seller_sales_transactions_title": "İşlemler",
+  "home__bottom_app_bar_messages": "Mesajlar",
+  "home__bottom_app_bar_message": "Mesajlar",
+  "noti__mark_as_read": "Okundu olarak işaretle",
+  "noti__mark_as_unread": "Okunmadı olarak işaretle",
+  "noti__delete": "Sil"
 }

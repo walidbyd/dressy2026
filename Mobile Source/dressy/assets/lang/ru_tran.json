@@ -1138,5 +1138,10 @@
   "seller__shipment_status": "Статус доставки",
   "seller__tracking_copied": "Трек-номер скопирован в буфер обмена",
   "seller__yalidine_tracking": "Отслеживание Yalidine",
-  "seller_sales_transactions_title": "Транзакции"
+  "seller_sales_transactions_title": "Транзакции",
+  "home__bottom_app_bar_messages": "Сообщения",
+  "home__bottom_app_bar_message": "Сообщения",
+  "noti__mark_as_read": "Отметить как прочитанное",
+  "noti__mark_as_unread": "Отметить как непрочитанное",
+  "noti__delete": "Удалить"
 }

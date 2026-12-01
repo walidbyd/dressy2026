@@ -7,6 +7,7 @@ class Noti extends PsObject<Noti> {
   Noti(
       {this.id,
       this.type,
+      this.title,
       this.description,
       this.message,
       this.addedDate,
@@ -15,6 +16,12 @@ class Noti extends PsObject<Noti> {
       this.itemId,
       this.buyerUserId,
       this.sellerUserId,
+      this.orderId,
+      this.orderCode,
+      this.conversationId,
+      this.isVendorNotification,
+      this.messageType,
+      this.actionStatus,
       this.userCoverPhoto,
       this.userName,
       this.addedDateStr,
@@ -22,6 +29,7 @@ class Noti extends PsObject<Noti> {
 
   String? id;
   String? type;
+  String? title;
   String? description;
   String? message;
   String? addedDate;
@@ -30,13 +38,17 @@ class Noti extends PsObject<Noti> {
   String? itemId;
   String? buyerUserId;
   String? sellerUserId;
+  String? orderId;
+  String? orderCode;
+  String? conversationId;
+  String? isVendorNotification;
+  String? messageType;
+  String? actionStatus;
   String? userCoverPhoto;
   String? userName;
 
   String? addedDateStr;
   DefaultPhoto? defaultPhoto;
-
-
 
   @override
   bool operator ==(dynamic other) => other is Noti && id == other.id;
@@ -52,19 +64,26 @@ class Noti extends PsObject<Noti> {
   Noti fromMap(dynamic dynamicData) {
     // if (dynamicData != null) {
     return Noti(
-        id: dynamicData['id'],
-        type: dynamicData['type'],
-        description: dynamicData['description'],
-        message: dynamicData['message'],
-        addedDate: dynamicData['added_date'],
-        addedUserId: dynamicData['added_user_id'],
-        isRead: dynamicData['is_read'],
-        itemId: dynamicData['item_id'],
-        buyerUserId: dynamicData['buyer_user_id'],
-        sellerUserId: dynamicData['seller_user_id'],
-        userName: dynamicData['sender_name'],
-        userCoverPhoto: dynamicData['sender_cover_photo'],
-        addedDateStr: dynamicData['added_date_str'],
+        id: dynamicData['id']?.toString(),
+        type: dynamicData['type']?.toString(),
+        title: dynamicData['title']?.toString(),
+        description: dynamicData['description']?.toString(),
+        message: dynamicData['message']?.toString(),
+        addedDate: dynamicData['added_date']?.toString(),
+        addedUserId: dynamicData['added_user_id']?.toString(),
+        isRead: dynamicData['is_read']?.toString(),
+        itemId: dynamicData['item_id']?.toString(),
+        buyerUserId: dynamicData['buyer_user_id']?.toString(),
+        sellerUserId: dynamicData['seller_user_id']?.toString(),
+        orderId: dynamicData['order_id']?.toString(),
+        orderCode: dynamicData['order_code']?.toString(),
+        conversationId: dynamicData['conversation_id']?.toString(),
+        isVendorNotification: dynamicData['is_vendor_notification']?.toString(),
+        messageType: dynamicData['message_type']?.toString(),
+        actionStatus: dynamicData['action_status']?.toString(),
+        userName: dynamicData['sender_name']?.toString(),
+        userCoverPhoto: dynamicData['sender_cover_photo']?.toString(),
+        addedDateStr: dynamicData['added_date_str']?.toString(),
         defaultPhoto: DefaultPhoto().fromMap(dynamicData['default_photo']));
     // } else {
     //   return null;
@@ -77,6 +96,7 @@ class Noti extends PsObject<Noti> {
       final Map<String, dynamic> data = <String, dynamic>{};
       data['id'] = object.id;
       data['type'] = object.type;
+      data['title'] = object.title;
       data['message'] = object.message;
       data['description'] = object.description;
       data['added_date'] = object.addedDate;
@@ -85,6 +105,12 @@ class Noti extends PsObject<Noti> {
       data['item_id'] = object.itemId;
       data['buyer_user_id'] = object.buyerUserId;
       data['seller_user_id'] = object.sellerUserId;
+      data['order_id'] = object.orderId;
+      data['order_code'] = object.orderCode;
+      data['conversation_id'] = object.conversationId;
+      data['is_vendor_notification'] = object.isVendorNotification;
+      data['message_type'] = object.messageType;
+      data['action_status'] = object.actionStatus;
       data['sender_name'] = object.userName;
       data['sender_cover_photo'] = object.userCoverPhoto;
       data['added_date_str'] = object.addedDateStr;

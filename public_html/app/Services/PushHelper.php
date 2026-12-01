@@ -21,16 +21,15 @@ class PushHelper
                 return;
             }
 
-            $deviceIds = [];
-            $platformNames = [];
+            $deviceMap = [];
             foreach ($tokens as $token) {
-                if (!empty($token->device_token) && $token->device_token !== 'errorToken') {
-                    $deviceIds[] = $token->device_token;
-                    $platformNames[] = $token->platform_name ?? 'android';
+                $tok = trim((string) $token->device_token);
+                if ($tok !== '' && $tok !== 'errorToken') {
+                    $deviceMap[$tok] = $token->platform_name ?: 'android';
                 }
             }
 
-            if (empty($deviceIds)) {
+            if (empty($deviceMap)) {
                 return;
             }
 
@@ -40,8 +39,8 @@ class PushHelper
                 'flag' => $flag,
             ]);
 
-            foreach ($deviceIds as $deviceId) {
-                $fcmService->sendAndroidFcm($deviceId, $payload, $platformNames);
+            foreach ($deviceMap as $deviceId => $platformName) {
+                $fcmService->sendAndroidFcm($deviceId, $payload, [$platformName]);
             }
         } catch (\Throwable $e) {
             Log::warning("PushHelper failed for user {$userId}: " . $e->getMessage());

@@ -1138,5 +1138,10 @@
   "seller__shipment_status": "物流状态",
   "seller__tracking_copied": "物流单号已复制到剪贴板",
   "seller__yalidine_tracking": "Yalidine 物流追踪",
-  "seller_sales_transactions_title": "交易记录"
+  "seller_sales_transactions_title": "交易记录",
+  "home__bottom_app_bar_messages": "消息",
+  "home__bottom_app_bar_message": "消息",
+  "noti__mark_as_read": "标记为已读",
+  "noti__mark_as_unread": "标记为未读",
+  "noti__delete": "删除"
 }

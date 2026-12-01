@@ -437,9 +437,26 @@ class _CheckoutViewState extends State<CheckoutView>
   }
 
   Future<void> _loadWilayasAndInitialData() async {
-    _fetchWalletBalance();
-    await _fetchWilayas();
-    await _onWilayaSelected(_selectedWilayaCode);
+    await Future.wait(<Future<void>>[
+      _fetchWalletBalance(),
+      _fetchWilayas(),
+      _fetchCommunes(_selectedWilayaCode),
+      _fetchStopDesks(_selectedWilayaCode),
+    ]);
+    if (mounted) {
+      final _WilayaOption chosen = _wilayas.firstWhere(
+        (_WilayaOption w) => w.code == _selectedWilayaCode,
+        orElse: () => _WilayaOption(
+            code: _selectedWilayaCode,
+            nameFr: 'Wilaya $_selectedWilayaCode',
+            nameAr: ''),
+      );
+      setState(() {
+        _selectedWilayaNameFr = _cleanWilayaName(chosen.nameFr);
+        _selectedWilayaNameAr = chosen.nameAr;
+      });
+      await _fetchYalidineQuote();
+    }
   }
 
   Future<void> _fetchWalletBalance() async {

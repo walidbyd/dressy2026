@@ -35,6 +35,13 @@ class UserRepository extends PsRepository {
   final String _userPrimaryKey = 'id';
   final String _userLoginPrimaryKey = 'map_key'; //for user login
   final String mapKey = 'map_key'; //for user map
+  static final Map<String, DateTime> _getUserCacheAt = <String, DateTime>{};
+  static final Map<String, Future<void>> _inFlightGetUser =
+      <String, Future<void>>{};
+
+  static void clearUserCache() {
+    _getUserCacheAt.clear();
+  }
 
   void sinkUserListStream(
       StreamController<PsResource<List<User?>>>? userListStream,
@@ -500,38 +507,58 @@ class UserRepository extends PsRepository {
       bool isConnectedToInternet,
       PsStatus status,
       String languageCode,
-      {bool isLoadFromServer = true}) async {
+      {bool isLoadFromServer = true,
+      bool forceRefresh = false}) async {
     final Finder finder = Finder(filter: Filter.equals('id', loginUserId));
-    sinkUserDetailStream(
-        userListStream, await _userDao.getOne(finder: finder, status: status));
+    final PsResource<User?> localResource =
+        await _userDao.getOne(finder: finder, status: status);
+
+    final String cacheKey = '${loginUserId ?? ''}_$languageCode';
+    final DateTime? lastFetched = _getUserCacheAt[cacheKey];
+    final bool isFresh = !forceRefresh &&
+        localResource.data != null &&
+        lastFetched != null &&
+        DateTime.now().difference(lastFetched) < const Duration(seconds: 60);
+
+    if (isFresh) {
+      sinkUserDetailStream(
+        userListStream,
+        PsResource<User?>(PsStatus.SUCCESS, '', localResource.data),
+      );
+      return;
+    }
+
+    sinkUserDetailStream(userListStream, localResource);
 
     if (isConnectedToInternet) {
-      final PsResource<User> _resource =
-          await _psApiService.getUser(loginUserId ?? '', languageCode);
-
-      if (_resource.status == PsStatus.SUCCESS) {
-        await _userDao.deleteAll();
-        await _userDao.insert(_userPrimaryKey, _resource.data!);
+      final Future<void>? existing = _inFlightGetUser[cacheKey];
+      if (existing != null) {
+        await existing;
         sinkUserDetailStream(
             userListStream, await _userDao.getOne(finder: finder));
+        return;
       }
+
+      final Future<void> fetchFuture = () async {
+        try {
+          final PsResource<User> _resource =
+              await _psApiService.getUser(loginUserId ?? '', languageCode);
+
+          if (_resource.status == PsStatus.SUCCESS && _resource.data != null) {
+            _getUserCacheAt[cacheKey] = DateTime.now();
+            await _userDao.deleteAll();
+            await _userDao.insert(_userPrimaryKey, _resource.data!);
+            sinkUserDetailStream(
+                userListStream, await _userDao.getOne(finder: finder));
+          }
+        } finally {
+          _inFlightGetUser.remove(cacheKey);
+        }
+      }();
+
+      _inFlightGetUser[cacheKey] = fetchFuture;
+      await fetchFuture;
     }
-    // final Finder finder = Finder(filter: Filter.equals('id', loginUserId));
-    // sinkUserDetailStream(
-    //     userListStream, await _userDao.getOne(finder: finder, status: status));
-
-    // if (isConnectedToInternet) {
-    //   final PsResource<User> _resource =
-    //       await _psApiService.getUser(loginUserId);
-
-    //   if (_resource.status == PsStatus.SUCCESS) {
-    //     await _userDao.deleteWithFinder(finder);
-    //     await _userDao.insert(_userPrimaryKey, _resource.data!);
-    //     // UserLogin(loginUserId,true,_resource.data);
-    //     sinkUserDetailStream(
-    //         userListStream, await _userDao.getOne(finder: finder));
-    //   }
-    // }
   }
 
 //get own user data
@@ -753,6 +780,7 @@ class UserRepository extends PsRepository {
       String headerToken,
       String languageCode,
       {bool isLoadFromServer = true}) async {
+    clearUserCache();
     final PsResource<ApiStatus> _resource =
         await _psApiService.postUserLogout(jsonMap, headerToken, languageCode);
     if (_resource.status == PsStatus.SUCCESS) {

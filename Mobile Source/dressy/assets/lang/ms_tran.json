@@ -1138,5 +1138,10 @@
   "seller__shipment_status": "Status Penghantaran",
   "seller__tracking_copied": "Nombor penjejakan disalin",
   "seller__yalidine_tracking": "Penjejakan Yalidine",
-  "seller_sales_transactions_title": "Transaksi"
+  "seller_sales_transactions_title": "Transaksi",
+  "home__bottom_app_bar_messages": "Mesej",
+  "home__bottom_app_bar_message": "Mesej",
+  "noti__mark_as_read": "Tanda sebagai dibaca",
+  "noti__mark_as_unread": "Tanda sebagai belum dibaca",
+  "noti__delete": "Padam"
 }

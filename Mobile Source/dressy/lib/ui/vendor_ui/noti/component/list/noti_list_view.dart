@@ -3,6 +3,7 @@ import 'package:flutter/scheduler.dart' show timeDilation;
 import 'package:provider/provider.dart';
 import '../../../../../../config/ps_config.dart';
 
+import '../../../../../core/vendor/api/common/ps_status.dart';
 import '../../../../../core/vendor/provider/language/app_localization_provider.dart';
 import '../../../../../core/vendor/provider/noti/noti_provider.dart';
 import '../../../../../core/vendor/repository/noti_repository.dart';
@@ -86,29 +87,15 @@ class _NotiListViewState extends State<NotiListView>
               loginUserId: loginUserId,
               languageCode: langProvider.currentLocale.languageCode));
     }, builder: (BuildContext context, NotiProvider provider, Widget? child) {
+      if (!provider.hasData &&
+          (provider.currentStatus == PsStatus.BLOCK_LOADING ||
+              provider.currentStatus == PsStatus.PROGRESS_LOADING ||
+              provider.currentStatus == PsStatus.NOACTION)) {
+        return const Center(child: CircularProgressIndicator());
+      }
       if (provider.hasData)
         return Column(
           children: <Widget>[
-            // PsAppbarWidget(
-            //   appBarTitle: 'noti_list__toolbar_name'.tr,
-            //   actionWidgets: <Widget>[
-            //     InkWell(
-            //       onTap: () {},
-            //       child: Container(
-            //           alignment: Alignment.center,
-            //           child: Text(
-            //             'Clear',
-            //             style: Theme.of(context)
-            //                 .textTheme
-            //                 .bodyText2!
-            //                 .copyWith(color: PsColors.mainColor),
-            //           )),
-            //     ),
-            //     const SizedBox(
-            //       width: 16,
-            //     )
-            //   ],
-            // ),
             const PsAdMobBannerWidget(),
             Expanded(
               child: Stack(children: <Widget>[
@@ -116,8 +103,18 @@ class _NotiListViewState extends State<NotiListView>
                   child: CustomNotiListData(
                       animationController: animationController!),
                   onRefresh: () async {
+                    final String? loginUserId =
+                        Utils.checkUserLoginId(psValueHolder!);
                     return provider.loadDataList(
                       reset: true,
+                      requestBodyHolder: GetNotiParameterHolder(
+                        userId: loginUserId,
+                        deviceToken: provider.psValueHolder!.deviceToken,
+                      ),
+                      requestPathHolder: RequestPathHolder(
+                        loginUserId: loginUserId,
+                        languageCode: langProvider.currentLocale.languageCode,
+                      ),
                     );
                   },
                 ),

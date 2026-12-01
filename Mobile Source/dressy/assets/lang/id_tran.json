@@ -1138,5 +1138,10 @@
   "seller__shipment_status": "Status Pengiriman",
   "seller__tracking_copied": "Nomor resi disalin ke papan klip",
   "seller__yalidine_tracking": "Pelacakan Yalidine",
-  "seller_sales_transactions_title": "Transaksi"
+  "seller_sales_transactions_title": "Transaksi",
+  "home__bottom_app_bar_messages": "Pesan",
+  "home__bottom_app_bar_message": "Pesan",
+  "noti__mark_as_read": "Tandai sudah dibaca",
+  "noti__mark_as_unread": "Tandai belum dibaca",
+  "noti__delete": "Hapus"
 }
