@@ -443,8 +443,12 @@ class _DressyThreadViewState extends State<DressyThreadView> {
         return 'order_chat__status_accepted'.tr;
       case 'delivering':
         return 'order_chat__status_delivering'.tr;
+      case 'delivery_attempt_failed':
+        return 'order_chat__status_attempt_failed'.tr;
       case 'delivered':
-        return 'order_chat__status_delivered'.tr;
+        return 'order_chat__status_delivered_paid'.tr;
+      case 'returned':
+        return 'order_chat__status_returned'.tr;
       case 'cancelled':
         return 'order_chat__status_cancelled'.tr;
       case 'pending':
@@ -460,6 +464,9 @@ class _DressyThreadViewState extends State<DressyThreadView> {
         return const Color(0xFF059669);
       case 'delivering':
         return const Color(0xFF2563EB);
+      case 'delivery_attempt_failed':
+      case 'returned':
+        return const Color(0xFFD97706);
       case 'cancelled':
         return const Color(0xFFC62828);
       case 'pending':
@@ -868,6 +875,36 @@ class _DressyThreadViewState extends State<DressyThreadView> {
           ] else if (isLatestForOrder && oid > 0) ...<Widget>[
             // Buyer after acceptance / any subsequent status update: ONLY Track Order + Tracking Ref (NEVER Print Bordereau)
             const SizedBox(height: 10),
+            if (st == 'delivery_attempt_failed') ...<Widget>[
+              Container(
+                width: double.infinity,
+                margin: const EdgeInsets.only(bottom: 8),
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+                decoration: BoxDecoration(
+                  color: const Color(0xFFFFFBEB),
+                  borderRadius: BorderRadius.circular(8),
+                  border: Border.all(color: const Color(0xFFF59E0B)),
+                ),
+                child: Row(
+                  children: <Widget>[
+                    const Icon(Icons.warning_amber_rounded,
+                        size: 16, color: Color(0xFFD97706)),
+                    const SizedBox(width: 6),
+                    Expanded(
+                      child: Text(
+                        'order_chat__attempt_failed_banner'.tr,
+                        style: const TextStyle(
+                          fontSize: 12,
+                          fontWeight: FontWeight.w600,
+                          color: Color(0xFF92400E),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
             if (!isVendor && m.yalidineTracking.isNotEmpty)
               _buildYalidineTrackingBadge(m.yalidineTracking),
             SizedBox(

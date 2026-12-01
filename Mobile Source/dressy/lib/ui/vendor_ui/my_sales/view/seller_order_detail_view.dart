@@ -521,43 +521,119 @@ class _SellerOrderDetailViewState extends State<SellerOrderDetailView> {
     final String reason = _orderDetail?.statusReason ?? '';
     final String statusId = _orderDetail?.orderStatusId ?? '';
     final String status = (_orderDetail?.orderStatus ?? '').toLowerCase();
+    final bool hasFailedAttempt =
+        _orderDetail?.yalidineDeliveryAttemptFailed == '1' && statusId == '3';
 
-    final bool isCancelledOrReturned = statusId == '5' ||
-        statusId == '6' ||
-        status == 'cancelled' ||
-        status == 'returned';
+    final bool isReturned = statusId == '6' ||
+        status.contains('return') ||
+        status.contains('retour');
+    final bool isCancelled = statusId == '5' ||
+        status.contains('cancel') ||
+        status.contains('annul');
+    final bool isCancelledOrReturned = isReturned || isCancelled;
 
-    if (reason.isEmpty && !isCancelledOrReturned) {
+    if (!hasFailedAttempt && reason.isEmpty && !isCancelledOrReturned) {
       return const SizedBox();
     }
+
+    if (hasFailedAttempt) {
+      return Container(
+        margin: const EdgeInsets.only(bottom: PsDimens.space16),
+        padding: const EdgeInsets.all(PsDimens.space12),
+        decoration: BoxDecoration(
+          color: const Color(0xFFFFFBEB),
+          borderRadius: const BorderRadius.all(Radius.circular(PsDimens.space8)),
+          border: Border.all(
+            color: const Color(0xFFF59E0B),
+            width: 1.2,
+          ),
+        ),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: <Widget>[
+            const Icon(Icons.warning_amber_rounded,
+                color: Color(0xFFD97706), size: 22),
+            const SizedBox(width: PsDimens.space8),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: <Widget>[
+                  Text(
+                    'order__delivery_attempt_title'.tr,
+                    style: const TextStyle(
+                      fontWeight: FontWeight.bold,
+                      color: Color(0xFF92400E),
+                      fontSize: 14,
+                    ),
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    'order__delivery_attempt_desc'.tr,
+                    style: const TextStyle(
+                      color: Color(0xFF78350F),
+                      fontSize: 13,
+                    ),
+                  ),
+                  if ((_orderDetail?.yalidineStatus ?? '').isNotEmpty) ...<Widget>[
+                    const SizedBox(height: 4),
+                    Text(
+                      'Yalidine: ${_orderDetail!.yalidineStatus}',
+                      style: const TextStyle(
+                        color: Color(0xFF92400E),
+                        fontWeight: FontWeight.w600,
+                        fontSize: 12,
+                      ),
+                    ),
+                  ],
+                ],
+              ),
+            ),
+          ],
+        ),
+      );
+    }
+
+    final Color bgColor =
+        isReturned ? const Color(0xFFFFF7ED) : Colors.red.shade50;
+    final Color borderColor =
+        isReturned ? const Color(0xFFF59E0B) : Colors.red.shade300;
+    final Color titleColor =
+        isReturned ? const Color(0xFFB45309) : Colors.red;
+    final Color bodyColor =
+        isReturned ? const Color(0xFF78350F) : Colors.red.shade900;
 
     return Container(
       margin: const EdgeInsets.only(bottom: PsDimens.space16),
       padding: const EdgeInsets.all(PsDimens.space12),
       decoration: BoxDecoration(
-        color: Colors.red.shade50,
+        color: bgColor,
         borderRadius: const BorderRadius.all(Radius.circular(PsDimens.space8)),
         border: Border.all(
-          color: Colors.red.shade300,
+          color: borderColor,
           width: 1.2,
         ),
       ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: <Widget>[
-          const Icon(Icons.info_outline, color: Colors.red, size: 20),
+          Icon(
+              isReturned
+                  ? Icons.assignment_return_outlined
+                  : Icons.info_outline,
+              color: titleColor,
+              size: 20),
           const SizedBox(width: PsDimens.space8),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: <Widget>[
                 Text(
-                  statusId == '6' || status == 'returned'
+                  isReturned
                       ? 'order__status_returned'.tr
                       : 'order__status_cancelled'.tr,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontWeight: FontWeight.bold,
-                    color: Colors.red,
+                    color: titleColor,
                     fontSize: 14,
                   ),
                 ),
@@ -566,7 +642,7 @@ class _SellerOrderDetailViewState extends State<SellerOrderDetailView> {
                   Text(
                     '${'order__reason'.tr}: $reason',
                     style: TextStyle(
-                      color: Colors.red.shade900,
+                      color: bodyColor,
                       fontSize: 13,
                     ),
                   ),
@@ -848,6 +924,12 @@ class _SellerOrderDetailViewState extends State<SellerOrderDetailView> {
                                 .contains('تم التوصيل والدفع');
 
                         if (isDeliveredPaid) {
+                          final String label =
+                              (_orderDetail?.deliveredAndPaidLabel ?? '')
+                                      .trim()
+                                      .isNotEmpty
+                                  ? _orderDetail!.deliveredAndPaidLabel!
+                                  : 'order__delivered_and_paid'.tr;
                           return Container(
                             margin: const EdgeInsets.only(bottom: PsDimens.space12),
                             alignment: Alignment.center,
@@ -871,8 +953,7 @@ class _SellerOrderDetailViewState extends State<SellerOrderDetailView> {
                                       size: 18, color: Color(0xFF10B981)),
                                   const SizedBox(width: 6),
                                   Text(
-                                    _orderDetail?.deliveredAndPaidLabel ??
-                                        (_orderDetail?.orderStatus ?? 'Livré et payé'),
+                                    label,
                                     style: const TextStyle(
                                       color: Color(0xFF10B981),
                                       fontWeight: FontWeight.bold,
@@ -885,6 +966,15 @@ class _SellerOrderDetailViewState extends State<SellerOrderDetailView> {
                           );
                         }
 
+                        final bool isReturned =
+                            _orderDetail?.orderStatusId == '6' ||
+                                (_orderDetail?.orderStatus ?? '')
+                                    .toLowerCase()
+                                    .contains('return') ||
+                                (_orderDetail?.orderStatus ?? '')
+                                    .toLowerCase()
+                                    .contains('retour');
+
                         return Container(
                           margin: const EdgeInsets.only(bottom: PsDimens.space12),
                           alignment: Alignment.center,
@@ -893,26 +983,36 @@ class _SellerOrderDetailViewState extends State<SellerOrderDetailView> {
                                 horizontal: PsDimens.space12,
                                 vertical: PsDimens.space4),
                             decoration: BoxDecoration(
-                              color: Utils.codeToColor(
-                                _orderDetail?.orderStatusColor?.toString() ?? '',
-                                PsColors.primary500,
-                              ).withValues(alpha: 0.15),
+                              color: (isReturned
+                                      ? const Color(0xFFF59E0B)
+                                      : Utils.codeToColor(
+                                          _orderDetail?.orderStatusColor?.toString() ?? '',
+                                          PsColors.primary500,
+                                        ))
+                                  .withValues(alpha: 0.15),
                               border: Border.all(
-                                color: Utils.codeToColor(
-                                  _orderDetail?.orderStatusColor?.toString() ?? '',
-                                  PsColors.primary500,
-                                ),
+                                color: isReturned
+                                    ? const Color(0xFFF59E0B)
+                                    : Utils.codeToColor(
+                                        _orderDetail?.orderStatusColor?.toString() ?? '',
+                                        PsColors.primary500,
+                                      ),
                               ),
                               borderRadius: const BorderRadius.all(
                                   Radius.circular(PsDimens.space8)),
                             ),
                             child: Text(
-                              _orderDetail?.orderStatus ?? '',
+                              isReturned &&
+                                      (_orderDetail?.orderStatus ?? '').trim().isEmpty
+                                  ? 'order__status_returned'.tr
+                                  : (_orderDetail?.orderStatus ?? ''),
                               style: TextStyle(
-                                color: Utils.codeToColor(
-                                  _orderDetail?.orderStatusColor?.toString() ?? '',
-                                  PsColors.primary500,
-                                ),
+                                color: isReturned
+                                    ? const Color(0xFFB45309)
+                                    : Utils.codeToColor(
+                                        _orderDetail?.orderStatusColor?.toString() ?? '',
+                                        PsColors.primary500,
+                                      ),
                                 fontWeight: FontWeight.w600,
                                 fontSize: 14,
                               ),

@@ -150,6 +150,12 @@ class _OrderDetailViewState extends State<OrderDetailView> {
                                     .contains('تم التوصيل والدفع');
 
                             if (isDeliveredPaid) {
+                              final String label =
+                                  (orderSummaryDetail?.deliveredAndPaidLabel ?? '')
+                                          .trim()
+                                          .isNotEmpty
+                                      ? orderSummaryDetail!.deliveredAndPaidLabel!
+                                      : 'order__delivered_and_paid'.tr;
                               return Container(
                                 margin: const EdgeInsets.only(bottom: PsDimens.space12),
                                 alignment: Alignment.center,
@@ -173,8 +179,7 @@ class _OrderDetailViewState extends State<OrderDetailView> {
                                           size: 18, color: Color(0xFF10B981)),
                                       const SizedBox(width: 6),
                                       Text(
-                                        orderSummaryDetail?.deliveredAndPaidLabel ??
-                                            (orderSummaryDetail?.orderStatus ?? 'Livré et payé'),
+                                        label,
                                         style: const TextStyle(
                                           color: Color(0xFF10B981),
                                           fontWeight: FontWeight.bold,
@@ -187,6 +192,15 @@ class _OrderDetailViewState extends State<OrderDetailView> {
                               );
                             }
 
+                            final bool isReturned =
+                                orderSummaryDetail?.orderStatusId == '6' ||
+                                    (orderSummaryDetail?.orderStatus ?? '')
+                                        .toLowerCase()
+                                        .contains('return') ||
+                                    (orderSummaryDetail?.orderStatus ?? '')
+                                        .toLowerCase()
+                                        .contains('retour');
+
                             return Container(
                               margin: const EdgeInsets.only(bottom: PsDimens.space12),
                               alignment: Alignment.center,
@@ -195,26 +209,44 @@ class _OrderDetailViewState extends State<OrderDetailView> {
                                     horizontal: PsDimens.space12,
                                     vertical: PsDimens.space4),
                                 decoration: BoxDecoration(
-                                  color: Utils.codeToColor(
-                                    orderSummaryDetail?.orderStatusColor?.toString() ?? '',
-                                    PsColors.primary500,
-                                  ).withValues(alpha: 0.15),
+                                  color: (isReturned
+                                          ? const Color(0xFFF59E0B)
+                                          : Utils.codeToColor(
+                                              orderSummaryDetail?.orderStatusColor
+                                                      ?.toString() ??
+                                                  '',
+                                              PsColors.primary500,
+                                            ))
+                                      .withValues(alpha: 0.15),
                                   border: Border.all(
-                                    color: Utils.codeToColor(
-                                      orderSummaryDetail?.orderStatusColor?.toString() ?? '',
-                                      PsColors.primary500,
-                                    ),
+                                    color: isReturned
+                                        ? const Color(0xFFF59E0B)
+                                        : Utils.codeToColor(
+                                            orderSummaryDetail?.orderStatusColor
+                                                    ?.toString() ??
+                                                '',
+                                            PsColors.primary500,
+                                          ),
                                   ),
                                   borderRadius: const BorderRadius.all(
                                       Radius.circular(PsDimens.space8)),
                                 ),
                                 child: Text(
-                                  orderSummaryDetail?.orderStatus ?? '',
+                                  isReturned &&
+                                          (orderSummaryDetail?.orderStatus ?? '')
+                                              .trim()
+                                              .isEmpty
+                                      ? 'order__status_returned'.tr
+                                      : (orderSummaryDetail?.orderStatus ?? ''),
                                   style: TextStyle(
-                                    color: Utils.codeToColor(
-                                      orderSummaryDetail?.orderStatusColor?.toString() ?? '',
-                                      PsColors.primary500,
-                                    ),
+                                    color: isReturned
+                                        ? const Color(0xFFB45309)
+                                        : Utils.codeToColor(
+                                            orderSummaryDetail?.orderStatusColor
+                                                    ?.toString() ??
+                                                '',
+                                            PsColors.primary500,
+                                          ),
                                     fontWeight: FontWeight.w600,
                                     fontSize: 14,
                                   ),
@@ -224,50 +256,56 @@ class _OrderDetailViewState extends State<OrderDetailView> {
                           },
                         ),
 
-                      // Status Reason Banner (if cancelled or returned)
-                      if ((orderSummaryDetail?.statusReason ?? '').isNotEmpty ||
-                          orderSummaryDetail?.orderStatusId == '5' ||
-                          orderSummaryDetail?.orderStatusId == '6' ||
-                          (orderSummaryDetail?.orderStatus ?? '').toLowerCase() == 'cancelled' ||
-                          (orderSummaryDetail?.orderStatus ?? '').toLowerCase() == 'returned')
+                      // Failed Delivery Attempt Alert Banner
+                      if (orderSummaryDetail?.yalidineDeliveryAttemptFailed == '1' &&
+                          orderSummaryDetail?.orderStatusId == '3')
                         Container(
                           margin: const EdgeInsets.only(bottom: PsDimens.space16),
                           padding: const EdgeInsets.all(PsDimens.space12),
                           decoration: BoxDecoration(
-                            color: Colors.red.shade50,
-                            borderRadius: const BorderRadius.all(Radius.circular(PsDimens.space8)),
+                            color: const Color(0xFFFFFBEB),
+                            borderRadius: const BorderRadius.all(
+                                Radius.circular(PsDimens.space8)),
                             border: Border.all(
-                              color: Colors.red.shade300,
+                              color: const Color(0xFFF59E0B),
                               width: 1.2,
                             ),
                           ),
                           child: Row(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: <Widget>[
-                              const Icon(Icons.info_outline, color: Colors.red, size: 20),
+                              const Icon(Icons.warning_amber_rounded,
+                                  color: Color(0xFFD97706), size: 22),
                               const SizedBox(width: PsDimens.space8),
                               Expanded(
                                 child: Column(
                                   crossAxisAlignment: CrossAxisAlignment.start,
                                   children: <Widget>[
                                     Text(
-                                      orderSummaryDetail?.orderStatusId == '6' ||
-                                              (orderSummaryDetail?.orderStatus ?? '').toLowerCase() == 'returned'
-                                          ? 'order__status_returned'.tr
-                                          : 'order__status_cancelled'.tr,
+                                      'order__delivery_attempt_title'.tr,
                                       style: const TextStyle(
                                         fontWeight: FontWeight.bold,
-                                        color: Colors.red,
+                                        color: Color(0xFF92400E),
                                         fontSize: 14,
                                       ),
                                     ),
-                                    if ((orderSummaryDetail?.statusReason ?? '').isNotEmpty) ...<Widget>[
+                                    const SizedBox(height: 4),
+                                    Text(
+                                      'order__delivery_attempt_desc'.tr,
+                                      style: const TextStyle(
+                                        color: Color(0xFF78350F),
+                                        fontSize: 13,
+                                      ),
+                                    ),
+                                    if ((orderSummaryDetail?.yalidineStatus ?? '')
+                                        .isNotEmpty) ...<Widget>[
                                       const SizedBox(height: 4),
                                       Text(
-                                        '${'order__reason'.tr}: ${orderSummaryDetail?.statusReason}',
-                                        style: TextStyle(
-                                          color: Colors.red.shade900,
-                                          fontSize: 13,
+                                        'Yalidine: ${orderSummaryDetail!.yalidineStatus}',
+                                        style: const TextStyle(
+                                          color: Color(0xFF92400E),
+                                          fontWeight: FontWeight.w600,
+                                          fontSize: 12,
                                         ),
                                       ),
                                     ],
@@ -277,6 +315,88 @@ class _OrderDetailViewState extends State<OrderDetailView> {
                             ],
                           ),
                         ),
+
+                      // Status Reason Banner (if cancelled or returned)
+                      if ((orderSummaryDetail?.statusReason ?? '').isNotEmpty ||
+                          orderSummaryDetail?.orderStatusId == '5' ||
+                          orderSummaryDetail?.orderStatusId == '6' ||
+                          (orderSummaryDetail?.orderStatus ?? '').toLowerCase() == 'cancelled' ||
+                          (orderSummaryDetail?.orderStatus ?? '').toLowerCase() == 'returned')
+                        Builder(builder: (BuildContext context) {
+                          final bool isReturned =
+                              orderSummaryDetail?.orderStatusId == '6' ||
+                                  (orderSummaryDetail?.orderStatus ?? '')
+                                      .toLowerCase()
+                                      .contains('return') ||
+                                  (orderSummaryDetail?.orderStatus ?? '')
+                                      .toLowerCase()
+                                      .contains('retour');
+                          final Color bgColor = isReturned
+                              ? const Color(0xFFFFF7ED)
+                              : Colors.red.shade50;
+                          final Color borderColor = isReturned
+                              ? const Color(0xFFF59E0B)
+                              : Colors.red.shade300;
+                          final Color titleColor = isReturned
+                              ? const Color(0xFFB45309)
+                              : Colors.red;
+                          final Color textColor = isReturned
+                              ? const Color(0xFF78350F)
+                              : Colors.red.shade900;
+                          return Container(
+                            margin: const EdgeInsets.only(bottom: PsDimens.space16),
+                            padding: const EdgeInsets.all(PsDimens.space12),
+                            decoration: BoxDecoration(
+                              color: bgColor,
+                              borderRadius: const BorderRadius.all(
+                                  Radius.circular(PsDimens.space8)),
+                              border: Border.all(
+                                color: borderColor,
+                                width: 1.2,
+                              ),
+                            ),
+                            child: Row(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: <Widget>[
+                                Icon(
+                                    isReturned
+                                        ? Icons.assignment_return_outlined
+                                        : Icons.info_outline,
+                                    color: titleColor,
+                                    size: 20),
+                                const SizedBox(width: PsDimens.space8),
+                                Expanded(
+                                  child: Column(
+                                    crossAxisAlignment: CrossAxisAlignment.start,
+                                    children: <Widget>[
+                                      Text(
+                                        isReturned
+                                            ? 'order__status_returned'.tr
+                                            : 'order__status_cancelled'.tr,
+                                        style: TextStyle(
+                                          fontWeight: FontWeight.bold,
+                                          color: titleColor,
+                                          fontSize: 14,
+                                        ),
+                                      ),
+                                      if ((orderSummaryDetail?.statusReason ?? '')
+                                          .isNotEmpty) ...<Widget>[
+                                        const SizedBox(height: 4),
+                                        Text(
+                                          '${'order__reason'.tr}: ${orderSummaryDetail?.statusReason}',
+                                          style: TextStyle(
+                                            color: textColor,
+                                            fontSize: 13,
+                                          ),
+                                        ),
+                                      ],
+                                    ],
+                                  ),
+                                ),
+                              ],
+                            ),
+                          );
+                        }),
 
                       // Yalidine Tracking Info (when dispatched)
                       if ((orderSummaryDetail?.yalidineTracking ?? '').isNotEmpty)

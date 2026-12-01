@@ -406,9 +406,12 @@ class OrderChatNotificationService
             $statusMap = [
                 (int) Constants::orderPendingStatus => 'pending',
                 (int) Constants::orderApprovedStatus => 'accepted',
-                (int) Constants::orderDeliveringStatus => !empty($order->yalidine_tracking) ? 'accepted' : 'delivering',
+                (int) Constants::orderDeliveringStatus => ((int) ($order->yalidine_delivery_attempt_failed ?? 0) === 1)
+                    ? 'delivery_attempt_failed'
+                    : (!empty($order->yalidine_tracking) ? 'accepted' : 'delivering'),
                 (int) Constants::orderDeliveredStatus => 'delivered',
                 (int) Constants::orderCancelledStatus => 'cancelled',
+                (int) Constants::orderReturnedStatus => 'returned',
             ];
             $mappedOrderStatus = $statusMap[(int) $order->order_status_id] ?? 'accepted';
             app(DressyMessagingService::class)->appendOrderEvent(

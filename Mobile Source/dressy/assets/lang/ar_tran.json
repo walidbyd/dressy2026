@@ -1311,5 +1311,14 @@
   "order_chat__status_cancelled": "ملغى",
   "order_chat__order_accepted_toast": "تم قبول الطلب! تعليمات الإيداع في ياليدين جاهزة.",
   "order_chat__order_declined_toast": "تم رفض الطلب.",
-  "order_chat__action_error": "تعذر تحديث الطلب. يرجى المحاولة مرة أخرى."
+  "order_chat__action_error": "تعذر تحديث الطلب. يرجى المحاولة مرة أخرى.",
+  "custom_dialog__retry": "إعادة المحاولة",
+  "order__delivered_and_paid": "تم التوصيل والدفع",
+  "order__delivery_attempt_alert": "فشلت محاولة التوصيل — يرجى المتابعة",
+  "order__delivery_attempt_title": "فشلت محاولة التوصيل",
+  "order__delivery_attempt_desc": "تعذّر على ياليدين إتمام التوصيل في هذه المحاولة. يرجى متابعة التتبع أو الرد على الموزع.",
+  "order_chat__status_delivered_paid": "تم التوصيل والدفع",
+  "order_chat__status_returned": "مرتجع",
+  "order_chat__status_attempt_failed": "فشل التوصيل",
+  "order_chat__attempt_failed_banner": "أبلغت ياليدين عن فشل محاولة التوصيل. يرجى مراجعة التتبع أو الرد على الموزع."
 }

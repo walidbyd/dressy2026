@@ -1311,5 +1311,14 @@
   "order_chat__status_cancelled": "Annulée",
   "order_chat__order_accepted_toast": "Commande acceptée ! Guide de dépôt Yalidine prêt.",
   "order_chat__order_declined_toast": "Commande refusée.",
-  "order_chat__action_error": "Impossible de mettre à jour la commande. Veuillez réessayer."
+  "order_chat__action_error": "Impossible de mettre à jour la commande. Veuillez réessayer.",
+  "custom_dialog__retry": "Réessayer",
+  "order__delivered_and_paid": "Livré et payé",
+  "order__delivery_attempt_alert": "Échec de livraison — action requise",
+  "order__delivery_attempt_title": "Tentative de livraison échouée",
+  "order__delivery_attempt_desc": "Yalidine n'a pas pu finaliser cette livraison. Veuillez consulter le suivi ou répondre au livreur.",
+  "order_chat__status_delivered_paid": "Livré et payé",
+  "order_chat__status_returned": "Retournée",
+  "order_chat__status_attempt_failed": "Échec livraison",
+  "order_chat__attempt_failed_banner": "Yalidine a signalé une tentative de livraison échouée. Consultez le suivi ou répondez au livreur."
 }

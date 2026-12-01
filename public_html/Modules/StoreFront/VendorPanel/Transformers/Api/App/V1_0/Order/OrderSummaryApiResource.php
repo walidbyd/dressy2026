@@ -89,26 +89,51 @@ class OrderSummaryApiResource extends JsonResource
         $isDeliveredAndPaid = ($isDelivered && $isPaid);
 
         $locale = app()->getLocale() ?: ($request->language_symbol ?? 'fr');
-        $deliveredAndPaidLabel = match(strtolower(substr($locale, 0, 2))) {
+        $lang2 = strtolower(substr($locale, 0, 2));
+        $deliveredAndPaidLabel = match ($lang2) {
             'ar' => 'تم التوصيل والدفع',
             'en' => 'Delivered & Paid',
             default => 'Livré et payé',
         };
+        $fallbackStatusLabel = match ((int) $this->order_status_id) {
+            1 => match ($lang2) { 'ar' => 'قيد الانتظار', 'en' => 'Pending', default => 'En attente' },
+            2 => match ($lang2) { 'ar' => 'مقبول', 'en' => 'Approved', default => 'Acceptée' },
+            3 => match ($lang2) { 'ar' => 'قيد التوصيل', 'en' => 'Delivering', default => 'En livraison' },
+            4 => $deliveredAndPaidLabel,
+            5 => match ($lang2) { 'ar' => 'ملغى', 'en' => 'Cancelled', default => 'Annulée' },
+            6 => match ($lang2) { 'ar' => 'مرتجع', 'en' => 'Returned', default => 'Retournée' },
+            default => 'En attente',
+        };
+        $fallbackStatusColor = match ((int) $this->order_status_id) {
+            1 => '#F59E0B',
+            2 => '#059669',
+            3 => ((int) ($this->yalidine_delivery_attempt_failed ?? 0) === 1) ? '#D97706' : '#3B82F6',
+            4 => '#10B981',
+            5 => '#DC2626',
+            6 => '#EA580C',
+            default => '#F59E0B',
+        };
+        $resolvedStatusName = (string) ($this->orderStatus?->name ?: $fallbackStatusLabel);
+        $resolvedStatusColor = (string) ($this->orderStatus?->colour ?: $fallbackStatusColor);
+        if ((int) $this->order_status_id === 6) {
+            $resolvedStatusName = $fallbackStatusLabel;
+            $resolvedStatusColor = '#EA580C';
+        }
 
         $orderSummaryObj->payment_method = (string) ($this->vendorTransaction?->payment_method ?? 'COD');
-        $orderSummaryObj->payment_status = (string) ($this->vendorTransaction?->vendorPaymentStatus?->name ?? 'En attente');
-        $orderSummaryObj->payment_status_color = (string) ($this->vendorTransaction?->vendorPaymentStatus?->colour ?? '#F59E0B');
-        $orderSummaryObj->order_status = $isDeliveredAndPaid ? $deliveredAndPaidLabel : (string) ($this->orderStatus?->name ?? 'En attente');
-        $orderSummaryObj->order_status_color = $isDeliveredAndPaid ? '#10B981' : (string) ($this->orderStatus?->colour ?? '#F59E0B');
+        $orderSummaryObj->payment_status = (string) ($isPaid ? ($lang2 === 'en' ? 'Paid' : ($lang2 === 'ar' ? 'مدفوع' : 'Payé')) : ($this->vendorTransaction?->vendorPaymentStatus?->name ?? ($this->payment_status ?: 'En attente')));
+        $orderSummaryObj->payment_status_color = $isPaid ? '#10B981' : (string) ($this->vendorTransaction?->vendorPaymentStatus?->colour ?? '#F59E0B');
+        $orderSummaryObj->order_status = $isDeliveredAndPaid ? $deliveredAndPaidLabel : $resolvedStatusName;
+        $orderSummaryObj->order_status_color = $isDeliveredAndPaid ? '#10B981' : $resolvedStatusColor;
         $orderSummaryObj->is_delivered_and_paid = $isDeliveredAndPaid ? '1' : '0';
-        $orderSummaryObj->delivered_and_paid_label = $isDeliveredAndPaid ? $deliveredAndPaidLabel : (string) ($this->orderStatus?->name ?? 'En attente');
+        $orderSummaryObj->delivered_and_paid_label = $isDeliveredAndPaid ? $deliveredAndPaidLabel : $resolvedStatusName;
         $orderSummaryObj->payment_date = !empty($this->vendorTransaction?->payment_date) ? (string) \Carbon\Carbon::parse($this->vendorTransaction->payment_date)->format('M d, Y') : '';
         $orderSummaryObj->vendor_name = (string) ($this->vendorTransaction?->vendor?->name ?? $this->vendor?->name ?? '');
         $orderSummaryObj->item_info = $itemInfoArr;
         $orderSummaryObj->sub_total = (string) $allItemSubTotalFromCart;
         $orderSummaryObj->total_discount = (string) $allItemDiscountFromCart;
         $orderSummaryObj->delivery_fee = (string) $deliveryFee;
-        $orderSummaryObj->total = (string) $totalAmount;
+        $orderSummaryObj->total = (string) ($this->yalidine_synced_cod !== null ? ($currencySymbol . $this->total_price) : $totalAmount);
         $requestingUserId = $request->login_user_id
             ?? $request->user_id
             ?? $request->header('login-user-id')
@@ -134,6 +159,9 @@ class OrderSummaryApiResource extends JsonResource
         $orderSummaryObj->yalidine_parcel_id = (string) ($this->yalidine_parcel_id ?? '');
         $orderSummaryObj->yalidine_status = (string) ($this->yalidine_parcel_status ?? $this->yalidine_status ?? '');
         $orderSummaryObj->yalidine_parcel_status = (string) ($this->yalidine_parcel_status ?? $this->yalidine_status ?? '');
+        $orderSummaryObj->yalidine_delivery_attempt_failed = (string) ((int) ($this->yalidine_delivery_attempt_failed ?? 0));
+        $orderSummaryObj->yalidine_synced_cod = $this->yalidine_synced_cod !== null ? (string) $this->yalidine_synced_cod : '';
+        $orderSummaryObj->yalidine_last_event = (string) ($this->yalidine_last_event ?? '');
         $orderSummaryObj->yalidine_label_url = $labelUrl;
         $orderSummaryObj->delivery_type = (string) ($this->delivery_type ?? 'home');
         $orderSummaryObj->from_wilaya_id = (string) ($this->from_wilaya_id ?? '');

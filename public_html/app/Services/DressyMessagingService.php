@@ -51,7 +51,9 @@ class DressyMessagingService
         string $messageText,
         string $pushTitle = '',
         string $pushBody = '',
-        string $recipient = 'both'
+        string $recipient = 'both',
+        bool $highPriority = false,
+        string $pushType = ''
     ): ?DressyMessage {
         if (!Schema::hasTable('dressy_conversations') || !Schema::hasTable('dressy_messages')) {
             return null;
@@ -101,30 +103,33 @@ class DressyMessagingService
 
         $title = $pushTitle !== '' ? $pushTitle : "Commande #{$order->order_code}";
         $body = $pushBody !== '' ? $pushBody : $messageText;
+        $priorityPayload = $highPriority ? ['priority' => 'high'] : [];
 
         if (($recipient === 'vendor' || $recipient === 'both') && $vendorOwnerId && $vendorOwnerId !== $buyerUserId) {
-            PushHelper::sendToUser($vendorOwnerId, $body, Constants::chatNotiFlag, [
+            PushHelper::sendToUser($vendorOwnerId, $body, Constants::chatNotiFlag, array_merge($priorityPayload, [
                 'title' => $title,
-                'type' => 'order_sale',
+                'type' => $pushType !== '' ? $pushType : 'order_sale',
                 'order_id' => (string) $order->id,
                 'order_code' => (string) $order->order_code,
+                'order_status' => $orderStatus,
                 'conversation_id' => (string) $conv->id,
                 'item_id' => (string) $itemId,
                 'buyer_user_id' => (string) $buyerUserId,
                 'seller_user_id' => (string) $vendorOwnerId,
-            ]);
+            ]));
         }
         if (($recipient === 'buyer' || $recipient === 'both') && $buyerUserId > 0) {
-            PushHelper::sendToUser($buyerUserId, $body, Constants::chatNotiFlag, [
+            PushHelper::sendToUser($buyerUserId, $body, Constants::chatNotiFlag, array_merge($priorityPayload, [
                 'title' => $title,
-                'type' => 'order_purchase',
+                'type' => $pushType !== '' ? $pushType : 'order_purchase',
                 'order_id' => (string) $order->id,
                 'order_code' => (string) $order->order_code,
+                'order_status' => $orderStatus,
                 'conversation_id' => (string) $conv->id,
                 'item_id' => (string) $itemId,
                 'buyer_user_id' => (string) $buyerUserId,
                 'seller_user_id' => (string) ($vendorOwnerId ?? ''),
-            ]);
+            ]));
         }
 
         return $msg;
@@ -200,15 +205,34 @@ class DressyMessagingService
             return (string) ($storedStatus ?? '');
         }
 
-        return match ((int) $order->order_status_id) {
-            (int) Constants::orderPendingStatus => 'pending',
-            (int) Constants::orderApprovedStatus => 'accepted',
-            (int) Constants::orderDeliveringStatus => !empty($order->yalidine_tracking) ? 'accepted' : 'delivering',
-            (int) Constants::orderDeliveredStatus => 'delivered',
-            (int) Constants::orderCancelledStatus,
-            (int) Constants::orderReturnedStatus => 'cancelled',
-            default => (string) ($storedStatus ?: 'pending'),
-        };
+        $statusId = (int) $order->order_status_id;
+        if ($statusId === (int) Constants::orderPendingStatus) {
+            return 'pending';
+        }
+        if ($statusId === (int) Constants::orderApprovedStatus) {
+            return 'accepted';
+        }
+        if ($statusId === (int) Constants::orderDeliveringStatus) {
+            if ((int) ($order->yalidine_delivery_attempt_failed ?? 0) === 1) {
+                return 'delivery_attempt_failed';
+            }
+            $parcelStatus = mb_strtolower(trim((string) ($order->yalidine_parcel_status ?: ($order->yalidine_status ?? ''))), 'UTF-8');
+            if ($parcelStatus !== '' && !in_array($parcelStatus, ['dispatched', 'en préparation', 'en preparation', 'confirmed', 'en attente', 'pending'], true)) {
+                return 'delivering';
+            }
+            return !empty($order->yalidine_tracking) ? 'accepted' : 'delivering';
+        }
+        if ($statusId === (int) Constants::orderDeliveredStatus) {
+            return 'delivered';
+        }
+        if ($statusId === (int) Constants::orderCancelledStatus) {
+            return 'cancelled';
+        }
+        if ($statusId === (int) Constants::orderReturnedStatus) {
+            return 'returned';
+        }
+
+        return (string) ($storedStatus ?: 'pending');
     }
 
     protected function resolveItemWilayaInfo(DressyConversation $conv, ?YalidineService $yalidine = null): array
@@ -312,6 +336,12 @@ class DressyMessagingService
         $yalidine = app(YalidineService::class);
         $wilayaInfo = $this->resolveItemWilayaInfo($conv, $yalidine);
 
+        try {
+            if ($conv->lastOrder) {
+                app(YalidineSyncService::class)->syncOrderIfDue($conv->lastOrder, 60);
+            }
+        } catch (\Throwable $e) {}
+
         $msgs = DressyMessage::with('order')
             ->where('conversation_id', $conv->id)
             ->orderBy('id', 'asc')
@@ -335,6 +365,8 @@ class DressyMessagingService
                     'order_code' => (string) ($ord?->order_code ?? ''),
                     'from_wilaya_id' => (string) ($ord?->from_wilaya_id ?: $wilayaInfo['id']),
                     'yalidine_tracking' => (string) ($ord?->yalidine_tracking ?? ''),
+                    'yalidine_status' => (string) ($ord?->yalidine_parcel_status ?: ($ord?->yalidine_status ?? '')),
+                    'yalidine_delivery_attempt_failed' => (bool) ($ord?->yalidine_delivery_attempt_failed ?? false),
                     'yalidine_label_url' => ($myRole === 'vendor') ? (string) ($ord?->yalidine_label_url ?? '') : '',
                     'created_at' => $m->created_at?->toIso8601String(),
                     'created_at_ms' => $m->created_at ? ($m->created_at->getTimestamp() * 1000) : 0,

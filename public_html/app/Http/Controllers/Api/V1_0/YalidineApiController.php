@@ -207,6 +207,12 @@ class YalidineApiController extends Controller
             ], 404);
         }
 
+        try {
+            if (app(\App\Services\YalidineSyncService::class)->syncOrderIfDue($order, 60)) {
+                $order->refresh();
+            }
+        } catch (\Throwable $e) {}
+
         $trackingData = $this->yalidineService->getParcelTrackingDetails($order);
 
         return response()->json(array_merge([

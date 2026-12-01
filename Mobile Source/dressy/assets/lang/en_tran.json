@@ -1311,5 +1311,14 @@
   "order_chat__status_cancelled": "Cancelled",
   "order_chat__order_accepted_toast": "Order accepted! Yalidine deposit instructions ready.",
   "order_chat__order_declined_toast": "Order declined.",
-  "order_chat__action_error": "Unable to update order. Please try again."
+  "order_chat__action_error": "Unable to update order. Please try again.",
+  "custom_dialog__retry": "Retry",
+  "order__delivered_and_paid": "Delivered & Paid",
+  "order__delivery_attempt_alert": "Delivery attempt failed — action needed",
+  "order__delivery_attempt_title": "Delivery Attempt Failed",
+  "order__delivery_attempt_desc": "Yalidine could not complete delivery on this attempt. Please check tracking or answer the courier.",
+  "order_chat__status_delivered_paid": "Delivered & Paid",
+  "order_chat__status_returned": "Returned",
+  "order_chat__status_attempt_failed": "Attempt Failed",
+  "order_chat__attempt_failed_banner": "Yalidine reported a failed delivery attempt. Please check tracking details or contact the courier."
 }

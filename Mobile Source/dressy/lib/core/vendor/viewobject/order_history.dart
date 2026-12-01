@@ -29,6 +29,8 @@ class OrderHistory extends PsObject<OrderHistory> {
       this.reviewRating,
       this.isDeliveredAndPaid,
       this.deliveredAndPaidLabel,
+      this.yalidineDeliveryAttemptFailed,
+      this.yalidineSyncedCod,
       this.itemInfo});
 
   String? id;
@@ -55,6 +57,8 @@ class OrderHistory extends PsObject<OrderHistory> {
   String? reviewRating;
   String? isDeliveredAndPaid;
   String? deliveredAndPaidLabel;
+  String? yalidineDeliveryAttemptFailed;
+  String? yalidineSyncedCod;
   List<ItemInfo>? itemInfo;
 
   @override
@@ -98,6 +102,9 @@ class OrderHistory extends PsObject<OrderHistory> {
         reviewRating: dynamicData['review_rating']?.toString(),
         isDeliveredAndPaid: dynamicData['is_delivered_and_paid']?.toString(),
         deliveredAndPaidLabel: dynamicData['delivered_and_paid_label']?.toString(),
+        yalidineDeliveryAttemptFailed:
+            dynamicData['yalidine_delivery_attempt_failed']?.toString(),
+        yalidineSyncedCod: dynamicData['yalidine_synced_cod']?.toString(),
         itemInfo: dynamicData['item_info'] != null
             ? ItemInfo().fromMapList(dynamicData['item_info'])
             : null,
@@ -130,6 +137,9 @@ class OrderHistory extends PsObject<OrderHistory> {
       data['review_rating'] = object.reviewRating;
       data['is_delivered_and_paid'] = object.isDeliveredAndPaid;
       data['delivered_and_paid_label'] = object.deliveredAndPaidLabel;
+      data['yalidine_delivery_attempt_failed'] =
+          object.yalidineDeliveryAttemptFailed;
+      data['yalidine_synced_cod'] = object.yalidineSyncedCod;
       data['item_info'] = ItemInfo().toMapList(object.itemInfo);
 
       return data;

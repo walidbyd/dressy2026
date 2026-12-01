@@ -48,7 +48,7 @@ class WalletService
     public function creditForOrder(Order $order, $adminUserId = null): array
     {
         // Pre-check for idempotency before locking
-        if ((int) $order->is_wallet_credited === 1 || ! empty($order->wallet_credited_at)) {
+        if ((int) $order->is_wallet_credited === 1 || ! empty($order->wallet_credited_at) || ! empty($order->vendor_credited_at)) {
             try {
                 app(\App\Services\AffiliationService::class)->creditIssuerForDeliveredOrder($order);
             } catch (\Throwable $e) {
@@ -71,7 +71,7 @@ class WalletService
                 ];
             }
 
-            if ((int) $lockedOrder->is_wallet_credited === 1 || ! empty($lockedOrder->wallet_credited_at)) {
+            if ((int) $lockedOrder->is_wallet_credited === 1 || ! empty($lockedOrder->wallet_credited_at) || ! empty($lockedOrder->vendor_credited_at)) {
                 return [
                     'success' => true,
                     'already_credited' => true,
@@ -83,11 +83,14 @@ class WalletService
             $existingTx = WalletTransaction::where(function ($q) use ($lockedOrder) {
                 $q->where('reference_id', (string) $lockedOrder->id)
                   ->orWhere('order_code', $lockedOrder->order_code);
-            })->where('type', 'credit')->first();
+            })->where('type', 'credit')->where('source', 'sale_earning')->first();
 
             if ($existingTx) {
                 $lockedOrder->is_wallet_credited = 1;
                 $lockedOrder->wallet_credited_at = $existingTx->created_at ?? now();
+                if (\Illuminate\Support\Facades\Schema::hasColumn('psx_orders', 'vendor_credited_at') && empty($lockedOrder->vendor_credited_at)) {
+                    $lockedOrder->vendor_credited_at = $existingTx->created_at ?? now();
+                }
                 $lockedOrder->order_status_id = \Modules\Core\Constants\Constants::orderDeliveredStatus;
                 if (\Illuminate\Support\Facades\Schema::hasColumn('psx_orders', 'payment_status')) {
                     $lockedOrder->payment_status = 'paid';
@@ -97,6 +100,8 @@ class WalletService
                 return [
                     'success' => true,
                     'already_credited' => true,
+                    'credited_amount' => (float) $existingTx->amount,
+                    'commission_amount' => (float) $existingTx->commission_amount,
                     'message' => 'Order has already been credited in transaction ledger.',
                 ];
             }
@@ -116,13 +121,18 @@ class WalletService
             $wallet = $this->getOrCreateWalletForUser($sellerUserId, $lockedOrder->vendor_id);
             $lockedWallet = Wallet::where('id', $wallet->id)->lockForUpdate()->first();
 
-            // Calculate item subtotal and platform commission
+            // Calculate item subtotal and platform commission (exclude delivery fee; honor edited COD if synced)
             $lockedOrder->loadMissing(['orderItems', 'vendorTransaction']);
-            $itemsSum = (float) $lockedOrder->orderItems->sum('sub_total');
-            if ($itemsSum <= 0) {
-                $itemsSum = max(0, (float) ($lockedOrder->total_price - ($lockedOrder->delivery_fee ?? 0)));
+            if ($lockedOrder->yalidine_synced_cod !== null) {
+                $walletUsed = max((float) ($lockedOrder->wallet_amount_used ?? 0), (float) ($lockedOrder->wallet_paid ?? 0));
+                $itemsSum = round(max(0.0, (float) $lockedOrder->yalidine_synced_cod + $walletUsed), 2);
+            } else {
+                $itemsSum = (float) $lockedOrder->orderItems->sum('sub_total');
                 if ($itemsSum <= 0) {
-                    $itemsSum = (float) $lockedOrder->total_price;
+                    $itemsSum = max(0, (float) ($lockedOrder->total_price - ($lockedOrder->delivery_fee ?? 0)));
+                    if ($itemsSum <= 0) {
+                        $itemsSum = (float) $lockedOrder->total_price;
+                    }
                 }
             }
 
@@ -132,7 +142,8 @@ class WalletService
 
             $newBalance = round($lockedWallet->balance + $creditedAmount, 2);
 
-            $description = "Vente livrée #{$lockedOrder->order_code} (Net après commission)";
+            $trackingSuffix = ! empty($lockedOrder->yalidine_tracking) ? " • {$lockedOrder->yalidine_tracking}" : '';
+            $description = "Vente livrée #{$lockedOrder->order_code}{$trackingSuffix} (Net après commission)";
 
             // Record transaction
             $transaction = WalletTransaction::create([
@@ -157,11 +168,15 @@ class WalletService
             $lockedWallet->save();
 
             // Mark order as Delivered and Paid
+            $nowTs = now();
             $lockedOrder->order_status_id = \Modules\Core\Constants\Constants::orderDeliveredStatus;
             $lockedOrder->is_wallet_credited = 1;
-            $lockedOrder->wallet_credited_at = now();
+            $lockedOrder->wallet_credited_at = $nowTs;
+            if (\Illuminate\Support\Facades\Schema::hasColumn('psx_orders', 'vendor_credited_at')) {
+                $lockedOrder->vendor_credited_at = $nowTs;
+            }
             if (\Illuminate\Support\Facades\Schema::hasColumn('psx_orders', 'delivered_at') && empty($lockedOrder->delivered_at)) {
-                $lockedOrder->delivered_at = now();
+                $lockedOrder->delivered_at = $nowTs;
             }
             if (\Illuminate\Support\Facades\Schema::hasColumn('psx_orders', 'payment_status')) {
                 $lockedOrder->payment_status = 'paid';
@@ -293,7 +308,7 @@ class WalletService
                 ->where('source', 'order_refund')
                 ->exists();
 
-            $buyerWalletUsed = (float) ($lockedOrder->wallet_amount_used ?? 0);
+            $buyerWalletUsed = max((float) ($lockedOrder->wallet_amount_used ?? 0), (float) ($lockedOrder->wallet_paid ?? 0));
             if ($buyerWalletUsed > 0 && ! $alreadyRefunded && $lockedOrder->user_id) {
                 $buyerUserId = $lockedOrder->user_id;
                 $buyerWallet = $this->getOrCreateWalletForUser($buyerUserId);

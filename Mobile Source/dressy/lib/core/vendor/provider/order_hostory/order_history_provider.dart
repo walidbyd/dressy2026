@@ -31,6 +31,8 @@ class OrderHistoryProvider extends PsProvider<OrderHistory> {
   final List<OrderHistory> deliveredOrderList = <OrderHistory>[];
   final List<OrderHistory> deliveringOrderList = <OrderHistory>[];
   final List<OrderHistory> approvedOrderList = <OrderHistory>[];
+  final List<OrderHistory> cancelledOrderList = <OrderHistory>[];
+  final List<OrderHistory> returnedOrderList = <OrderHistory>[];
 
   final OrderHistoryParameterHolder getAllParameterHolder =
       OrderHistoryParameterHolder().getAllParameterHolder();

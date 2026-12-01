@@ -82,11 +82,18 @@ class _MySalesListViewState extends State<MySalesListView> {
             approved.add(order);
           } else if (statusId == '3' || status == 'delivering' || status == 'dispatched') {
             delivering.add(order);
-          } else if (statusId == '4' || status == 'delivered') {
+          } else if (statusId == '4' ||
+              order.isDeliveredAndPaid == '1' ||
+              status.contains('delivered') ||
+              status.contains('livré')) {
             delivered.add(order);
-          } else if (statusId == '5' || status == 'cancelled') {
+          } else if (statusId == '5' ||
+              status.contains('cancel') ||
+              status.contains('annul')) {
             cancelled.add(order);
-          } else if (statusId == '6' || status == 'returned') {
+          } else if (statusId == '6' ||
+              status.contains('return') ||
+              status.contains('retour')) {
             returned.add(order);
           }
         }
@@ -175,6 +182,9 @@ class _MySalesListViewState extends State<MySalesListView> {
               orderStatusColor: order.orderStatusColor,
               isDeliveredAndPaid: order.isDeliveredAndPaid,
               deliveredAndPaidLabel: order.deliveredAndPaidLabel,
+              yalidineDeliveryAttemptFailed:
+                  order.yalidineDeliveryAttemptFailed,
+              orderStatusId: order.orderStatusId,
               itemInfo: order.itemInfo,
             ),
           );

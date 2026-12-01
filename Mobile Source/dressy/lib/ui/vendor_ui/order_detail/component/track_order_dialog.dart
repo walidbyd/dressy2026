@@ -76,6 +76,12 @@ class _TrackOrderDialogState extends State<TrackOrderDialog> {
     final String lower = yalStatus.toLowerCase();
     if (statusId == 4 || lower.contains('livré') || lower.contains('delivered')) return 5;
     if (statusId == 5 || statusId == 6 || lower.contains('retourn') || lower.contains('annul')) return 5;
+    if (lower.contains('échou') ||
+        lower.contains('echec') ||
+        lower.contains('tentative') ||
+        lower.contains('répond')) {
+      return 4;
+    }
     if (lower.contains('sorti') || lower.contains('livraison')) return 4;
     if (lower.contains('expédi') || lower.contains('transit') || lower.contains('centre')) return 3;
     if (statusId == 3 || lower.contains('préparation') || lower.contains('dispatch') || tracking.isNotEmpty) return 2;
@@ -332,22 +338,55 @@ class _TrackOrderDialogState extends State<TrackOrderDialog> {
 
                     if (_yalidineStatus.isNotEmpty) ...<Widget>[
                       const SizedBox(height: 12),
-                      Container(
-                        width: double.infinity,
-                        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-                        decoration: BoxDecoration(
-                          color: (_isCancelledOrReturned ? Colors.red : brand).withValues(alpha: 0.1),
-                          borderRadius: BorderRadius.circular(10),
-                        ),
-                        child: Text(
-                          '${_trOr('seller__shipment_status', 'Statut Yalidine')} : $_yalidineStatus',
-                          style: TextStyle(
-                            fontSize: 12.5,
-                            fontWeight: FontWeight.w600,
-                            color: _isCancelledOrReturned ? Colors.red.shade700 : brand,
+                      Builder(builder: (BuildContext context) {
+                        final String lowerStatus = _yalidineStatus.toLowerCase();
+                        final bool isAttemptAlert = !_isCancelledOrReturned &&
+                            (lowerStatus.contains('échou') ||
+                                lowerStatus.contains('echec') ||
+                                lowerStatus.contains('tentative') ||
+                                lowerStatus.contains('répond'));
+                        final Color boxBg = _isCancelledOrReturned
+                            ? Colors.red.withValues(alpha: 0.1)
+                            : (isAttemptAlert
+                                ? const Color(0xFFFFFBEB)
+                                : brand.withValues(alpha: 0.1));
+                        final Color labelColor = _isCancelledOrReturned
+                            ? Colors.red.shade700
+                            : (isAttemptAlert
+                                ? const Color(0xFF92400E)
+                                : brand);
+                        return Container(
+                          width: double.infinity,
+                          padding: const EdgeInsets.symmetric(
+                              horizontal: 12, vertical: 8),
+                          decoration: BoxDecoration(
+                            color: boxBg,
+                            borderRadius: BorderRadius.circular(10),
+                            border: isAttemptAlert
+                                ? Border.all(color: const Color(0xFFF59E0B))
+                                : null,
                           ),
-                        ),
-                      ),
+                          child: Row(
+                            children: <Widget>[
+                              if (isAttemptAlert) ...<Widget>[
+                                const Icon(Icons.warning_amber_rounded,
+                                    size: 16, color: Color(0xFFD97706)),
+                                const SizedBox(width: 6),
+                              ],
+                              Expanded(
+                                child: Text(
+                                  '${_trOr('seller__shipment_status', 'Statut Yalidine')} : $_yalidineStatus',
+                                  style: TextStyle(
+                                    fontSize: 12.5,
+                                    fontWeight: FontWeight.w600,
+                                    color: labelColor,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                        );
+                      }),
                     ],
 
                     if (_isLoading)

@@ -17,9 +17,15 @@ class DressyConversationModel {
     required this.lastMessageText,
     required this.lastMessageAt,
     required this.unreadCount,
+    this.yalidineStatus = '',
+    this.yalidineDeliveryAttemptFailed = false,
   });
 
   factory DressyConversationModel.fromJson(Map<String, dynamic> json) {
+    final dynamic attemptRaw = json['yalidine_delivery_attempt_failed'];
+    final bool attemptFailed = attemptRaw == true ||
+        attemptRaw == 1 ||
+        attemptRaw?.toString() == '1';
     return DressyConversationModel(
       id: int.tryParse('${json['id'] ?? 0}') ?? 0,
       itemId: int.tryParse('${json['item_id'] ?? 0}') ?? 0,
@@ -42,6 +48,8 @@ class DressyConversationModel {
           ? DateTime.tryParse(json['last_message_at'].toString())?.toLocal()
           : null,
       unreadCount: int.tryParse('${json['unread_count'] ?? 0}') ?? 0,
+      yalidineStatus: (json['yalidine_status'] ?? '').toString(),
+      yalidineDeliveryAttemptFailed: attemptFailed,
     );
   }
 
@@ -62,6 +70,8 @@ class DressyConversationModel {
   final String lastMessageText;
   final DateTime? lastMessageAt;
   final int unreadCount;
+  final String yalidineStatus;
+  final bool yalidineDeliveryAttemptFailed;
 }
 
 class DressyMessageModel {

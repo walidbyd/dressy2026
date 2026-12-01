@@ -1575,4 +1575,86 @@ class YalidineService
             'total_wilayas' => count($wilayas),
         ];
     }
+
+    /**
+     * Fetch a live parcel from Yalidine API via GET /v1/parcels/?tracking={tracking}.
+     * Distinguishes found, explicit missing/deleted (404 or empty data), and transient API errors.
+     *
+     * @return array{state: 'found'|'not_found'|'error', parcel: array|null, message?: string}
+     */
+    public function fetchParcelFromYalidine(string $tracking): array
+    {
+        $cleanTracking = trim($tracking);
+        if ($cleanTracking === '' || empty($this->apiId) || empty($this->apiToken)) {
+            return ['state' => 'error', 'parcel' => null, 'message' => 'Missing tracking or Yalidine credentials.'];
+        }
+
+        try {
+            $res = Http::withHeaders([
+                'X-API-ID' => $this->apiId,
+                'X-API-TOKEN' => $this->apiToken,
+                'Accept' => 'application/json',
+            ])->timeout(12)->get("{$this->apiUrl}/parcels/", [
+                'tracking' => $cleanTracking,
+            ]);
+
+            if ($res->status() === 404) {
+                return ['state' => 'not_found', 'parcel' => null];
+            }
+
+            if ($res->successful()) {
+                $json = $res->json();
+                if (!is_array($json)) {
+                    return ['state' => 'error', 'parcel' => null, 'message' => 'Invalid JSON response from Yalidine.'];
+                }
+
+                $parcel = null;
+                if (isset($json['data']) && is_array($json['data'])) {
+                    foreach ($json['data'] as $row) {
+                        if (is_array($row) && (($row['tracking'] ?? null) === $cleanTracking || count($json['data']) === 1)) {
+                            $parcel = $row;
+                            break;
+                        }
+                    }
+                    if ($parcel === null && empty($json['data']) && ((int) ($json['total_data'] ?? 0) === 0)) {
+                        return ['state' => 'not_found', 'parcel' => null];
+                    }
+                } elseif (isset($json[0]) && is_array($json[0])) {
+                    $parcel = $json[0];
+                } elseif (isset($json['tracking'])) {
+                    $parcel = $json;
+                } elseif (empty($json)) {
+                    return ['state' => 'not_found', 'parcel' => null];
+                }
+
+                if (is_array($parcel) && !empty($parcel['tracking'])) {
+                    return ['state' => 'found', 'parcel' => $parcel];
+                }
+
+                // Fallback: verify directly on /v1/parcels/{tracking}
+                $directRes = Http::withHeaders([
+                    'X-API-ID' => $this->apiId,
+                    'X-API-TOKEN' => $this->apiToken,
+                    'Accept' => 'application/json',
+                ])->timeout(10)->get("{$this->apiUrl}/parcels/{$cleanTracking}");
+
+                if ($directRes->status() === 404) {
+                    return ['state' => 'not_found', 'parcel' => null];
+                }
+                if ($directRes->successful()) {
+                    $dJson = $directRes->json();
+                    $dParcel = $dJson['data'][0] ?? $dJson[0] ?? (isset($dJson['tracking']) ? $dJson : null);
+                    if (is_array($dParcel) && !empty($dParcel['tracking'])) {
+                        return ['state' => 'found', 'parcel' => $dParcel];
+                    }
+                    return ['state' => 'not_found', 'parcel' => null];
+                }
+            }
+
+            return ['state' => 'error', 'parcel' => null, 'message' => "HTTP {$res->status()}"];
+        } catch (\Throwable $e) {
+            Log::warning("Yalidine fetchParcelFromYalidine error for {$cleanTracking}: " . $e->getMessage());
+            return ['state' => 'error', 'parcel' => null, 'message' => $e->getMessage()];
+        }
+    }
 }

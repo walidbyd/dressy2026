@@ -13,6 +13,9 @@ class OrderSummaryDetail extends PsObject<OrderSummaryDetail> {
       this.yalidineTracking,
       this.yalidineParcelId,
       this.yalidineStatus,
+      this.yalidineDeliveryAttemptFailed,
+      this.yalidineSyncedCod,
+      this.yalidineLastEvent,
       this.yalidineLabelUrl,
       this.deliveryType,
       this.toCommuneName,
@@ -72,6 +75,9 @@ class OrderSummaryDetail extends PsObject<OrderSummaryDetail> {
   String? yalidineTracking;
   String? yalidineParcelId;
   String? yalidineStatus;
+  String? yalidineDeliveryAttemptFailed;
+  String? yalidineSyncedCod;
+  String? yalidineLastEvent;
   String? yalidineLabelUrl;
   String? deliveryType;
   String? toCommuneName;
@@ -151,6 +157,10 @@ class OrderSummaryDetail extends PsObject<OrderSummaryDetail> {
         yalidineTracking: dynamicData['yalidine_tracking']?.toString(),
         yalidineParcelId: dynamicData['yalidine_parcel_id']?.toString(),
         yalidineStatus: dynamicData['yalidine_status']?.toString(),
+        yalidineDeliveryAttemptFailed:
+            dynamicData['yalidine_delivery_attempt_failed']?.toString(),
+        yalidineSyncedCod: dynamicData['yalidine_synced_cod']?.toString(),
+        yalidineLastEvent: dynamicData['yalidine_last_event']?.toString(),
         yalidineLabelUrl: dynamicData['yalidine_label_url']?.toString(),
         deliveryType: dynamicData['delivery_type']?.toString(),
         toCommuneName: dynamicData['to_commune_name']?.toString(),
@@ -228,6 +238,10 @@ class OrderSummaryDetail extends PsObject<OrderSummaryDetail> {
       data['yalidine_tracking'] = object.yalidineTracking;
       data['yalidine_parcel_id'] = object.yalidineParcelId;
       data['yalidine_status'] = object.yalidineStatus;
+      data['yalidine_delivery_attempt_failed'] =
+          object.yalidineDeliveryAttemptFailed;
+      data['yalidine_synced_cod'] = object.yalidineSyncedCod;
+      data['yalidine_last_event'] = object.yalidineLastEvent;
       data['is_wallet_credited'] = object.isWalletCredited;
       data['wallet_credited_at'] = object.walletCreditedAt;
       data['order_code'] = object.orderCode;

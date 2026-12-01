@@ -89,6 +89,12 @@ class OrderService extends PsService
             return responseMsgApi(__('Order not found.'), Constants::notFoundStatusCode);
         }
 
+        try {
+            if (app(\App\Services\YalidineSyncService::class)->syncOrderIfDue($order, 60)) {
+                $order->refresh();
+            }
+        } catch (\Throwable $e) {}
+
         $relation = [
             'orderItems' => ['item.cover'],
             'shippingAndBilling',
@@ -380,6 +386,18 @@ class OrderService extends PsService
             \Illuminate\Support\Facades\Cache::remember('orders_due_check_lock', 60, function () {
                 return \App\Console\Commands\CancelExpiredOrdersCommand::processExpiredOrders();
             });
+            $syncSvc = app(\App\Services\YalidineSyncService::class);
+            $activeToCheck = Order::where('user_id', $userId)
+                ->where('is_payment_fail', 0)
+                ->whereNotNull('yalidine_tracking')
+                ->where('yalidine_tracking', '<>', '')
+                ->whereIn('order_status_id', [Constants::orderApprovedStatus, Constants::orderDeliveringStatus])
+                ->orderByDesc('id')
+                ->limit(5)
+                ->get();
+            foreach ($activeToCheck as $activeOrder) {
+                $syncSvc->syncOrderIfDue($activeOrder, 60);
+            }
         } catch (\Throwable $e) {}
 
         $conds = [];
@@ -511,6 +529,21 @@ class OrderService extends PsService
             \Illuminate\Support\Facades\Cache::remember('orders_due_check_lock', 60, function () {
                 return \App\Console\Commands\CancelExpiredOrdersCommand::processExpiredOrders();
             });
+            if ($vendor) {
+                $syncSvc = app(\App\Services\YalidineSyncService::class);
+                $activeSales = Order::where('vendor_id', $vendor->id)
+                    ->where('user_id', '!=', $userId)
+                    ->where('is_payment_fail', 0)
+                    ->whereNotNull('yalidine_tracking')
+                    ->where('yalidine_tracking', '<>', '')
+                    ->whereIn('order_status_id', [Constants::orderApprovedStatus, Constants::orderDeliveringStatus])
+                    ->orderByDesc('id')
+                    ->limit(5)
+                    ->get();
+                foreach ($activeSales as $activeOrder) {
+                    $syncSvc->syncOrderIfDue($activeOrder, 60);
+                }
+            }
         } catch (\Throwable $e) {}
 
         $conds = [];
@@ -621,6 +654,12 @@ class OrderService extends PsService
         if (! $isOwner) {
             return responseMsgApi(__('Unauthorized: You do not own this order.'), Constants::forbiddenStatusCode);
         }
+
+        try {
+            if (app(\App\Services\YalidineSyncService::class)->syncOrderIfDue($order, 60)) {
+                $order->refresh();
+            }
+        } catch (\Throwable $e) {}
 
         $relations = [
             'orderItems' => ['item.cover'],

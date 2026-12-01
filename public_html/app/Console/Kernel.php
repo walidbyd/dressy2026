@@ -5,6 +5,7 @@ namespace App\Console;
 use App\Console\Commands\CancelExpiredOrdersCommand;
 use App\Console\Commands\GenerateSitemap;
 use App\Console\Commands\DressyCleanProduction;
+use App\Console\Commands\SyncYalidineActiveOrdersCommand;
 use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Foundation\Console\Kernel as ConsoleKernel;
 
@@ -14,6 +15,7 @@ class Kernel extends ConsoleKernel
         GenerateSitemap::class,
         DressyCleanProduction::class,
         CancelExpiredOrdersCommand::class,
+        SyncYalidineActiveOrdersCommand::class,
     ];
 
     /**
@@ -25,6 +27,7 @@ class Kernel extends ConsoleKernel
     {
         $schedule->command('sitemap:generate')->daily();
         $schedule->command('orders:cancel-expired')->everyFifteenMinutes();
+        $schedule->command('yalidine:sync-active-orders')->everyFiveMinutes();
         // $schedule->command('sitemap:generate')->everyMinute();
 
     }

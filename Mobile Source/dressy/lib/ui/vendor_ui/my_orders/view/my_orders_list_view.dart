@@ -24,20 +24,107 @@ class MyOrdersListView extends StatefulWidget {
 
 class _MyOrdersListViewState extends State<MyOrdersListView>
     with TickerProviderStateMixin {
-  final ScrollController _scrollController = ScrollController();
-
   late OrderHistoryProvider? orderHistoryProvider;
   late AppLocalization langProvider;
   PsValueHolder? psValueHolder;
-  @override
-  void initState() {
-    _scrollController.addListener(() {
-      if (_scrollController.position.pixels ==
-          _scrollController.position.maxScrollExtent) {
-        orderHistoryProvider?.loadNextDataList();
+
+  void _classifyOrders(OrderHistoryProvider value) {
+    value.pendingOrderList.clear();
+    value.approvedOrderList.clear();
+    value.deliveringOrderList.clear();
+    value.deliveredOrderList.clear();
+    value.cancelledOrderList.clear();
+    value.returnedOrderList.clear();
+
+    for (final OrderHistory item in value.orders.data ?? <OrderHistory>[]) {
+      final String status = (item.orderStatus ?? '').toLowerCase();
+      final String statusId = item.orderStatusId ?? '';
+      if (statusId == '1' || status == 'pending') {
+        value.pendingOrderList.add(item);
+      } else if (statusId == '2' ||
+          status == 'approved' ||
+          status == 'accepted') {
+        value.approvedOrderList.add(item);
+      } else if (statusId == '3' ||
+          status == 'delivering' ||
+          status == 'dispatched') {
+        value.deliveringOrderList.add(item);
+      } else if (statusId == '4' ||
+          item.isDeliveredAndPaid == '1' ||
+          status.contains('delivered') ||
+          status.contains('livré')) {
+        value.deliveredOrderList.add(item);
+      } else if (statusId == '5' ||
+          status.contains('cancel') ||
+          status.contains('annul')) {
+        value.cancelledOrderList.add(item);
+      } else if (statusId == '6' ||
+          status.contains('return') ||
+          status.contains('retour')) {
+        value.returnedOrderList.add(item);
       }
-    });
-    super.initState();
+    }
+  }
+
+  Widget _buildOrdersTab(
+      BuildContext context, List<OrderHistory> orders, OrderHistoryProvider value) {
+    if (orders.isEmpty) {
+      return const CustomOrdersTabBarView(widget: SizedBox());
+    }
+    return CustomOrdersTabBarView(
+      widget: NotificationListener<ScrollNotification>(
+        onNotification: (ScrollNotification scrollInfo) {
+          if (scrollInfo.metrics.pixels >=
+              scrollInfo.metrics.maxScrollExtent - 80) {
+            value.loadNextDataList();
+          }
+          return false;
+        },
+        child: ListView.builder(
+          physics: const AlwaysScrollableScrollPhysics(),
+          shrinkWrap: true,
+          itemCount: orders.length,
+          itemBuilder: (BuildContext context, int index) {
+            final OrderHistory item = orders[index];
+            return GestureDetector(
+              onTap: () async {
+                await Navigator.of(context).pushNamed(
+                  RoutePaths.orderDetail,
+                  arguments: <String, dynamic>{
+                    'orderId': item.id,
+                  },
+                );
+                if (mounted) {
+                  await value.loadDataList(
+                    requestPathHolder: RequestPathHolder(
+                      loginUserId: Utils.checkUserLoginId(psValueHolder),
+                      languageCode: langProvider.currentLocale.languageCode,
+                    ),
+                    requestBodyHolder: value.getAllParameterHolder,
+                  );
+                }
+              },
+              child: CustomOrderItemWidget(
+                itemCount: item.itemCount,
+                orderCode: item.orderCode,
+                orderStatus: item.orderStatus,
+                paymentDate: item.paymentDate,
+                total: item.total,
+                orderStatusColor: item.orderStatusColor,
+                itemInfo: item.itemInfo,
+                isReviewed: item.isReviewed,
+                reviewRating: item.reviewRating,
+                isDeliveredAndPaid: item.isDeliveredAndPaid,
+                deliveredAndPaidLabel: item.deliveredAndPaidLabel,
+                yalidineDeliveryAttemptFailed:
+                    item.yalidineDeliveryAttemptFailed,
+                orderStatusId: item.orderStatusId,
+              ),
+            );
+          },
+        ),
+      ),
+    );
   }
 
   @override
@@ -65,7 +152,7 @@ class _MyOrdersListViewState extends State<MyOrdersListView>
               }),
         ],
         child: DefaultTabController(
-          length: 5,
+          length: 7,
           child: Scaffold(
             appBar: TabBar(
               tabAlignment: TabAlignment.start,
@@ -83,240 +170,26 @@ class _MyOrdersListViewState extends State<MyOrdersListView>
                 CustomOrderTabWidget(text: 'order_approved'.tr),
                 CustomOrderTabWidget(text: 'order_delivering'.tr),
                 CustomOrderTabWidget(text: 'order_delivered'.tr),
+                CustomOrderTabWidget(text: 'order_cancelled'.tr),
+                CustomOrderTabWidget(text: 'order_returned'.tr),
               ],
             ),
             body: Consumer<OrderHistoryProvider>(builder: (BuildContext context,
                 OrderHistoryProvider value, Widget? child) {
-              value.pendingOrderList.clear();
-              value.deliveredOrderList.clear();
-              value.deliveringOrderList.clear();
-              value.approvedOrderList.clear();
-
-              for (OrderHistory item in value.orders.data ?? <OrderHistory>[]) {
-                if (item.orderStatus == 'Pending') {
-                  value.pendingOrderList.add(item);
-                } else if (item.orderStatus == 'Delivered') {
-                  value.deliveredOrderList.add(item);
-                } else if (item.orderStatus == 'Delivering') {
-                  value.deliveringOrderList.add(item);
-                } else if (item.orderStatus == 'Approved') {
-                  value.approvedOrderList.add(item);
-                }
-              }
+              _classifyOrders(value);
+              final List<OrderHistory> allOrders = value.hasData == true
+                  ? (value.orders.data ?? <OrderHistory>[])
+                  : <OrderHistory>[];
               return Stack(children: <Widget>[
                 TabBarView(
                   children: <Widget>[
-                    CustomOrdersTabBarView(
-                      widget: value.hasData == true
-                          ? ListView.builder(
-                              controller: _scrollController,
-                              physics: const AlwaysScrollableScrollPhysics(),
-                              shrinkWrap: true,
-                              itemCount: value.orders.data?.length,
-                              itemBuilder: (BuildContext context, int index) =>
-                                  GestureDetector(
-                                    onTap: () {
-                                      Navigator.of(context).pushNamed(
-                                          RoutePaths.orderDetail,
-                                          arguments: <String, dynamic>{
-                                            'orderId':
-                                                value.orders.data?[index].id,
-                                          });
-                                    },
-                                    child: CustomOrderItemWidget(
-                                      itemCount:
-                                          value.orders.data?[index].itemCount,
-                                      orderCode:
-                                          value.orders.data?[index].orderCode,
-                                      orderStatus:
-                                          value.orders.data?[index].orderStatus,
-                                      paymentDate:
-                                          value.orders.data?[index].paymentDate,
-                                      total: value.orders.data?[index].total,
-                                      orderStatusColor: value
-                                          .orders.data?[index].orderStatusColor,
-                                      itemInfo:
-                                          value.orders.data?[index].itemInfo,
-                                      isReviewed:
-                                          value.orders.data?[index].isReviewed,
-                                      reviewRating: value
-                                          .orders.data?[index].reviewRating,
-                                      isDeliveredAndPaid: value
-                                          .orders.data?[index].isDeliveredAndPaid,
-                                      deliveredAndPaidLabel: value
-                                          .orders.data?[index].deliveredAndPaidLabel,
-                                    ),
-                                  ))
-                          : const SizedBox(),
-                    ),
-                    CustomOrdersTabBarView(
-                      widget: value.pendingOrderList.isNotEmpty
-                          ? ListView.builder(
-                              controller: _scrollController,
-                              physics: const AlwaysScrollableScrollPhysics(),
-                              shrinkWrap: true,
-                              itemCount: value.pendingOrderList.length,
-                              itemBuilder: (BuildContext context, int index) =>
-                                  GestureDetector(
-                                    onTap: () {
-                                      Navigator.of(context).pushNamed(
-                                          RoutePaths.orderDetail,
-                                          arguments: <String, dynamic>{
-                                            'orderId': value
-                                                .pendingOrderList[index].id,
-                                          });
-                                    },
-                                    child: CustomOrderItemWidget(
-                                      itemCount: value
-                                          .pendingOrderList[index].itemCount,
-                                      orderCode: value
-                                          .pendingOrderList[index].orderCode,
-                                      orderStatus: value
-                                          .pendingOrderList[index].orderStatus,
-                                      paymentDate: value
-                                          .pendingOrderList[index].paymentDate,
-                                      total:
-                                          value.pendingOrderList[index].total,
-                                      orderStatusColor: value
-                                          .pendingOrderList[index]
-                                          .orderStatusColor,
-                                      itemInfo: value
-                                          .pendingOrderList[index].itemInfo,
-                                      isReviewed: value
-                                          .pendingOrderList[index].isReviewed,
-                                      reviewRating: value
-                                          .pendingOrderList[index].reviewRating,
-                                    ),
-                                  ))
-                          : const SizedBox(),
-                    ),
-                    CustomOrdersTabBarView(
-                      widget: value.approvedOrderList.isNotEmpty
-                          ? ListView.builder(
-                              controller: _scrollController,
-                              physics: const AlwaysScrollableScrollPhysics(),
-                              shrinkWrap: true,
-                              itemCount: value.approvedOrderList.length,
-                              itemBuilder: (BuildContext context, int index) =>
-                                  GestureDetector(
-                                    onTap: () {
-                                      Navigator.of(context).pushNamed(
-                                          RoutePaths.orderDetail,
-                                          arguments: <String, dynamic>{
-                                            'orderId': value
-                                                .approvedOrderList[index].id,
-                                          });
-                                    },
-                                    child: CustomOrderItemWidget(
-                                      itemCount: value
-                                          .approvedOrderList[index].itemCount,
-                                      orderCode: value
-                                          .approvedOrderList[index].orderCode,
-                                      orderStatus: value
-                                          .approvedOrderList[index].orderStatus,
-                                      paymentDate: value
-                                          .approvedOrderList[index].paymentDate,
-                                      total:
-                                          value.approvedOrderList[index].total,
-                                      orderStatusColor: value
-                                          .approvedOrderList[index]
-                                          .orderStatusColor,
-                                      itemInfo: value
-                                          .approvedOrderList[index].itemInfo,
-                                      isReviewed: value
-                                          .approvedOrderList[index].isReviewed,
-                                      reviewRating: value
-                                          .approvedOrderList[index].reviewRating,
-                                    ),
-                                  ))
-                          : const SizedBox(),
-                    ),
-                    CustomOrdersTabBarView(
-                      widget: value.deliveringOrderList.isNotEmpty
-                          ? ListView.builder(
-                              controller: _scrollController,
-                              physics: const AlwaysScrollableScrollPhysics(),
-                              shrinkWrap: true,
-                              itemCount: value.deliveringOrderList.length,
-                              itemBuilder: (BuildContext context, int index) =>
-                                  GestureDetector(
-                                    onTap: () {
-                                      Navigator.of(context).pushNamed(
-                                          RoutePaths.orderDetail,
-                                          arguments: <String, dynamic>{
-                                            'orderId': value
-                                                .deliveringOrderList[index].id,
-                                          });
-                                    },
-                                    child: CustomOrderItemWidget(
-                                      itemCount: value
-                                          .deliveringOrderList[index].itemCount,
-                                      orderCode: value
-                                          .deliveringOrderList[index].orderCode,
-                                      orderStatus: value
-                                          .deliveringOrderList[index]
-                                          .orderStatus,
-                                      paymentDate: value
-                                          .deliveringOrderList[index]
-                                          .paymentDate,
-                                      total: value
-                                          .deliveringOrderList[index].total,
-                                      orderStatusColor: value
-                                          .deliveringOrderList[index]
-                                          .orderStatusColor,
-                                      itemInfo: value
-                                          .deliveringOrderList[index].itemInfo,
-                                      isReviewed: value
-                                          .deliveringOrderList[index].isReviewed,
-                                      reviewRating: value
-                                          .deliveringOrderList[index].reviewRating,
-                                    ),
-                                  ))
-                          : const SizedBox(),
-                    ),
-                    CustomOrdersTabBarView(
-                      widget: value.deliveredOrderList.isNotEmpty
-                          ? ListView.builder(
-                              controller: _scrollController,
-                              physics: const AlwaysScrollableScrollPhysics(),
-                              shrinkWrap: true,
-                              itemCount: value.deliveredOrderList.length,
-                              itemBuilder: (BuildContext context, int index) =>
-                                  GestureDetector(
-                                    onTap: () {
-                                      Navigator.of(context).pushNamed(
-                                          RoutePaths.orderDetail,
-                                          arguments: <String, dynamic>{
-                                            'orderId': value
-                                                .deliveredOrderList[index].id,
-                                          });
-                                    },
-                                    child: CustomOrderItemWidget(
-                                      itemCount: value
-                                          .deliveredOrderList[index].itemCount,
-                                      orderCode: value
-                                          .deliveredOrderList[index].orderCode,
-                                      orderStatus: value
-                                          .deliveredOrderList[index]
-                                          .orderStatus,
-                                      paymentDate: value
-                                          .deliveredOrderList[index]
-                                          .paymentDate,
-                                      total:
-                                          value.deliveredOrderList[index].total,
-                                      orderStatusColor: value
-                                          .deliveredOrderList[index]
-                                          .orderStatusColor,
-                                      itemInfo: value
-                                          .deliveredOrderList[index].itemInfo,
-                                      isReviewed: value
-                                          .deliveredOrderList[index].isReviewed,
-                                      reviewRating: value
-                                          .deliveredOrderList[index].reviewRating,
-                                    ),
-                                  ))
-                          : const SizedBox(),
-                    ),
+                    _buildOrdersTab(context, allOrders, value),
+                    _buildOrdersTab(context, value.pendingOrderList, value),
+                    _buildOrdersTab(context, value.approvedOrderList, value),
+                    _buildOrdersTab(context, value.deliveringOrderList, value),
+                    _buildOrdersTab(context, value.deliveredOrderList, value),
+                    _buildOrdersTab(context, value.cancelledOrderList, value),
+                    _buildOrdersTab(context, value.returnedOrderList, value),
                   ],
                 ),
                 PSProgressIndicator(value.currentStatus)

@@ -16,7 +16,9 @@ class CustomOrderItemWidget extends StatelessWidget {
       this.isReviewed,
       this.reviewRating,
       this.isDeliveredAndPaid,
-      this.deliveredAndPaidLabel})
+      this.deliveredAndPaidLabel,
+      this.yalidineDeliveryAttemptFailed,
+      this.orderStatusId})
       : super(key: key);
   final String? orderCode;
   final String? orderStatus;
@@ -29,6 +31,8 @@ class CustomOrderItemWidget extends StatelessWidget {
   final String? reviewRating;
   final String? isDeliveredAndPaid;
   final String? deliveredAndPaidLabel;
+  final String? yalidineDeliveryAttemptFailed;
+  final String? orderStatusId;
   @override
   Widget build(BuildContext context) {
     return OrderItemWidget(
@@ -42,6 +46,8 @@ class CustomOrderItemWidget extends StatelessWidget {
         reviewRating: reviewRating,
         isDeliveredAndPaid: isDeliveredAndPaid,
         deliveredAndPaidLabel: deliveredAndPaidLabel,
+        yalidineDeliveryAttemptFailed: yalidineDeliveryAttemptFailed,
+        orderStatusId: orderStatusId,
         itemInfo: itemInfo);
   }
 }
