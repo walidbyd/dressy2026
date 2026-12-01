@@ -7,6 +7,7 @@ use App\Models\DeliverySetting;
 use App\Services\OrderChatNotificationService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
@@ -17,16 +18,30 @@ use Modules\StoreFront\VendorPanel\Http\Services\WalletService;
 class YalidineWebhookController extends Controller
 {
     /**
-     * Handle Yalidine Webhook (parcel_status_updated).
+     * Handle Yalidine Webhook (GET crc_token verification + POST parcel_status_updated).
      *
-     * POST /api/v1/yalidine/webhook
-     * POST /api/v1.0/delivery/yalidine/webhook
+     * GET|POST /api/v1/yalidine/webhook
+     * GET|POST /api/v1.0/delivery/yalidine/webhook
+     * GET|POST /api/v1.0/yalidine/webhook
      */
     public function handle(
         Request $request,
         WalletService $walletService,
         OrderChatNotificationService $chatNotiService
-    ): JsonResponse {
+    ): JsonResponse|Response {
+        // Handle Yalidine webhook URL ownership / CRC handshake on registration
+        if ($request->isMethod('GET') || $request->isMethod('HEAD')) {
+            $crcToken = (string) ($request->query('crc_token') ?? $request->input('crc_token') ?? '');
+            if ($crcToken !== '') {
+                return response($crcToken, 200)->header('Content-Type', 'text/plain');
+            }
+
+            return response()->json([
+                'status' => 'active',
+                'webhook' => 'yalidine',
+            ], 200);
+        }
+
         $rawBody = (string) $request->getContent();
         $signature = $request->header('X-Yalidine-Signature')
             ?: ($request->header('X-Signature') ?: '');
@@ -41,13 +56,14 @@ class YalidineWebhookController extends Controller
                 $fallbackSecret = $request->header('X-Yalidine-Secret')
                     ?: ($request->header('X-Webhook-Secret') ?: $request->query('secret'));
 
-                if ($fallbackSecret !== $secret) {
+                if (!is_string($fallbackSecret) || !hash_equals($secret, $fallbackSecret)) {
                     Log::warning('Yalidine webhook rejected: missing X-Yalidine-Signature header.');
                     return response()->json(['error' => 'Unauthorized: Missing signature'], 401);
                 }
             } else {
+                $normalizedSig = strtolower(preg_replace('/^sha256=/i', '', trim((string) $signature)) ?? '');
                 $computed = hash_hmac('sha256', $rawBody, $secret);
-                if (!hash_equals($computed, (string) $signature)) {
+                if (!hash_equals($computed, $normalizedSig)) {
                     Log::warning('Yalidine webhook signature verification failed.', [
                         'received_signature' => $signature,
                     ]);

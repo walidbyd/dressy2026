@@ -507,9 +507,9 @@ Route::prefix('shipping')->controller(\App\Http\Controllers\Api\V1_0\ShippingApi
     Route::match(['get', 'post'], '/yalidine-quote', 'yalidineQuote')->name('shipping.yalidineQuote');
 });
 
-// Yalidine Automated Delivery Webhook (syncs parcel delivery / return / cancellation)
-Route::post('delivery/yalidine/webhook', [\App\Http\Controllers\Api\YalidineWebhookController::class, 'handle'])->name('delivery.yalidine.webhook');
-Route::post('yalidine/webhook', [\App\Http\Controllers\Api\YalidineWebhookController::class, 'handle'])->name('delivery.yalidine.webhook.alias');
+// Yalidine Automated Delivery Webhook (GET crc_token verification + POST syncs parcel status)
+Route::match(['get', 'post'], 'delivery/yalidine/webhook', [\App\Http\Controllers\Api\YalidineWebhookController::class, 'handle'])->name('delivery.yalidine.webhook');
+Route::match(['get', 'post'], 'yalidine/webhook', [\App\Http\Controllers\Api\YalidineWebhookController::class, 'handle'])->name('delivery.yalidine.webhook.alias');
 
 // Silk Pay Wallet Top-Up Webhook (public callback)
 Route::post('wallet/silkpay/webhook', [\App\Http\Controllers\Api\V1_0\SilkpayApiController::class, 'webhook'])->name('wallet.silkpay.webhook');
