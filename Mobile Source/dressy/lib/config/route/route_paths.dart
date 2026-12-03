@@ -184,4 +184,5 @@ class RoutePaths {
   static const String myCoupons = '/myCoupons';
   static const String inviteFriend = '/inviteFriend';
   static const String publicite = '/publicite';
+  static const String showcaseVideoGenerator = '/showcaseVideoGenerator';
 }

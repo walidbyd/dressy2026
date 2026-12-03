@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:provider/provider.dart';
 import '../../../../../../config/ps_colors.dart';
+import '../../../../../../config/ps_config.dart';
 import '../../../../../../config/route/route_paths.dart';
 import '../../../../../../core/vendor/constant/ps_dimens.dart';
 import '../../../../../../core/vendor/provider/language/app_localization_provider.dart';
@@ -16,7 +17,6 @@ import '../../../../../../core/vendor/viewobject/holder/request_path_holder.dart
 import '../../../../../../core/vendor/viewobject/holder/vendor_search_parameter_holder.dart';
 import '../../../../../../core/vendor/viewobject/vendor_story.dart';
 import '../../../../../../core/vendor/viewobject/vendor_user.dart';
-import '../../../../common/ps_ui_widget.dart';
 
 class LatestVendorListWidget extends StatefulWidget {
   const LatestVendorListWidget({Key? key, required this.animationController})
@@ -30,6 +30,65 @@ class LatestVendorListWidget extends StatefulWidget {
 
 class _LatestVendorListWidgetState extends State<LatestVendorListWidget> {
   bool _hasLoadedStories = false;
+
+  String _resolveVendorAvatarUrl(String rawPath) {
+    final String trimmed = rawPath.trim();
+    if (trimmed.isEmpty) {
+      return '';
+    }
+    if (trimmed.startsWith('http://') || trimmed.startsWith('https://')) {
+      return trimmed;
+    }
+    if (trimmed.startsWith('/')) {
+      return '${PsConfig.ps_core_url}$trimmed';
+    }
+    if (trimmed.contains('/')) {
+      return '${PsConfig.ps_core_url}/$trimmed';
+    }
+    return '${PsConfig.ps_app_image_url}$trimmed';
+  }
+
+  Widget _buildCircleAvatar({
+    required BuildContext context,
+    required String rawPathOrUrl,
+    required IconData fallbackIcon,
+    required double fallbackIconSize,
+  }) {
+    final String imageUrl = _resolveVendorAvatarUrl(rawPathOrUrl);
+    final double dpr = MediaQuery.devicePixelRatioOf(context).clamp(1.0, 2.5);
+    final int memCacheW = (54 * dpr).round();
+    final Widget fallback = Container(
+      width: 54,
+      height: 54,
+      color: Utils.isLightMode(context)
+          ? PsColors.cardBorderColor
+          : PsColors.achromatic700,
+      alignment: Alignment.center,
+      child: Icon(
+        fallbackIcon,
+        size: fallbackIconSize,
+        color: const Color(0xFFED7768),
+      ),
+    );
+
+    return SizedBox.square(
+      dimension: 54,
+      child: ClipOval(
+        child: imageUrl.isNotEmpty
+            ? CachedNetworkImage(
+                imageUrl: imageUrl,
+                width: 54,
+                height: 54,
+                memCacheWidth: memCacheW,
+                fit: BoxFit.cover,
+                fadeInDuration: const Duration(milliseconds: 120),
+                placeholder: (_, __) => fallback,
+                errorWidget: (_, __, ___) => fallback,
+              )
+            : fallback,
+      ),
+    );
+  }
 
   @override
   void didChangeDependencies() {
@@ -220,34 +279,12 @@ class _LatestVendorListWidgetState extends State<LatestVendorListWidget> {
                           ? PsColors.backgroundColor
                           : PsColors.achromatic800,
                     ),
-                    child: ClipOval(
-                      child: myAvatarPath.isNotEmpty && !myAvatarPath.startsWith('http')
-                          ? PsNetworkCircleImage(
-                              photoKey: '',
-                              imagePath: myAvatarPath,
-                              width: 54,
-                              height: 54,
-                              boxfit: BoxFit.cover,
-                            )
-                          : (myAvatarUrl.isNotEmpty
-                              ? CachedNetworkImage(
-                                  imageUrl: myAvatarUrl,
-                                  width: 54,
-                                  height: 54,
-                                  memCacheWidth: 168,
-                                  memCacheHeight: 168,
-                                  fit: BoxFit.cover,
-                                  errorWidget: (_, __, ___) => const Icon(
-                                    Icons.person_rounded,
-                                    size: 32,
-                                    color: Color(0xFFED7768),
-                                  ),
-                                )
-                              : const Icon(
-                                  Icons.person_rounded,
-                                  size: 32,
-                                  color: Color(0xFFED7768),
-                                )),
+                    child: _buildCircleAvatar(
+                      context: context,
+                      rawPathOrUrl:
+                          myAvatarPath.isNotEmpty ? myAvatarPath : myAvatarUrl,
+                      fallbackIcon: Icons.person_rounded,
+                      fallbackIconSize: 30,
                     ),
                   ),
                 ),
@@ -387,20 +424,16 @@ class _LatestVendorListWidgetState extends State<LatestVendorListWidget> {
                           ? PsColors.backgroundColor
                           : PsColors.achromatic800,
                     ),
-                    child: ClipOval(
-                      child: avatarPath.isNotEmpty && !avatarPath.startsWith('http')
-                          ? PsNetworkCircleImage(
-                              photoKey: '',
-                              imagePath: avatarPath,
-                              width: 54,
-                              height: 54,
-                              boxfit: BoxFit.cover,
-                            )
-                          : const Icon(
-                              Icons.storefront,
-                              size: 28,
-                              color: Color(0xFFED7768),
-                            ),
+                    child: _buildCircleAvatar(
+                      context: context,
+                      rawPathOrUrl: avatarPath.isNotEmpty
+                          ? avatarPath
+                          : ((vendor.stories != null &&
+                                  vendor.stories!.isNotEmpty)
+                              ? (vendor.stories!.first.vendorLogo ?? '')
+                              : ''),
+                      fallbackIcon: Icons.storefront_rounded,
+                      fallbackIconSize: 28,
                     ),
                   ),
                 ),

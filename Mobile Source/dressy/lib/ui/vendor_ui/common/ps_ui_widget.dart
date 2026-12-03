@@ -47,7 +47,7 @@ Widget _buildBoundedCachedImage({
     height: height,
     fit: boxfit,
     memCacheWidth: cacheSize.width,
-    memCacheHeight: cacheSize.height,
+    memCacheHeight: boxfit == BoxFit.cover ? null : cacheSize.height,
     imageUrl: imageUrl,
     placeholder: (BuildContext context, String url) {
       if (psValueHolder.isUseThumbnailAsPlaceHolder ?? false) {
@@ -56,7 +56,7 @@ Widget _buildBoundedCachedImage({
           height: height,
           fit: boxfit,
           memCacheWidth: cacheSize.width,
-          memCacheHeight: cacheSize.height,
+          memCacheHeight: boxfit == BoxFit.cover ? null : cacheSize.height,
           placeholder: (BuildContext context, String url) =>
               PsSquareProgressWidget(),
           imageUrl: thumbnailImagePath,
@@ -487,10 +487,13 @@ class _PsNetworkCircleImageState extends State<PsNetworkCircleImage> {
             ));
       }
     } else {
+      final String rawPath = widget.imagePath!.trim();
+      final bool isHttp = rawPath.startsWith('http://') ||
+          rawPath.startsWith('https://');
       final String fullImagePath =
-          '${PsConfig.ps_app_image_url}${widget.imagePath}';
+          isHttp ? rawPath : '${PsConfig.ps_app_image_url}$rawPath';
       final String thumbnailImagePath =
-          '${PsConfig.ps_app_image_thumbs_url}${widget.imagePath}';
+          isHttp ? rawPath : '${PsConfig.ps_app_image_thumbs_url}$rawPath';
 
       if (widget.photoKey == '') {
         return GestureDetector(
@@ -602,10 +605,13 @@ class _PsNetworkCircleImageForUserState
             ));
       }
     } else {
+      final String rawPath = widget.imagePath!.trim();
+      final bool isHttp = rawPath.startsWith('http://') ||
+          rawPath.startsWith('https://');
       final String fullImagePath =
-          '${PsConfig.ps_app_image_url}${widget.imagePath}';
+          isHttp ? rawPath : '${PsConfig.ps_app_image_url}$rawPath';
       final String thumbnailImagePath =
-          '${PsConfig.ps_app_image_thumbs_url}${widget.imagePath}';
+          isHttp ? rawPath : '${PsConfig.ps_app_image_thumbs_url}$rawPath';
 
       if (widget.photoKey == '') {
         return GestureDetector(

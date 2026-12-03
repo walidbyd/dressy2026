@@ -21,6 +21,7 @@ import '../../../../core/vendor/viewobject/product.dart';
 import '../../../../core/vendor/viewobject/vendor_story.dart';
 import '../common/dialog/warning_dialog_view.dart';
 import '../ads/widgets/story_boost_helper.dart';
+import 'story_social_share_helper.dart';
 
 class StoryComposerView extends StatefulWidget {
   const StoryComposerView({
@@ -38,11 +39,60 @@ class StoryComposerView extends StatefulWidget {
 
 class _StoryComposerViewState extends State<StoryComposerView> {
   final TextEditingController _captionController = TextEditingController();
+  final GlobalKey _storyCaptureKey = GlobalKey();
   String _selectedPresetId = 'original';
   bool _showFilters = false;
   bool _isPublishing = false;
+  bool _isSharingSocial = false;
+  bool _captureHideChrome = false;
+  String? _videoSnapshotPath;
   Product? _selectedProduct;
   VideoPlayerController? _videoController;
+
+  Future<void> _handleSocialShare(StorySocialPlatform platform) async {
+    if (_isSharingSocial || _isPublishing) {
+      return;
+    }
+    setState(() {
+      _isSharingSocial = true;
+    });
+    try {
+      if (widget.mediaType == 'video' && _videoSnapshotPath == null) {
+        try {
+          final Directory tempDir = await getTemporaryDirectory();
+          _videoSnapshotPath = await FlutterVideoThumbnailPlus.thumbnailFile(
+            video: widget.mediaPath,
+            thumbnailPath: tempDir.path,
+            imageFormat: ImageFormat.jpeg,
+            quality: 90,
+          );
+        } catch (_) {}
+      }
+      if (widget.mediaType == 'video') {
+        await _videoController?.pause();
+      }
+      if (mounted) {
+        setState(() {
+          _captureHideChrome = true;
+        });
+        await StorySocialShareHelper.captureAndShare(
+          context: context,
+          captureKey: _storyCaptureKey,
+          platform: platform,
+        );
+      }
+    } finally {
+      if (mounted) {
+        setState(() {
+          _captureHideChrome = false;
+          _isSharingSocial = false;
+        });
+        if (widget.mediaType == 'video') {
+          _videoController?.play();
+        }
+      }
+    }
+  }
 
   @override
   void initState() {
@@ -404,153 +454,203 @@ class _StoryComposerViewState extends State<StoryComposerView> {
 
   @override
   Widget build(BuildContext context) {
+    final String captionText = _captionController.text.trim();
     return Scaffold(
       backgroundColor: Colors.black,
       body: Stack(
         fit: StackFit.expand,
         children: <Widget>[
-          // 1. Full-screen preview with selected GPU color filter
-          Center(
-            child: ColorFiltered(
-              colorFilter: StoryFilterHelper.getColorFilter(_selectedPresetId),
-              child: widget.mediaType == 'video'
-                  ? (_videoController != null &&
-                          _videoController!.value.isInitialized
-                      ? SizedBox.expand(
-                          child: FittedBox(
+          // Captureable Story Graphic (Media + Filter + Gradients + Caption + Tagged Product Card)
+          RepaintBoundary(
+            key: _storyCaptureKey,
+            child: Stack(
+              fit: StackFit.expand,
+              children: <Widget>[
+                // 1. Full-screen preview with selected GPU color filter
+                Center(
+                  child: ColorFiltered(
+                    colorFilter:
+                        StoryFilterHelper.getColorFilter(_selectedPresetId),
+                    child: widget.mediaType == 'video'
+                        ? (_captureHideChrome && _videoSnapshotPath != null
+                            ? Image.file(
+                                File(_videoSnapshotPath!),
+                                fit: BoxFit.cover,
+                                width: double.infinity,
+                                height: double.infinity,
+                              )
+                            : (_videoController != null &&
+                                    _videoController!.value.isInitialized
+                                ? SizedBox.expand(
+                                    child: FittedBox(
+                                      fit: BoxFit.cover,
+                                      child: SizedBox(
+                                        width: _videoController!.value.size.width,
+                                        height:
+                                            _videoController!.value.size.height,
+                                        child: VideoPlayer(_videoController!),
+                                      ),
+                                    ),
+                                  )
+                                : const Center(
+                                    child: CircularProgressIndicator(
+                                      color: Color(0xFFED7768),
+                                    ),
+                                  )))
+                        : Image.file(
+                            File(widget.mediaPath),
                             fit: BoxFit.cover,
-                            child: SizedBox(
-                              width: _videoController!.value.size.width,
-                              height: _videoController!.value.size.height,
-                              child: VideoPlayer(_videoController!),
-                            ),
+                            width: double.infinity,
+                            height: double.infinity,
                           ),
-                        )
-                      : const Center(
-                          child: CircularProgressIndicator(
-                            color: Color(0xFFED7768),
-                          ),
-                        ))
-                  : Image.file(
-                      File(widget.mediaPath),
-                      fit: BoxFit.cover,
-                      width: double.infinity,
-                      height: double.infinity,
-                    ),
-            ),
-          ),
-
-          // 2. Subtle gradient overlay for header and footer readability
-          Positioned(
-            top: 0,
-            left: 0,
-            right: 0,
-            height: 140,
-            child: Container(
-              decoration: const BoxDecoration(
-                gradient: LinearGradient(
-                  colors: <Color>[Color(0xBD000000), Colors.transparent],
-                  begin: Alignment.topCenter,
-                  end: Alignment.bottomCenter,
+                  ),
                 ),
-              ),
-            ),
-          ),
-          Positioned(
-            bottom: 0,
-            left: 0,
-            right: 0,
-            height: 260,
-            child: Container(
-              decoration: const BoxDecoration(
-                gradient: LinearGradient(
-                  colors: <Color>[Colors.transparent, Colors.black87],
-                  begin: Alignment.topCenter,
-                  end: Alignment.bottomCenter,
-                ),
-              ),
-            ),
-          ),
 
-          // 3. Floating Tagged Product Price Pill (if selected)
-          if (_selectedProduct != null)
-            Positioned(
-              bottom: _showFilters ? 220 : 130,
-              left: 20,
-              right: 20,
-              child: ClipRRect(
-                borderRadius: BorderRadius.circular(30),
-                child: BackdropFilter(
-                  filter: ImageFilter.blur(sigmaX: 10, sigmaY: 10),
+                // 2. Subtle gradient overlay for header and footer readability
+                Positioned(
+                  top: 0,
+                  left: 0,
+                  right: 0,
+                  height: 140,
                   child: Container(
-                    padding: const EdgeInsets.symmetric(
-                        horizontal: 14, vertical: 8),
-                    decoration: BoxDecoration(
-                      color: Colors.black.withValues(alpha: 0.65),
-                      borderRadius: BorderRadius.circular(30),
-                      border: Border.all(
-                        color: const Color(0xFFED7768).withValues(alpha: 0.8),
-                        width: 1.5,
+                    decoration: const BoxDecoration(
+                      gradient: LinearGradient(
+                        colors: <Color>[Color(0xBD000000), Colors.transparent],
+                        begin: Alignment.topCenter,
+                        end: Alignment.bottomCenter,
                       ),
-                    ),
-                    child: Row(
-                      children: <Widget>[
-                        _buildProductThumbnail(_selectedProduct!, size: 36, radius: 8),
-                        const SizedBox(width: 10),
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            mainAxisSize: MainAxisSize.min,
-                            children: <Widget>[
-                              Text(
-                                _selectedProduct!.title ?? '',
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: const TextStyle(
-                                  color: Colors.white,
-                                  fontWeight: FontWeight.bold,
-                                  fontSize: 13,
-                                ),
-                              ),
-                              const SizedBox(height: 2),
-                              Text(
-                                '${_selectedProduct!.originalPrice ?? _selectedProduct!.currentPrice ?? '0'} ${_selectedProduct!.itemCurrency?.currencySymbol ?? 'DZD'}',
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: const TextStyle(
-                                  color: Color(0xFFED7768),
-                                  fontWeight: FontWeight.bold,
-                                  fontSize: 12,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                        InkWell(
-                          onTap: () {
-                            setState(() {
-                              _selectedProduct = null;
-                            });
-                          },
-                          child: Container(
-                            padding: const EdgeInsets.all(4),
-                            decoration: const BoxDecoration(
-                              color: Colors.white24,
-                              shape: BoxShape.circle,
-                            ),
-                            child: const Icon(
-                              Icons.close,
-                              color: Colors.white,
-                              size: 14,
-                            ),
-                          ),
-                        ),
-                      ],
                     ),
                   ),
                 ),
-              ),
+                Positioned(
+                  bottom: 0,
+                  left: 0,
+                  right: 0,
+                  height: 260,
+                  child: Container(
+                    decoration: const BoxDecoration(
+                      gradient: LinearGradient(
+                        colors: <Color>[Colors.transparent, Colors.black87],
+                        begin: Alignment.topCenter,
+                        end: Alignment.bottomCenter,
+                      ),
+                    ),
+                  ),
+                ),
+
+                // 2b. Caption Overlay Preview inside shared graphic when exporting
+                if (_captureHideChrome && captionText.isNotEmpty)
+                  Positioned(
+                    bottom: _selectedProduct != null ? 215 : 140,
+                    left: 20,
+                    right: 20,
+                    child: Text(
+                      captionText,
+                      textAlign: TextAlign.center,
+                      maxLines: 3,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        color: Colors.white,
+                        fontSize: 16,
+                        fontWeight: FontWeight.w600,
+                        shadows: <Shadow>[
+                          Shadow(
+                            color: Colors.black87,
+                            blurRadius: 6,
+                            offset: Offset(0, 1),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+
+                // 3. Floating Tagged Product Price Pill (if selected)
+                if (_selectedProduct != null)
+                  Positioned(
+                    bottom: _captureHideChrome
+                        ? 44
+                        : (_showFilters ? 258 : 172),
+                    left: 20,
+                    right: 20,
+                    child: ClipRRect(
+                      borderRadius: BorderRadius.circular(30),
+                      child: BackdropFilter(
+                        filter: ImageFilter.blur(sigmaX: 10, sigmaY: 10),
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(
+                              horizontal: 14, vertical: 8),
+                          decoration: BoxDecoration(
+                            color: Colors.black.withValues(alpha: 0.65),
+                            borderRadius: BorderRadius.circular(30),
+                            border: Border.all(
+                              color: const Color(0xFFED7768)
+                                  .withValues(alpha: 0.8),
+                              width: 1.5,
+                            ),
+                          ),
+                          child: Row(
+                            children: <Widget>[
+                              _buildProductThumbnail(_selectedProduct!,
+                                  size: 36, radius: 8),
+                              const SizedBox(width: 10),
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: <Widget>[
+                                    Text(
+                                      _selectedProduct!.title ?? '',
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: const TextStyle(
+                                        color: Colors.white,
+                                        fontWeight: FontWeight.bold,
+                                        fontSize: 13,
+                                      ),
+                                    ),
+                                    const SizedBox(height: 2),
+                                    Text(
+                                      '${_selectedProduct!.originalPrice ?? _selectedProduct!.currentPrice ?? '0'} ${_selectedProduct!.itemCurrency?.currencySymbol ?? 'DZD'}',
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: const TextStyle(
+                                        color: Color(0xFFED7768),
+                                        fontWeight: FontWeight.bold,
+                                        fontSize: 12,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                              if (!_captureHideChrome)
+                                InkWell(
+                                  onTap: () {
+                                    setState(() {
+                                      _selectedProduct = null;
+                                    });
+                                  },
+                                  child: Container(
+                                    padding: const EdgeInsets.all(4),
+                                    decoration: const BoxDecoration(
+                                      color: Colors.white24,
+                                      shape: BoxShape.circle,
+                                    ),
+                                    child: const Icon(
+                                      Icons.close,
+                                      color: Colors.white,
+                                      size: 14,
+                                    ),
+                                  ),
+                                ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+              ],
             ),
+          ),
 
           // 4. Top Bar Controls
           SafeArea(
@@ -749,6 +849,20 @@ class _StoryComposerViewState extends State<StoryComposerView> {
                       ),
                     ),
                   ),
+
+                  // Quick Social Share Row (Instagram / TikTok / Facebook, composite graphic only)
+                  if (!_captureHideChrome)
+                    Padding(
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 16, vertical: 4),
+                      child: SingleChildScrollView(
+                        scrollDirection: Axis.horizontal,
+                        child: StorySocialShareHelper.buildQuickShareButtonsRow(
+                          isBusy: _isSharingSocial || _isPublishing,
+                          onShareTap: _handleSocialShare,
+                        ),
+                      ),
+                    ),
 
                   // Primary Publish Button
                   Padding(

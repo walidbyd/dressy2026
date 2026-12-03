@@ -1330,5 +1330,21 @@
   "item_detail__one_size": "مقاس موحد",
   "item_detail__sold_banner": "تم بيع هذا المنتج",
   "item_detail__description": "الوصف",
-  "item_detail__share_text": "اكتشف هذا المنتج على دريسي!"
+  "item_detail__share_text": "اكتشف هذا المنتج على دريسي!",
+  "story__share_instagram": "إنستغرام",
+  "story__share_tiktok": "تيك توك",
+  "story__share_facebook": "فيسبوك",
+  "story__share_error": "تعذر مشاركة القصة",
+  "video_showcase__drawer_title": "إنشاء الفيديوهات",
+  "video_showcase__screen_title": "استوديو فيديو دريسي",
+  "video_showcase__subtitle": "أنشئ فيديو عمودي 9:16 محلياً من أحدث المنتجات المنشورة.",
+  "video_showcase__select_items": "اختيار المنتجات",
+  "video_showcase__auto_queue": "أحدث المنتجات",
+  "video_showcase__slide_duration": "المدة لكل منتج",
+  "video_showcase__generate_btn": "إنشاء فيديو MP4",
+  "video_showcase__generating": "جارٍ الإنشاء",
+  "video_showcase__save_gallery": "حفظ في المعرض",
+  "video_showcase__saved_success": "تم حفظ الفيديو في المعرض",
+  "video_showcase__share_video": "مشاركة",
+  "video_showcase__no_items": "لا توجد منتجات متاحة لإنشاء الفيديو"
 }

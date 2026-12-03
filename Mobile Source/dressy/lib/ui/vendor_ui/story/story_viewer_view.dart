@@ -1,8 +1,11 @@
 import 'dart:async';
+import 'dart:io';
 import 'dart:ui';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_video_thumbnail_plus/flutter_video_thumbnail_plus.dart';
 import 'package:fluttertoast/fluttertoast.dart';
+import 'package:path_provider/path_provider.dart';
 import 'package:provider/provider.dart';
 import 'package:video_player/video_player.dart';
 
@@ -25,6 +28,7 @@ import '../../../../core/vendor/viewobject/vendor_story.dart';
 import '../common/dialog/confirm_dialog_view.dart';
 import '../common/ps_ui_widget.dart';
 import '../ads/widgets/story_boost_helper.dart';
+import 'story_social_share_helper.dart';
 
 class StoryViewerView extends StatefulWidget {
   const StoryViewerView({
@@ -53,7 +57,52 @@ class _StoryViewerVieState extends State<StoryViewerView>
   bool _isPaused = false;
   bool _isDeleting = false;
   bool _isClosing = false;
+  final GlobalKey _storyViewerCaptureKey = GlobalKey();
+  bool _isSharingSocial = false;
+  String? _videoStillPath;
   late void Function(AnimationStatus) _statusListener;
+
+  Future<void> _handleOwnerSocialShare(
+    VendorStory currentStory,
+    StorySocialPlatform platform,
+  ) async {
+    if (_isSharingSocial || _isDeleting || _isClosing) {
+      return;
+    }
+    _pauseStory();
+    setState(() {
+      _isSharingSocial = true;
+    });
+    try {
+      if (currentStory.mediaType == 'video') {
+        try {
+          final Directory tempDir = await getTemporaryDirectory();
+          _videoStillPath = await FlutterVideoThumbnailPlus.thumbnailFile(
+            video: _getStoryMediaUrl(currentStory),
+            thumbnailPath: tempDir.path,
+            imageFormat: ImageFormat.jpeg,
+            quality: 90,
+          );
+        } catch (_) {}
+      }
+      if (mounted) {
+        setState(() {});
+        await StorySocialShareHelper.captureAndShare(
+          context: context,
+          captureKey: _storyViewerCaptureKey,
+          platform: platform,
+        );
+      }
+    } finally {
+      if (mounted) {
+        setState(() {
+          _isSharingSocial = false;
+          _videoStillPath = null;
+        });
+        _resumeStory();
+      }
+    }
+  }
 
   void _closeViewer() {
     if (_isClosing) {
@@ -652,84 +701,268 @@ class _StoryViewerVieState extends State<StoryViewerView>
         child: Stack(
           fit: StackFit.expand,
           children: <Widget>[
-            // 1. Media with GPU Filter
-            Center(
-              child: ColorFiltered(
-                colorFilter: StoryFilterHelper.getColorFilter(
-                    currentStory.filterPreset),
-                child: currentStory.mediaType == 'video'
-                    ? (_videoController != null &&
-                            _videoController!.value.isInitialized
-                        ? SizedBox.expand(
-                            child: FittedBox(
+            // Captureable Composite Story Layers (Media + Filter + Gradients + Caption + Tagged Product Card)
+            RepaintBoundary(
+              key: _storyViewerCaptureKey,
+              child: Stack(
+                fit: StackFit.expand,
+                children: <Widget>[
+                  // 1. Media with GPU Filter
+                  Center(
+                    child: ColorFiltered(
+                      colorFilter: StoryFilterHelper.getColorFilter(
+                          currentStory.filterPreset),
+                      child: currentStory.mediaType == 'video'
+                          ? (_isSharingSocial && _videoStillPath != null
+                              ? Image.file(
+                                  File(_videoStillPath!),
+                                  fit: BoxFit.cover,
+                                  width: double.infinity,
+                                  height: double.infinity,
+                                )
+                              : (_videoController != null &&
+                                      _videoController!.value.isInitialized
+                                  ? SizedBox.expand(
+                                      child: FittedBox(
+                                        fit: BoxFit.cover,
+                                        child: SizedBox(
+                                          width: _videoController!
+                                              .value.size.width,
+                                          height: _videoController!
+                                              .value.size.height,
+                                          child: VideoPlayer(_videoController!),
+                                        ),
+                                      ),
+                                    )
+                                  : const Center(
+                                      child: CircularProgressIndicator(
+                                        color: Color(0xFFED7768),
+                                      ),
+                                    )))
+                          : CachedNetworkImage(
+                              imageUrl: _getStoryMediaUrl(currentStory),
                               fit: BoxFit.cover,
-                              child: SizedBox(
-                                width: _videoController!.value.size.width,
-                                height: _videoController!.value.size.height,
-                                child: VideoPlayer(_videoController!),
+                              width: double.infinity,
+                              height: double.infinity,
+                              placeholder: (_, __) => const Center(
+                                child: CircularProgressIndicator(
+                                  color: Color(0xFFED7768),
+                                ),
+                              ),
+                              errorWidget:
+                                  (BuildContext ctx, String url, dynamic error) {
+                                print(
+                                    '[StoryViewer] Error loading story image: $url - $error');
+                                return const Center(
+                                  child: Icon(Icons.broken_image,
+                                      color: Colors.white54, size: 48),
+                                );
+                              },
+                            ),
+                    ),
+                  ),
+
+                  // 2. Gradients for text contrast
+                  Positioned(
+                    top: 0,
+                    left: 0,
+                    right: 0,
+                    height: 140,
+                    child: Container(
+                      decoration: const BoxDecoration(
+                        gradient: LinearGradient(
+                          colors: <Color>[Colors.black87, Colors.transparent],
+                          begin: Alignment.topCenter,
+                          end: Alignment.bottomCenter,
+                        ),
+                      ),
+                    ),
+                  ),
+                  Positioned(
+                    bottom: 0,
+                    left: 0,
+                    right: 0,
+                    height: 220,
+                    child: Container(
+                      decoration: const BoxDecoration(
+                        gradient: LinearGradient(
+                          colors: <Color>[Colors.transparent, Colors.black87],
+                          begin: Alignment.topCenter,
+                          end: Alignment.bottomCenter,
+                        ),
+                      ),
+                    ),
+                  ),
+
+                  // 6. Caption Text (inside exported composite)
+                  if (currentStory.caption != null &&
+                      currentStory.caption!.isNotEmpty)
+                    Positioned(
+                      left: 20,
+                      right: 20,
+                      bottom: _isSharingSocial
+                          ? ((currentStory.itemId != null &&
+                                      currentStory.itemId!.isNotEmpty) ||
+                                  currentStory.item != null
+                              ? 96
+                              : 36)
+                          : (isOwner
+                              ? ((currentStory.itemId != null &&
+                                          currentStory.itemId!.isNotEmpty) ||
+                                      currentStory.item != null
+                                  ? 182
+                                  : 122)
+                              : (currentStory.item != null ? 90 : 28)),
+                      child: Text(
+                        currentStory.caption!,
+                        style: const TextStyle(
+                          color: Colors.white,
+                          fontSize: 14,
+                          fontWeight: FontWeight.w500,
+                          shadows: <Shadow>[
+                            Shadow(
+                              color: Colors.black87,
+                              blurRadius: 4,
+                              offset: Offset(0, 1),
+                            ),
+                          ],
+                        ),
+                        maxLines: 3,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ),
+
+                  // 7. Tagged Product Interactive Pill (baked into exported graphic)
+                  if ((currentStory.itemId != null &&
+                          currentStory.itemId!.isNotEmpty) ||
+                      currentStory.item != null)
+                    Positioned(
+                      left: 16,
+                      right: 16,
+                      bottom: 24,
+                      child: ClipRRect(
+                        borderRadius: BorderRadius.circular(24),
+                        child: BackdropFilter(
+                          filter: ImageFilter.blur(sigmaX: 10, sigmaY: 10),
+                          child: InkWell(
+                            onTap: () {
+                              final String pId = currentStory.itemId ??
+                                  currentStory.item?.id ??
+                                  '';
+                              if (pId.isNotEmpty) {
+                                _pauseStory();
+                                Navigator.pushNamed(
+                                  context,
+                                  RoutePaths.productDetail,
+                                  arguments: ProductDetailIntentHolder(
+                                    productId: pId,
+                                    heroTagImage: '',
+                                    heroTagTitle: '',
+                                  ),
+                                ).then((_) => _resumeStory());
+                              }
+                            },
+                            child: Container(
+                              padding: const EdgeInsets.symmetric(
+                                  horizontal: 12, vertical: 8),
+                              decoration: BoxDecoration(
+                                color: Colors.black.withValues(alpha: 0.72),
+                                borderRadius: BorderRadius.circular(24),
+                                border: Border.all(
+                                  color: const Color(0xFFED7768)
+                                      .withValues(alpha: 0.8),
+                                  width: 1.5,
+                                ),
+                              ),
+                              child: Row(
+                                children: <Widget>[
+                                  ClipRRect(
+                                    borderRadius: BorderRadius.circular(8),
+                                    child: _buildItemThumbnail(currentStory),
+                                  ),
+                                  const SizedBox(width: 10),
+                                  Expanded(
+                                    child: Column(
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.start,
+                                      mainAxisSize: MainAxisSize.min,
+                                      children: <Widget>[
+                                        Text(
+                                          currentStory.itemTitle ??
+                                              currentStory.item?.title ??
+                                              '',
+                                          maxLines: 1,
+                                          overflow: TextOverflow.ellipsis,
+                                          style: const TextStyle(
+                                            color: Colors.white,
+                                            fontWeight: FontWeight.bold,
+                                            fontSize: 13,
+                                          ),
+                                        ),
+                                        Text(
+                                          '${currentStory.itemPrice ?? currentStory.item?.price ?? '0'} ${currentStory.currencySymbol ?? currentStory.item?.currencySymbol ?? 'DZD'}',
+                                          style: const TextStyle(
+                                            color: Color(0xFFED7768),
+                                            fontWeight: FontWeight.bold,
+                                            fontSize: 12,
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                  Container(
+                                    padding: const EdgeInsets.symmetric(
+                                        horizontal: 10, vertical: 6),
+                                    decoration: BoxDecoration(
+                                      color: const Color(0xFFED7768),
+                                      borderRadius: BorderRadius.circular(16),
+                                    ),
+                                    child: Row(
+                                      mainAxisSize: MainAxisSize.min,
+                                      children: <Widget>[
+                                        Text(
+                                          'story__view_product'.tr,
+                                          style: const TextStyle(
+                                            color: Colors.white,
+                                            fontSize: 11,
+                                            fontWeight: FontWeight.bold,
+                                          ),
+                                        ),
+                                        const SizedBox(width: 4),
+                                        const Icon(
+                                            Icons.arrow_forward_ios_rounded,
+                                            color: Colors.white,
+                                            size: 10),
+                                      ],
+                                    ),
+                                  ),
+                                ],
                               ),
                             ),
-                          )
-                        : const Center(
-                            child: CircularProgressIndicator(
-                              color: Color(0xFFED7768),
-                            ),
-                          ))
-                    : CachedNetworkImage(
-                        imageUrl: _getStoryMediaUrl(currentStory),
-                        fit: BoxFit.cover,
-                        width: double.infinity,
-                        height: double.infinity,
-                        placeholder: (_, __) => const Center(
-                          child: CircularProgressIndicator(
-                            color: Color(0xFFED7768),
                           ),
                         ),
-                        errorWidget: (BuildContext ctx, String url, dynamic error) {
-                          print('[StoryViewer] Error loading story image: $url - $error');
-                          return const Center(
-                            child: Icon(Icons.broken_image,
-                                color: Colors.white54, size: 48),
-                          );
-                        },
                       ),
+                    ),
+                ],
               ),
             ),
 
-            // 2. Gradients for text contrast
+            // 3. Touch Navigation Zones (above canvas, leaving bottom interactive pills unobstructed)
             Positioned(
-              top: 0,
+              top: 110,
               left: 0,
               right: 0,
-              height: 140,
-              child: Container(
-                decoration: const BoxDecoration(
-                  gradient: LinearGradient(
-                    colors: <Color>[Colors.black87, Colors.transparent],
-                    begin: Alignment.topCenter,
-                    end: Alignment.bottomCenter,
-                  ),
-                ),
-              ),
-            ),
-            Positioned(
-              bottom: 0,
-              left: 0,
-              right: 0,
-              height: 220,
-              child: Container(
-                decoration: const BoxDecoration(
-                  gradient: LinearGradient(
-                    colors: <Color>[Colors.transparent, Colors.black87],
-                    begin: Alignment.topCenter,
-                    end: Alignment.bottomCenter,
-                  ),
-                ),
-              ),
-            ),
-
-            // 3. Touch Navigation Zones (Tap Left / Tap Right)
-            Positioned.fill(
+              bottom: isOwner
+                  ? ((currentStory.itemId != null &&
+                              currentStory.itemId!.isNotEmpty) ||
+                          currentStory.item != null
+                      ? 190
+                      : 130)
+                  : ((currentStory.itemId != null &&
+                              currentStory.itemId!.isNotEmpty) ||
+                          currentStory.item != null
+                      ? 100
+                      : 32),
               child: Row(
                 children: <Widget>[
                   Expanded(
@@ -892,266 +1125,154 @@ class _StoryViewerVieState extends State<StoryViewerView>
               ),
             ),
 
-            // 5. Views Counter & Owner Boost Story Action (Bottom) on Seller's Own Slide
+            // 5. Owner Quick Share + Views Counter & Boost Action (Bottom) on Seller's Own Slide
             if (isOwner)
               Positioned(
                 left: 16,
                 right: 16,
-                bottom: currentStory.item != null ? 100 : 36,
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                bottom: ((currentStory.itemId != null &&
+                            currentStory.itemId!.isNotEmpty) ||
+                        currentStory.item != null)
+                    ? 98
+                    : 32,
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: <Widget>[
-                    ClipRRect(
-                      borderRadius: BorderRadius.circular(20),
-                      child: BackdropFilter(
-                        filter: ImageFilter.blur(sigmaX: 8, sigmaY: 8),
-                        child: Container(
-                          padding: const EdgeInsets.symmetric(
-                              horizontal: 10, vertical: 5),
-                          decoration: BoxDecoration(
-                            color: Colors.black45,
-                            borderRadius: BorderRadius.circular(20),
-                            border: Border.all(color: Colors.white24),
-                          ),
-                          child: Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: <Widget>[
-                              const Icon(Icons.visibility_outlined,
-                                  color: Colors.white70, size: 14),
-                              const SizedBox(width: 5),
-                              Text(
-                                '${currentStory.viewsCount ?? 0} ${'story__views_count'.tr}',
-                                style: const TextStyle(
-                                  color: Colors.white70,
-                                  fontSize: 11,
-                                  fontWeight: FontWeight.w600,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
+                    SingleChildScrollView(
+                      scrollDirection: Axis.horizontal,
+                      child: StorySocialShareHelper.buildQuickShareButtonsRow(
+                        isBusy: _isSharingSocial,
+                        compact: true,
+                        onShareTap: (StorySocialPlatform platform) =>
+                            _handleOwnerSocialShare(currentStory, platform),
                       ),
                     ),
-                    if (currentStory.isBoosted)
-                      Container(
-                        padding: const EdgeInsets.symmetric(
-                            horizontal: 12, vertical: 6),
-                        decoration: BoxDecoration(
-                          color: const Color(0xFF1F1635).withValues(alpha: 0.9),
+                    const SizedBox(height: 8),
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: <Widget>[
+                        ClipRRect(
                           borderRadius: BorderRadius.circular(20),
-                          border: Border.all(
-                              color: const Color(0xFFFFD166), width: 1),
-                        ),
-                        child: Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: <Widget>[
-                            const Icon(Icons.bolt_rounded,
-                                color: Color(0xFFFFD166), size: 15),
-                            const SizedBox(width: 4),
-                            Text(
-                              'ads__story_boosted_badge'.tr,
-                              style: const TextStyle(
-                                color: Color(0xFFFFD166),
-                                fontSize: 11.5,
-                                fontWeight: FontWeight.w700,
-                              ),
-                            ),
-                          ],
-                        ),
-                      )
-                    else
-                      InkWell(
-                        onTap: () async {
-                          _pauseStory();
-                          final bool boosted =
-                              await StoryBoostHelper.showBoostSheet(
-                            context,
-                            storyId: currentStory.id ?? '',
-                          );
-                          if (boosted && mounted) {
-                            setState(() {
-                              currentStory.isBoosted = true;
-                            });
-                            Provider.of<StoryProvider>(context, listen: false)
-                                .loadFeed();
-                          }
-                          if (mounted) {
-                            _resumeStory();
-                          }
-                        },
-                        borderRadius: BorderRadius.circular(20),
-                        child: Container(
-                          padding: const EdgeInsets.symmetric(
-                              horizontal: 12, vertical: 6),
-                          decoration: BoxDecoration(
-                            gradient: const LinearGradient(
-                              colors: <Color>[
-                                Color(0xFFED7768),
-                                Color(0xFFF4A261),
-                              ],
-                            ),
-                            borderRadius: BorderRadius.circular(20),
-                            boxShadow: <BoxShadow>[
-                              BoxShadow(
-                                color: Colors.black.withValues(alpha: 0.3),
-                                blurRadius: 6,
-                                offset: const Offset(0, 2),
-                              ),
-                            ],
-                          ),
-                          child: Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: <Widget>[
-                              const Icon(Icons.bolt_rounded,
-                                  color: Colors.white, size: 16),
-                              const SizedBox(width: 4),
-                              Text(
-                                'ads__story_viewer_boost_btn'.tr,
-                                style: const TextStyle(
-                                  color: Colors.white,
-                                  fontSize: 12,
-                                  fontWeight: FontWeight.w700,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                      ),
-                  ],
-                ),
-              ),
-
-            // 6. Caption Text (Bottom)
-            if (currentStory.caption != null &&
-                currentStory.caption!.isNotEmpty)
-              Positioned(
-                left: 20,
-                right: 20,
-                bottom: currentStory.item != null ? 90 : 28,
-                child: Text(
-                  currentStory.caption!,
-                  style: const TextStyle(
-                    color: Colors.white,
-                    fontSize: 14,
-                    fontWeight: FontWeight.w500,
-                    shadows: <Shadow>[
-                      Shadow(
-                        color: Colors.black87,
-                        blurRadius: 4,
-                        offset: Offset(0, 1),
-                      ),
-                    ],
-                  ),
-                  maxLines: 3,
-                  overflow: TextOverflow.ellipsis,
-                ),
-              ),
-
-            // 7. Tagged Product Interactive Pill (Bottom)
-            if ((currentStory.itemId != null && currentStory.itemId!.isNotEmpty) ||
-                currentStory.item != null)
-              Positioned(
-                left: 16,
-                right: 16,
-                bottom: 24,
-                child: ClipRRect(
-                  borderRadius: BorderRadius.circular(24),
-                  child: BackdropFilter(
-                    filter: ImageFilter.blur(sigmaX: 10, sigmaY: 10),
-                    child: InkWell(
-                      onTap: () {
-                        final String pId = currentStory.itemId ?? currentStory.item?.id ?? '';
-                        if (pId.isNotEmpty) {
-                          _pauseStory();
-                          Navigator.pushNamed(
-                            context,
-                            RoutePaths.productDetail,
-                            arguments: ProductDetailIntentHolder(
-                              productId: pId,
-                              heroTagImage: '',
-                              heroTagTitle: '',
-                            ),
-                          ).then((_) => _resumeStory());
-                        }
-                      },
-                      child: Container(
-                        padding: const EdgeInsets.symmetric(
-                            horizontal: 12, vertical: 8),
-                        decoration: BoxDecoration(
-                          color: Colors.black.withValues(alpha: 0.72),
-                          borderRadius: BorderRadius.circular(24),
-                          border: Border.all(
-                            color: const Color(0xFFED7768).withValues(alpha: 0.8),
-                            width: 1.5,
-                          ),
-                        ),
-                        child: Row(
-                          children: <Widget>[
-                            // Product Thumbnail
-                            ClipRRect(
-                              borderRadius: BorderRadius.circular(8),
-                              child: _buildItemThumbnail(currentStory),
-                            ),
-                            const SizedBox(width: 10),
-
-                            // Title & Price
-                            Expanded(
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                mainAxisSize: MainAxisSize.min,
-                                children: <Widget>[
-                                  Text(
-                                    currentStory.itemTitle ?? currentStory.item?.title ?? '',
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
-                                    style: const TextStyle(
-                                      color: Colors.white,
-                                      fontWeight: FontWeight.bold,
-                                      fontSize: 13,
-                                    ),
-                                  ),
-                                  Text(
-                                    '${currentStory.itemPrice ?? currentStory.item?.price ?? '0'} ${currentStory.currencySymbol ?? currentStory.item?.currencySymbol ?? 'DZD'}',
-                                    style: const TextStyle(
-                                      color: Color(0xFFED7768),
-                                      fontWeight: FontWeight.bold,
-                                      fontSize: 12,
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-
-                            // "Voir l'article" Pill
-                            Container(
+                          child: BackdropFilter(
+                            filter: ImageFilter.blur(sigmaX: 8, sigmaY: 8),
+                            child: Container(
                               padding: const EdgeInsets.symmetric(
-                                  horizontal: 10, vertical: 6),
+                                  horizontal: 10, vertical: 5),
                               decoration: BoxDecoration(
-                                color: const Color(0xFFED7768),
-                                borderRadius: BorderRadius.circular(16),
+                                color: Colors.black45,
+                                borderRadius: BorderRadius.circular(20),
+                                border: Border.all(color: Colors.white24),
                               ),
                               child: Row(
                                 mainAxisSize: MainAxisSize.min,
                                 children: <Widget>[
+                                  const Icon(Icons.visibility_outlined,
+                                      color: Colors.white70, size: 14),
+                                  const SizedBox(width: 5),
                                   Text(
-                                    'story__view_product'.tr,
+                                    '${currentStory.viewsCount ?? 0} ${'story__views_count'.tr}',
                                     style: const TextStyle(
-                                      color: Colors.white,
+                                      color: Colors.white70,
                                       fontSize: 11,
-                                      fontWeight: FontWeight.bold,
+                                      fontWeight: FontWeight.w600,
                                     ),
                                   ),
-                                  const SizedBox(width: 4),
-                                  const Icon(Icons.arrow_forward_ios_rounded,
-                                      color: Colors.white, size: 10),
                                 ],
                               ),
                             ),
-                          ],
+                          ),
                         ),
-                      ),
+                        if (currentStory.isBoosted)
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                                horizontal: 12, vertical: 6),
+                            decoration: BoxDecoration(
+                              color: const Color(0xFF1F1635)
+                                  .withValues(alpha: 0.9),
+                              borderRadius: BorderRadius.circular(20),
+                              border: Border.all(
+                                  color: const Color(0xFFFFD166), width: 1),
+                            ),
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: <Widget>[
+                                const Icon(Icons.bolt_rounded,
+                                    color: Color(0xFFFFD166), size: 15),
+                                const SizedBox(width: 4),
+                                Text(
+                                  'ads__story_boosted_badge'.tr,
+                                  style: const TextStyle(
+                                    color: Color(0xFFFFD166),
+                                    fontSize: 11.5,
+                                    fontWeight: FontWeight.w700,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          )
+                        else
+                          InkWell(
+                            onTap: () async {
+                              _pauseStory();
+                              final bool boosted =
+                                  await StoryBoostHelper.showBoostSheet(
+                                context,
+                                storyId: currentStory.id ?? '',
+                              );
+                              if (boosted && mounted) {
+                                setState(() {
+                                  currentStory.isBoosted = true;
+                                });
+                                Provider.of<StoryProvider>(context,
+                                        listen: false)
+                                    .loadFeed();
+                              }
+                              if (mounted) {
+                                _resumeStory();
+                              }
+                            },
+                            borderRadius: BorderRadius.circular(20),
+                            child: Container(
+                              padding: const EdgeInsets.symmetric(
+                                  horizontal: 12, vertical: 6),
+                              decoration: BoxDecoration(
+                                gradient: const LinearGradient(
+                                  colors: <Color>[
+                                    Color(0xFFED7768),
+                                    Color(0xFFF4A261),
+                                  ],
+                                ),
+                                borderRadius: BorderRadius.circular(20),
+                                boxShadow: <BoxShadow>[
+                                  BoxShadow(
+                                    color: Colors.black.withValues(alpha: 0.3),
+                                    blurRadius: 6,
+                                    offset: const Offset(0, 2),
+                                  ),
+                                ],
+                              ),
+                              child: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: <Widget>[
+                                  const Icon(Icons.bolt_rounded,
+                                      color: Colors.white, size: 16),
+                                  const SizedBox(width: 4),
+                                  Text(
+                                    'ads__story_viewer_boost_btn'.tr,
+                                    style: const TextStyle(
+                                      color: Colors.white,
+                                      fontSize: 12,
+                                      fontWeight: FontWeight.w700,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ),
+                      ],
                     ),
-                  ),
+                  ],
                 ),
               ),
           ],

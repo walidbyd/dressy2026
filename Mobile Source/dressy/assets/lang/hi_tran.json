@@ -1155,5 +1155,21 @@
   "brand": "ब्रांड",
   "dashboard__all_items": "सभी आइटम",
   "new_seller": "नया विक्रेता",
-  "yalidine_delivery_text": "होम डिलीवरी या Yalidine रिले पॉइंट"
+  "yalidine_delivery_text": "होम डिलीवरी या Yalidine रिले पॉइंट",
+  "story__share_instagram": "Instagram",
+  "story__share_tiktok": "TikTok",
+  "story__share_facebook": "Facebook",
+  "story__share_error": "स्टोरी साझा करने में असमर्थ",
+  "video_showcase__drawer_title": "वीडियो बनाएं",
+  "video_showcase__screen_title": "Dressy वीडियो स्टूडियो",
+  "video_showcase__subtitle": "नवीनतम प्रकाशित आइटम से स्थानीय रूप से 9:16 MP4 वीडियो बनाएं।",
+  "video_showcase__select_items": "आइटम चुनें",
+  "video_showcase__auto_queue": "नवीनतम जोड़ें",
+  "video_showcase__slide_duration": "प्रति आइटम अवधि",
+  "video_showcase__generate_btn": "MP4 वीडियो बनाएं",
+  "video_showcase__generating": "रेंडरिंग",
+  "video_showcase__save_gallery": "गैलरी में सहेजें",
+  "video_showcase__saved_success": "वीडियो गैलरी में सहेजा गया",
+  "video_showcase__share_video": "साझा करें",
+  "video_showcase__no_items": "वीडियो के लिए कोई आइटम उपलब्ध नहीं है"
 }

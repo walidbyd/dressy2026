@@ -1155,5 +1155,21 @@
   "brand": "แบรนด์",
   "dashboard__all_items": "สินค้าทั้งหมด",
   "new_seller": "ผู้ขายใหม่",
-  "yalidine_delivery_text": "จัดส่งถึงบ้านหรือจุดรับพัสดุ Yalidine"
+  "yalidine_delivery_text": "จัดส่งถึงบ้านหรือจุดรับพัสดุ Yalidine",
+  "story__share_instagram": "Instagram",
+  "story__share_tiktok": "TikTok",
+  "story__share_facebook": "Facebook",
+  "story__share_error": "ไม่สามารถแชร์สตอรี่ได้",
+  "video_showcase__drawer_title": "สร้างวิดีโอ",
+  "video_showcase__screen_title": "สตูดิโอวิดีโอ Dressy",
+  "video_showcase__subtitle": "สร้างวิดีโอแนวตั้ง 9:16 MP4 บนเครื่องจากสินค้าล่าสุด",
+  "video_showcase__select_items": "เลือกสินค้า",
+  "video_showcase__auto_queue": "สินค้าล่าสุด",
+  "video_showcase__slide_duration": "เวลาต่อสินค้า",
+  "video_showcase__generate_btn": "สร้างวิดีโอ MP4",
+  "video_showcase__generating": "กำลังประมวลผล",
+  "video_showcase__save_gallery": "บันทึกลงแกลเลอรี",
+  "video_showcase__saved_success": "บันทึกวิดีโอลงแกลเลอรีแล้ว",
+  "video_showcase__share_video": "แชร์",
+  "video_showcase__no_items": "ไม่มีสินค้าที่พร้อมใช้งาน"
 }

@@ -1155,5 +1155,21 @@
   "brand": "品牌",
   "dashboard__all_items": "所有商品",
   "new_seller": "新卖家",
-  "yalidine_delivery_text": "送货上门或 Yalidine 自提点"
+  "yalidine_delivery_text": "送货上门或 Yalidine 自提点",
+  "story__share_instagram": "Instagram",
+  "story__share_tiktok": "TikTok",
+  "story__share_facebook": "Facebook",
+  "story__share_error": "无法分享快拍",
+  "video_showcase__drawer_title": "生成视频",
+  "video_showcase__screen_title": "Dressy 视频工作室",
+  "video_showcase__subtitle": "使用最新发布的商品在本地生成 9:16 竖屏 MP4 宣传视频。",
+  "video_showcase__select_items": "选择商品",
+  "video_showcase__auto_queue": "自动选择最新商品",
+  "video_showcase__slide_duration": "每件商品时长",
+  "video_showcase__generate_btn": "生成 MP4 视频",
+  "video_showcase__generating": "本地渲染中",
+  "video_showcase__save_gallery": "保存到相册",
+  "video_showcase__saved_success": "视频已保存到相册",
+  "video_showcase__share_video": "分享",
+  "video_showcase__no_items": "暂无可用于生成视频的商品"
 }

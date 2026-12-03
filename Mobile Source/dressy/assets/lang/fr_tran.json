@@ -1330,5 +1330,21 @@
   "item_detail__one_size": "Taille Unique",
   "item_detail__sold_banner": "Cet article a été vendu",
   "item_detail__description": "Description",
-  "item_detail__share_text": "Découvrez cet article sur Dressy !"
+  "item_detail__share_text": "Découvrez cet article sur Dressy !",
+  "story__share_instagram": "Instagram",
+  "story__share_tiktok": "TikTok",
+  "story__share_facebook": "Facebook",
+  "story__share_error": "Impossible de partager la story",
+  "video_showcase__drawer_title": "Générer des vidéos",
+  "video_showcase__screen_title": "Générateur Vidéo Dressy",
+  "video_showcase__subtitle": "Créez localement une vidéo verticale 9:16 à partir des derniers articles publiés.",
+  "video_showcase__select_items": "Sélection des articles",
+  "video_showcase__auto_queue": "Derniers articles",
+  "video_showcase__slide_duration": "Durée par article",
+  "video_showcase__generate_btn": "Générer la vidéo MP4",
+  "video_showcase__generating": "Rendu local",
+  "video_showcase__save_gallery": "Enregistrer",
+  "video_showcase__saved_success": "Vidéo enregistrée dans la galerie",
+  "video_showcase__share_video": "Partager",
+  "video_showcase__no_items": "Aucun article disponible pour la vidéo"
 }

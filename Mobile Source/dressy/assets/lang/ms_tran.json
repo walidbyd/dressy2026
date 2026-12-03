@@ -1155,5 +1155,21 @@
   "brand": "Jenama",
   "dashboard__all_items": "Semua Item",
   "new_seller": "Penjual Baharu",
-  "yalidine_delivery_text": "Penghantaran ke rumah atau Titik Pengambilan Yalidine"
+  "yalidine_delivery_text": "Penghantaran ke rumah atau Titik Pengambilan Yalidine",
+  "story__share_instagram": "Instagram",
+  "story__share_tiktok": "TikTok",
+  "story__share_facebook": "Facebook",
+  "story__share_error": "Tidak dapat berkongsi cerita",
+  "video_showcase__drawer_title": "Jana Video",
+  "video_showcase__screen_title": "Studio Video Dressy",
+  "video_showcase__subtitle": "Hasilkan video menegak 9:16 MP4 secara tempatan daripada item terkini.",
+  "video_showcase__select_items": "Pilih item",
+  "video_showcase__auto_queue": "Item terkini",
+  "video_showcase__slide_duration": "Tempoh setiap item",
+  "video_showcase__generate_btn": "Jana Video MP4",
+  "video_showcase__generating": "Menjana",
+  "video_showcase__save_gallery": "Simpan ke Galeri",
+  "video_showcase__saved_success": "Video disimpan ke galeri",
+  "video_showcase__share_video": "Kongsi",
+  "video_showcase__no_items": "Tiada item tersedia"
 }

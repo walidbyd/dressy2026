@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../../../../../config/ps_colors.dart';
+import '../../../admin_video/showcase_video_generator_view.dart';
 import '../../../../../config/route/route_paths.dart';
 import '../../../../../core/vendor/constant/ps_constants.dart';
 import '../../../../../core/vendor/constant/ps_dimens.dart';
@@ -134,6 +135,28 @@ class DrawerWidgetState<T extends DrawerWidgetList>
                   Navigator.pushNamed(context, RoutePaths.myCoupons);
                 },
               ),
+              if (ShowcaseAdminGuard.isAuthorized(valueHolder, provider))
+                ListTile(
+                  leading: Icon(
+                    Icons.movie_creation_outlined,
+                    size: 22,
+                    color: Utils.isLightMode(context)
+                        ? PsColors.burgundy
+                        : PsColors.achromatic50,
+                  ),
+                  minLeadingWidth: 0,
+                  title: Text(
+                    'video_showcase__drawer_title'.tr,
+                    style: Theme.of(context).textTheme.titleSmall!.copyWith(
+                          fontWeight: FontWeight.w600,
+                        ),
+                  ),
+                  onTap: () {
+                    Navigator.pop(context);
+                    Navigator.pushNamed(
+                        context, RoutePaths.showcaseVideoGenerator);
+                  },
+                ),
               ListTile(
                 leading: Icon(Icons.card_giftcard_outlined,
                     size: 22,

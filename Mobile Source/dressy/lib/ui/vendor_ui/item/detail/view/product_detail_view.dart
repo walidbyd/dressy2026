@@ -1,4 +1,3 @@
-import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:fluttertoast/fluttertoast.dart';
 import 'package:nested/nested.dart';
@@ -29,7 +28,6 @@ import '../../../../../core/vendor/viewobject/common/ps_value_holder.dart';
 import '../../../../../core/vendor/viewobject/default_photo.dart';
 import '../../../../../core/vendor/viewobject/holder/billing_address_holder.dart';
 import '../../../../../core/vendor/viewobject/holder/favourite_parameter_holder.dart';
-import '../../../../../core/vendor/viewobject/holder/intent_holder/chat_history_intent_holder.dart';
 import '../../../../../core/vendor/viewobject/holder/intent_holder/user_intent_holder.dart';
 import '../../../../../core/vendor/viewobject/holder/intent_holder/vendor_user_intent_holder.dart';
 import '../../../../../core/vendor/viewobject/holder/request_path_holder.dart';
@@ -375,42 +373,6 @@ class ProductDetailState<T extends ProductDetailView>
     );
   }
 
-  void _onOpenSellerChat(
-      BuildContext context, Product product, PsValueHolder psValueHolder) {
-    if (Utils.isLoginUserEmpty(psValueHolder)) {
-      Navigator.pushNamed(context, RoutePaths.login_container);
-      return;
-    }
-    if (product.vendorUser?.isVendorUser == true &&
-        product.vendorUser?.expiredStatus == PsConst.EXPIRED_NOTI) {
-      return;
-    }
-    final String sellerName = (product.vendorUser?.name != null &&
-            product.vendorUser!.name!.isNotEmpty)
-        ? product.vendorUser!.name!
-        : (product.user?.userName ?? 'Vendeur Dressy');
-    final String? sellerAvatar =
-        (product.vendorUser?.logo?.imgPath != null &&
-                product.vendorUser!.logo!.imgPath!.isNotEmpty)
-            ? product.vendorUser!.logo!.imgPath
-            : product.user?.userCoverPhoto;
-    Utils.navigateOnUserVerificationView(context, () async {
-      Navigator.pushNamed(
-        context,
-        RoutePaths.chatView,
-        arguments: ChatHistoryIntentHolder(
-          chatFlag: PsConst.CHAT_FROM_SELLER,
-          itemId: product.id,
-          buyerUserId: psValueHolder.loginUserId,
-          sellerUserId: product.addedUserId,
-          userCoverPhoto: sellerAvatar ?? '',
-          userName: sellerName,
-          itemDetail: product,
-        ),
-      );
-    });
-  }
-
   Widget _buildBottomCTA(
       BuildContext context,
       Product product,
@@ -466,81 +428,38 @@ class ProductDetailState<T extends ProductDetailView>
                       ),
                     ),
                   )
-                : Row(
-                    children: <Widget>[
-                      SizedBox(
-                        height: 48,
-                        child: OutlinedButton.icon(
-                          style: OutlinedButton.styleFrom(
-                            foregroundColor: PsColors.burgundy,
-                            backgroundColor: isLight
-                                ? PsColors.surfaceColor
-                                : PsColors.achromatic800,
-                            side: BorderSide(
-                              color: PsColors.burgundy,
-                              width: 1.3,
-                            ),
-                            padding: const EdgeInsets.symmetric(horizontal: 16),
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(14),
-                            ),
-                          ),
-                          onPressed: () {
-                            _onOpenSellerChat(
-                              context,
-                              product,
-                              psValueHolder,
-                            );
-                          },
-                          icon: const Icon(
-                            Icons.chat_bubble_outline_rounded,
-                            size: 18,
-                          ),
-                          label: Text(
-                            'item_detail__chat'.tr,
-                            style: const TextStyle(
-                              fontSize: 14.5,
-                              fontWeight: FontWeight.w700,
-                            ),
-                          ),
+                : SizedBox(
+                    width: double.infinity,
+                    height: 48,
+                    child: ElevatedButton(
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: PsColors.burgundy,
+                        foregroundColor: Colors.white,
+                        elevation: 0,
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(14),
                         ),
                       ),
-                      const SizedBox(width: 10),
-                      Expanded(
-                        child: SizedBox(
-                          height: 48,
-                          child: ElevatedButton(
-                            style: ElevatedButton.styleFrom(
-                              backgroundColor: PsColors.burgundy,
-                              foregroundColor: Colors.white,
-                              elevation: 0,
-                              shape: RoundedRectangleBorder(
-                                borderRadius: BorderRadius.circular(14),
-                              ),
-                            ),
-                            onPressed: () {
-                              _onCommanderToutDeSuite(
-                                context,
-                                product,
-                                itemDetailProvider,
-                                orderIdProvider,
-                                psValueHolder,
-                              );
-                            },
-                            child: Text(
-                              'order_now'.tr,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: const TextStyle(
-                                color: Colors.white,
-                                fontSize: 15.5,
-                                fontWeight: FontWeight.w700,
-                              ),
-                            ),
-                          ),
+                      onPressed: () {
+                        _onCommanderToutDeSuite(
+                          context,
+                          product,
+                          itemDetailProvider,
+                          orderIdProvider,
+                          psValueHolder,
+                        );
+                      },
+                      child: Text(
+                        'order_now'.tr,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          color: Colors.white,
+                          fontSize: 15.5,
+                          fontWeight: FontWeight.w700,
                         ),
                       ),
-                    ],
+                    ),
                   ),
       ),
     );

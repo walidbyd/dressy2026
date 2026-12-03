@@ -1330,5 +1330,21 @@
   "item_detail__one_size": "One Size",
   "item_detail__sold_banner": "This item has been sold",
   "item_detail__description": "Description",
-  "item_detail__share_text": "Check out this item on Dressy!"
+  "item_detail__share_text": "Check out this item on Dressy!",
+  "story__share_instagram": "Instagram",
+  "story__share_tiktok": "TikTok",
+  "story__share_facebook": "Facebook",
+  "story__share_error": "Unable to share story",
+  "video_showcase__drawer_title": "Generate Videos",
+  "video_showcase__screen_title": "Dressy Video Studio",
+  "video_showcase__subtitle": "Render a vertical 9:16 showcase MP4 locally from the latest published items.",
+  "video_showcase__select_items": "Select items",
+  "video_showcase__auto_queue": "Auto-queue latest",
+  "video_showcase__slide_duration": "Duration per item",
+  "video_showcase__generate_btn": "Generate MP4 Video",
+  "video_showcase__generating": "Rendering",
+  "video_showcase__save_gallery": "Save to Gallery",
+  "video_showcase__saved_success": "Video saved to gallery",
+  "video_showcase__share_video": "Share",
+  "video_showcase__no_items": "No items available to generate video"
 }

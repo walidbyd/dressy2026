@@ -1155,5 +1155,21 @@
   "brand": "Бренд",
   "dashboard__all_items": "Все товары",
   "new_seller": "Новый продавец",
-  "yalidine_delivery_text": "Доставка на дом или пункт выдачи Yalidine"
+  "yalidine_delivery_text": "Доставка на дом или пункт выдачи Yalidine",
+  "story__share_instagram": "Instagram",
+  "story__share_tiktok": "TikTok",
+  "story__share_facebook": "Facebook",
+  "story__share_error": "Не удалось поделиться историей",
+  "video_showcase__drawer_title": "Создать видео",
+  "video_showcase__screen_title": "Видеостудия Dressy",
+  "video_showcase__subtitle": "Создайте вертикальное видео 9:16 MP4 локально из последних товаров.",
+  "video_showcase__select_items": "Выберите товары",
+  "video_showcase__auto_queue": "Последние товары",
+  "video_showcase__slide_duration": "Длительность слайда",
+  "video_showcase__generate_btn": "Создать MP4 видео",
+  "video_showcase__generating": "Рендеринг",
+  "video_showcase__save_gallery": "Сохранить в галерею",
+  "video_showcase__saved_success": "Видео сохранено в галерею",
+  "video_showcase__share_video": "Поделиться",
+  "video_showcase__no_items": "Нет доступных товаров"
 }

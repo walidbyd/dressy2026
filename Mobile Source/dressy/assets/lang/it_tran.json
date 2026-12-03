@@ -1155,5 +1155,21 @@
   "brand": "Marca",
   "dashboard__all_items": "Tutti gli articoli",
   "new_seller": "Nuovo venditore",
-  "yalidine_delivery_text": "Consegna a domicilio o Punto Ritiro Yalidine"
+  "yalidine_delivery_text": "Consegna a domicilio o Punto Ritiro Yalidine",
+  "story__share_instagram": "Instagram",
+  "story__share_tiktok": "TikTok",
+  "story__share_facebook": "Facebook",
+  "story__share_error": "Impossibile condividere la storia",
+  "video_showcase__drawer_title": "Genera video",
+  "video_showcase__screen_title": "Studio Video Dressy",
+  "video_showcase__subtitle": "Crea localmente un video verticale 9:16 MP4 dagli ultimi articoli.",
+  "video_showcase__select_items": "Seleziona articoli",
+  "video_showcase__auto_queue": "Ultimi articoli",
+  "video_showcase__slide_duration": "Durata per articolo",
+  "video_showcase__generate_btn": "Genera video MP4",
+  "video_showcase__generating": "Rendering",
+  "video_showcase__save_gallery": "Salva nella galleria",
+  "video_showcase__saved_success": "Video salvato nella galleria",
+  "video_showcase__share_video": "Condividi",
+  "video_showcase__no_items": "Nessun articolo disponibile"
 }

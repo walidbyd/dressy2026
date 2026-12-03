@@ -81,15 +81,12 @@ class _LoginViewState extends State<LoginView> {
           child: Column(
             children: <Widget>[
               const SizedBox(height: PsDimens.space32),
-              // Centered Dressy wordmark + tagline
-              const Text(
-                'Dressy',
-                textAlign: TextAlign.center,
-                style: TextStyle(
-                  fontSize: 34,
-                  fontWeight: FontWeight.w800,
-                  letterSpacing: -0.5,
-                  color: Color(0xFFED7768),
+              // Centered Dressy brand logo + tagline
+              Center(
+                child: Image.asset(
+                  'assets/images/LOGO_DRESSY.png',
+                  height: 68,
+                  fit: BoxFit.contain,
                 ),
               ),
               const SizedBox(height: 6),

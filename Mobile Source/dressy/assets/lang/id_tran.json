@@ -1155,5 +1155,21 @@
   "brand": "Merek",
   "dashboard__all_items": "Semua Item",
   "new_seller": "Penjual Baru",
-  "yalidine_delivery_text": "Pengiriman ke rumah atau Titik Pengambilan Yalidine"
+  "yalidine_delivery_text": "Pengiriman ke rumah atau Titik Pengambilan Yalidine",
+  "story__share_instagram": "Instagram",
+  "story__share_tiktok": "TikTok",
+  "story__share_facebook": "Facebook",
+  "story__share_error": "Gagal membagikan story",
+  "video_showcase__drawer_title": "Buat Video",
+  "video_showcase__screen_title": "Studio Video Dressy",
+  "video_showcase__subtitle": "Buat video vertikal 9:16 MP4 secara lokal dari produk terbaru.",
+  "video_showcase__select_items": "Pilih produk",
+  "video_showcase__auto_queue": "Produk terbaru",
+  "video_showcase__slide_duration": "Durasi per item",
+  "video_showcase__generate_btn": "Buat Video MP4",
+  "video_showcase__generating": "Merender",
+  "video_showcase__save_gallery": "Simpan ke Galeri",
+  "video_showcase__saved_success": "Video disimpan ke galeri",
+  "video_showcase__share_video": "Bagikan",
+  "video_showcase__no_items": "Tidak ada produk yang tersedia"
 }

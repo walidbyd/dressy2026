@@ -5,7 +5,6 @@ import 'package:provider/provider.dart';
 import 'package:share_plus/share_plus.dart';
 
 import '../../../../../../config/ps_colors.dart';
-import '../../../../../../config/route/route_paths.dart';
 
 import '../../../../../../core/vendor/provider/category/category_provider.dart';
 import '../../../../../../core/vendor/provider/chat/user_unread_message_provider.dart';
@@ -18,7 +17,6 @@ import '../../../../../config/ps_config.dart';
 import '../../../../../core/vendor/viewobject/holder/request_path_holder.dart';
 import '../../../../../core/vendor/viewobject/holder/user_unread_message_parameter_holder.dart';
 import '../../../../../core/vendor/viewobject/holder/widget_provider_dyanmic.dart';
-import '../../../common/dialog/set_user_name_and_pwd_dialog.dart';
 import '../../../sort_widget/ps_dynamic_provider.dart';
 import '../../../sort_widget/ps_dynamic_widget.dart';
 import '../component/detail_info/widgets/profile_pop_up.dart';
@@ -184,18 +182,6 @@ class _ProfilePageState extends State<ProfileView>
                         text: 'Découvrez mon dressing sur Dressy !\n$profileUrl',
                       ),
                     );
-                  },
-                ),
-                IconButton(
-                  constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
-                  icon: const Icon(Icons.edit_outlined, size: 22),
-                  tooltip: 'edit_profile__title'.tr,
-                  onPressed: () async {
-                    final dynamic result = await Navigator.pushNamed(
-                        context, RoutePaths.editProfile);
-                    if (result == true) {
-                      widget.loadUserData(psValueHolder?.loginUserId);
-                    }
                   },
                 ),
                 ProfilePopUpWidget(

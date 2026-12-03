@@ -1155,5 +1155,21 @@
   "brand": "Marka",
   "dashboard__all_items": "Tüm Ürünler",
   "new_seller": "Yeni Satıcı",
-  "yalidine_delivery_text": "Eve teslimat veya Yalidine Teslim Noktası"
+  "yalidine_delivery_text": "Eve teslimat veya Yalidine Teslim Noktası",
+  "story__share_instagram": "Instagram",
+  "story__share_tiktok": "TikTok",
+  "story__share_facebook": "Facebook",
+  "story__share_error": "Hikaye paylaşılamadı",
+  "video_showcase__drawer_title": "Video Oluştur",
+  "video_showcase__screen_title": "Dressy Video Stüdyosu",
+  "video_showcase__subtitle": "En son yayınlanan ürünlerden yerel olarak dikey 9:16 MP4 video oluşturun.",
+  "video_showcase__select_items": "Ürün seçin",
+  "video_showcase__auto_queue": "En yenileri seç",
+  "video_showcase__slide_duration": "Ürün başına süre",
+  "video_showcase__generate_btn": "MP4 Video Oluştur",
+  "video_showcase__generating": "İşleniyor",
+  "video_showcase__save_gallery": "Galeriye Kaydet",
+  "video_showcase__saved_success": "Video galeriye kaydedildi",
+  "video_showcase__share_video": "Paylaş",
+  "video_showcase__no_items": "Video için uygun ürün yok"
 }

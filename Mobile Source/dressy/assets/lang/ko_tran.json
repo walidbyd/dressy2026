@@ -1155,5 +1155,21 @@
   "brand": "브랜드",
   "dashboard__all_items": "전체 상품",
   "new_seller": "신규 판매자",
-  "yalidine_delivery_text": "택배 배송 또는 Yalidine 픽업 지점"
+  "yalidine_delivery_text": "택배 배송 또는 Yalidine 픽업 지점",
+  "story__share_instagram": "Instagram",
+  "story__share_tiktok": "TikTok",
+  "story__share_facebook": "Facebook",
+  "story__share_error": "스토리를 공유할 수 없습니다",
+  "video_showcase__drawer_title": "동영상 생성",
+  "video_showcase__screen_title": "Dressy 비디오 스튜디오",
+  "video_showcase__subtitle": "최신 상품으로 9:16 세로형 MP4 동영상을 기기에서 직접 생성합니다.",
+  "video_showcase__select_items": "상품 선택",
+  "video_showcase__auto_queue": "최신 상품 자동 선택",
+  "video_showcase__slide_duration": "상품당 시간",
+  "video_showcase__generate_btn": "MP4 동영상 생성",
+  "video_showcase__generating": "렌더링 중",
+  "video_showcase__save_gallery": "갤러리에 저장",
+  "video_showcase__saved_success": "동영상이 갤러리에 저장되었습니다",
+  "video_showcase__share_video": "공유",
+  "video_showcase__no_items": "사용 가능한 상품이 없습니다"
 }

@@ -1154,5 +1154,21 @@
   "brand": "Marke",
   "dashboard__all_items": "Alle Artikel",
   "new_seller": "Neuer Verkäufer",
-  "yalidine_delivery_text": "Hauszustellung oder Yalidine-Abholpunkt"
+  "yalidine_delivery_text": "Hauszustellung oder Yalidine-Abholpunkt",
+  "story__share_instagram": "Instagram",
+  "story__share_tiktok": "TikTok",
+  "story__share_facebook": "Facebook",
+  "story__share_error": "Story konnte nicht geteilt werden",
+  "video_showcase__drawer_title": "Videos erstellen",
+  "video_showcase__screen_title": "Dressy Videostudio",
+  "video_showcase__subtitle": "Erstelle lokal ein vertikales 9:16 MP4-Video aus den neuesten Artikeln.",
+  "video_showcase__select_items": "Artikel auswählen",
+  "video_showcase__auto_queue": "Neueste wählen",
+  "video_showcase__slide_duration": "Dauer pro Artikel",
+  "video_showcase__generate_btn": "MP4-Video erstellen",
+  "video_showcase__generating": "Rendering",
+  "video_showcase__save_gallery": "In Galerie speichern",
+  "video_showcase__saved_success": "Video in Galerie gespeichert",
+  "video_showcase__share_video": "Teilen",
+  "video_showcase__no_items": "Keine Artikel für das Video verfügbar"
 }

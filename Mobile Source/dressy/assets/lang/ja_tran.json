@@ -1155,5 +1155,21 @@
   "brand": "ブランド",
   "dashboard__all_items": "すべてのアイテム",
   "new_seller": "新規出品者",
-  "yalidine_delivery_text": "自宅配送またはYalidine受取ポイント"
+  "yalidine_delivery_text": "自宅配送またはYalidine受取ポイント",
+  "story__share_instagram": "Instagram",
+  "story__share_tiktok": "TikTok",
+  "story__share_facebook": "Facebook",
+  "story__share_error": "ストーリーを共有できませんでした",
+  "video_showcase__drawer_title": "動画を作成",
+  "video_showcase__screen_title": "Dressy ビデオスタジオ",
+  "video_showcase__subtitle": "最新の公開商品から9:16のMP4動画をローカルで生成します。",
+  "video_showcase__select_items": "商品を選択",
+  "video_showcase__auto_queue": "最新商品を自動選択",
+  "video_showcase__slide_duration": "1商品の表示時間",
+  "video_showcase__generate_btn": "MP4動画を生成",
+  "video_showcase__generating": "書き出し中",
+  "video_showcase__save_gallery": "ギャラリーに保存",
+  "video_showcase__saved_success": "動画をギャラリーに保存しました",
+  "video_showcase__share_video": "共有",
+  "video_showcase__no_items": "利用可能な商品がありません"
 }
