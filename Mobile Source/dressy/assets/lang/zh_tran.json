@@ -1143,5 +1143,17 @@
   "home__bottom_app_bar_message": "消息",
   "noti__mark_as_read": "标记为已读",
   "noti__mark_as_unread": "标记为未读",
-  "noti__delete": "删除"
+  "noti__delete": "删除",
+  "item__sold_badge": "已售出",
+  "item_detail__one_size": "均码",
+  "item_detail__sold_banner": "该商品已售出",
+  "item_detail__description": "商品描述",
+  "item_detail__share_text": "来 Dressy 看看这件宝贝吧！",
+  "order_now": "立即下单",
+  "condition": "成色",
+  "size": "尺码",
+  "brand": "品牌",
+  "dashboard__all_items": "所有商品",
+  "new_seller": "新卖家",
+  "yalidine_delivery_text": "送货上门或 Yalidine 自提点"
 }

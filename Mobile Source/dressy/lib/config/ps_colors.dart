@@ -16,16 +16,22 @@ class PsColors {
   ///
   /// Fashion Editorial Brand Constants
   ///
-  static const Color backgroundColor = Color(0xFFFAF7F2); // Warm off-white
+  static const Color backgroundColor = Color(0xFFFBF8F3); // Warm Alabaster
+  static const Color surfaceColor = Color(0xFFFFFFFF); // Pure White cards/sheets
   static const Color burgundy = Color(0xFFED7768); // Brand Primary #ED7768
-  static const Color bottomBarColor = Color(0xFFFFFFFF); // Pure white editorial docked surface
+  static const Color primarySoftTint = Color(0xFFFDF1EF); // Soft coral tint #FDF1EF
+  static const Color bottomBarColor = Color(0xFFFFFFFF); // Pure White docked surface
   static const Color sellButtonColor = Color(0xFFED7768); // Brand Primary sell button
-  static const Color cardBorderColor = Color(0xFFEAE6DF); // Subtle card border
+  static const Color cardBorderColor = Color(0xFFEFEAE2); // Warm-Sand 1px hairline
+  static const Color searchBorderColor = Color(0xFFEAE4DC); // Search pill hairline
+  static const Color coralBorderTint = Color(0xFFF5C7C0); // Soft coral pill border
+  static const Color primaryInk = Color(0xFF1C1B1A); // Deep Charcoal primary ink
+  static const Color secondaryInk = Color(0xFF7A756E); // Warm Slate secondary ink
 
   ///
   /// Primary Colors (Coral-terracotta palette #ED7768)
   ///
-  static Color primary50 = const Color(0xFFFDF3F2);
+  static Color primary50 = const Color(0xFFFDF1EF);
   static Color primary100 = const Color(0xFFFBE2DF);
   static Color primary200 = const Color(0xFFF8C8C2);
   static Color primary300 = const Color(0xFFF4A69C);
@@ -39,16 +45,16 @@ class PsColors {
   ///
   /// Text Colors
   ///
-  static Color text50 = const Color(0xFFF9FAFB);
-  static Color text100 = const Color(0xFFF3F4F6);
-  static Color text200 = const Color(0xFFE5E7EB);
-  static Color text300 = const Color(0xFFD1D5DB);
-  static Color text400 = const Color(0xFF9CA3AF);
-  static Color text500 = const Color(0xFF6B7280);
-  static Color text600 = const Color(0xFF4B5563);
-  static Color text700 = const Color(0xFF374151);
-  static Color text800 = const Color(0xFF1F2937);
-  static Color text900 = const Color(0xFF111827);
+  static Color text50 = const Color(0xFFFBF8F3);
+  static Color text100 = const Color(0xFFF5F1EB);
+  static Color text200 = const Color(0xFFEFEAE2);
+  static Color text300 = const Color(0xFFD6CFC6);
+  static Color text400 = const Color(0xFF9C968E);
+  static Color text500 = const Color(0xFF7A756E);
+  static Color text600 = const Color(0xFF7A756E);
+  static Color text700 = const Color(0xFF423E3A);
+  static Color text800 = const Color(0xFF1C1B1A);
+  static Color text900 = const Color(0xFF1C1B1A);
 
   ///
   /// Accent Colors
@@ -243,5 +249,16 @@ class PsColors {
     stripeColor = Utils.codeToColor(mobileColor.stripeColor, stripeColor);
     razorColor = Utils.codeToColor(mobileColor.razorColor, razorColor);
     paystackColor = Utils.codeToColor(mobileColor.paystackColor, paystackColor);
+
+    // Keep locked editorial contrast & #ED7768 brand tokens intact even if cached API colors differ
+    primary50 = primarySoftTint;
+    primary500 = burgundy;
+    text50 = backgroundColor;
+    text200 = cardBorderColor;
+    text500 = secondaryInk;
+    text600 = secondaryInk;
+    text800 = primaryInk;
+    text900 = primaryInk;
+    achromatic50 = surfaceColor;
   }
 }

@@ -1325,5 +1325,10 @@
   "home__bottom_app_bar_message": "Messages",
   "noti__mark_as_read": "Mark as read",
   "noti__mark_as_unread": "Mark as unread",
-  "noti__delete": "Delete"
+  "noti__delete": "Delete",
+  "item__sold_badge": "Sold",
+  "item_detail__one_size": "One Size",
+  "item_detail__sold_banner": "This item has been sold",
+  "item_detail__description": "Description",
+  "item_detail__share_text": "Check out this item on Dressy!"
 }

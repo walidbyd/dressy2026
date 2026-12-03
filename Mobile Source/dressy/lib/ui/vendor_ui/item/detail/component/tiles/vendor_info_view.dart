@@ -135,18 +135,19 @@ class _VendorInfoViewState extends State<VendorInfoView> {
                                 padding: const EdgeInsets.symmetric(
                                     horizontal: 8, vertical: 3),
                                 decoration: BoxDecoration(
-                                  color: const Color(0xFFFBF4F5),
+                                  color: PsColors.primarySoftTint,
                                   borderRadius: BorderRadius.circular(12),
                                   border: Border.all(
-                                      color: const Color(0xFFE4A4AB), width: 0.8),
+                                      color: PsColors.coralBorderTint,
+                                      width: 0.8),
                                 ),
                                 child: Row(
                                   mainAxisSize: MainAxisSize.min,
                                   children: <Widget>[
-                                    const Icon(
+                                    Icon(
                                       Icons.star_rounded,
                                       size: 15,
-                                      color: Color(0xFF5C1A2B),
+                                      color: PsColors.burgundy,
                                     ),
                                     const SizedBox(width: 4),
                                     Text(
@@ -163,10 +164,10 @@ class _VendorInfoViewState extends State<VendorInfoView> {
                                           ? provider
                                               .product.vendorUser!.overallRating!
                                           : '5.0',
-                                      style: const TextStyle(
+                                      style: TextStyle(
                                         fontSize: 12.5,
                                         fontWeight: FontWeight.w700,
-                                        color: Color(0xFF5C1A2B),
+                                        color: PsColors.burgundy,
                                       ),
                                     ),
                                     const SizedBox(width: 4),

@@ -42,7 +42,7 @@ class DeleteItemWidgetState<T extends DeleteItemWidget>
     // showDeleteIcon = product.isSoldOutItem ||
     // (product.isItemPromotable && !appInfoProvider.isAllPaymentDisable);
 
-    return Container(
+    return SizedBox(
       width: double.infinity,
       height: 48,
       child: Material(
@@ -57,31 +57,40 @@ class DeleteItemWidgetState<T extends DeleteItemWidget>
           },
           child: Container(
             decoration: BoxDecoration(
-              color: const Color(0xFFFEE2E2),
+              color: Theme.of(context).brightness == Brightness.light
+                  ? PsColors.surfaceColor
+                  : PsColors.achromatic800,
               borderRadius: BorderRadius.circular(14),
               border: Border.all(
-                color: const Color(0xFFEF4444),
-                width: 1.2,
+                color: PsColors.burgundy,
+                width: 1.3,
               ),
             ),
+            padding: const EdgeInsets.symmetric(horizontal: 10),
             child: Row(
               mainAxisAlignment: MainAxisAlignment.center,
               children: <Widget>[
-                const Icon(
+                Icon(
                   Icons.delete_outline_rounded,
-                  color: Color(0xFFDC2626),
-                  size: 20,
+                  color: PsColors.burgundy,
+                  size: 18,
                 ),
-                const SizedBox(width: 8),
-                Text(
-                  'item_detail__delete'.tr.isNotEmpty &&
-                          'item_detail__delete'.tr != 'item_detail__delete'
-                      ? 'item_detail__delete'.tr
-                      : 'Supprimer cet article',
-                  style: const TextStyle(
-                    fontSize: 15,
-                    fontWeight: FontWeight.w700,
-                    color: Color(0xFFDC2626),
+                const SizedBox(width: 6),
+                Flexible(
+                  child: Text(
+                    ('item_detail__delete'.tr.isNotEmpty &&
+                            'item_detail__delete'.tr != 'item_detail__delete'
+                        ? 'item_detail__delete'.tr
+                        : 'Effacer')
+                        .toUpperCase(),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontSize: 13.5,
+                      fontWeight: FontWeight.w700,
+                      letterSpacing: 0.4,
+                      color: PsColors.burgundy,
+                    ),
                   ),
                 ),
               ],

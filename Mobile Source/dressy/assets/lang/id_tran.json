@@ -1143,5 +1143,17 @@
   "home__bottom_app_bar_message": "Pesan",
   "noti__mark_as_read": "Tandai sudah dibaca",
   "noti__mark_as_unread": "Tandai belum dibaca",
-  "noti__delete": "Hapus"
+  "noti__delete": "Hapus",
+  "item__sold_badge": "Terjual",
+  "item_detail__one_size": "Satu Ukuran",
+  "item_detail__sold_banner": "Barang ini telah terjual",
+  "item_detail__description": "Deskripsi",
+  "item_detail__share_text": "Lihat item ini di Dressy!",
+  "order_now": "Pesan Sekarang",
+  "condition": "Kondisi",
+  "size": "Ukuran",
+  "brand": "Merek",
+  "dashboard__all_items": "Semua Item",
+  "new_seller": "Penjual Baru",
+  "yalidine_delivery_text": "Pengiriman ke rumah atau Titik Pengambilan Yalidine"
 }

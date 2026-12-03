@@ -4,15 +4,16 @@ import '../../../../core/vendor/viewobject/product.dart';
 import '../../../vendor_ui/item/list_item/product_vertical_list_item.dart';
 
 class CustomProductVeticalListItem extends StatelessWidget {
-  const CustomProductVeticalListItem(
-      {Key? key,
-      required this.product,
-      this.onTap,
-      this.coreTagKey,
-      required this.animationController,
-      required this.animation,
-      this.isLoading = false})
-      : super(key: key);
+  const CustomProductVeticalListItem({
+    Key? key,
+    required this.product,
+    this.onTap,
+    this.coreTagKey,
+    required this.animationController,
+    required this.animation,
+    this.isLoading = false,
+    this.useDirectHeroTag = true,
+  }) : super(key: key);
 
   final Product product;
   final Function? onTap;
@@ -20,6 +21,7 @@ class CustomProductVeticalListItem extends StatelessWidget {
   final Animation<double> animation;
   final String? coreTagKey;
   final bool isLoading;
+  final bool useDirectHeroTag;
 
   @override
   Widget build(BuildContext context) {
@@ -29,7 +31,8 @@ class CustomProductVeticalListItem extends StatelessWidget {
       animation: animation,
       coreTagKey: coreTagKey,
       onTap: onTap,
-      isLoading: isLoading
+      isLoading: isLoading,
+      useDirectHeroTag: useDirectHeroTag,
     );
   }
 }

@@ -39,23 +39,26 @@ class AppbarShoppingCartIcon extends StatelessWidget {
           child: badges.Badge(
             badgeStyle: badges.BadgeStyle(
               shape: BadgeShape.circle,
-              badgeColor: PsColors.primary500,
-              padding: const EdgeInsets.all(5),
-              borderRadius: BorderRadius.circular(4),
+              badgeColor: PsColors.burgundy,
+              padding: const EdgeInsets.all(4.5),
             ),
-            position: BadgePosition.topEnd(top: 4, end: 3),
+            position: BadgePosition.topEnd(top: 3, end: 2),
             badgeContent: Text(
                 '${addToCartProvider.hasData && addToCartProvider.shoppingCart.data?.items != null ? addToCartProvider.shoppingCart.data!.items!.length : '0'}',
-                style: Theme.of(context).textTheme.titleLarge!.copyWith(
-                    color: PsColors.primary50,
-                    fontWeight: FontWeight.w400,
-                    fontSize: PsDimens.space16)),
-            child: Container(
+                style: const TextStyle(
+                    color: Colors.white,
+                    fontWeight: FontWeight.w700,
+                    fontSize: 10.5)),
+            child: SizedBox(
               width: PsDimens.space44,
-              child: const Align(
+              height: PsDimens.space44,
+              child: Align(
                 alignment: Alignment.center,
                 child: Icon(
                   Icons.shopping_bag_outlined,
+                  color: Utils.isLightMode(context)
+                      ? PsColors.primaryInk
+                      : PsColors.achromatic50,
                 ),
               ),
             ),

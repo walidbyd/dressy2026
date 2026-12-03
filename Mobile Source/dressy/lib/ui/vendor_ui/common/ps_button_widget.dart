@@ -36,31 +36,32 @@ class _PSButtonWidgetState extends State<PSButtonWidget> {
     _color = widget.colorData;
     _color ??= Theme.of(context).primaryColor;
 
-    Color effectiveColor = isDisabled ? const Color(0xFFE8DFE2) : _color!;
+    Color effectiveColor = isDisabled ? PsColors.cardBorderColor : _color!;
     Color effectiveTextColor;
     if (widget.textColorData != null) {
       effectiveTextColor = widget.textColorData!;
     } else if (isDisabled) {
-      effectiveTextColor = const Color(0xFF6E6568);
+      effectiveTextColor = PsColors.secondaryInk;
     } else if (effectiveColor == Colors.transparent ||
         effectiveColor == Colors.white ||
+        effectiveColor == PsColors.backgroundColor ||
         effectiveColor == const Color(0xFFFAF7F2)) {
-      effectiveTextColor = const Color(0xFF5C1A2B);
+      effectiveTextColor = PsColors.burgundy;
     } else {
       effectiveTextColor = Colors.white;
     }
 
     return Container(
       width: MediaQuery.of(context).size.width,
-      height: 40,
+      height: 44,
       decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(4), color: effectiveColor),
+          borderRadius: BorderRadius.circular(12), color: effectiveColor),
       child: Material(
         color: effectiveColor,
         type: MaterialType.card,
         clipBehavior: Clip.antiAlias,
         shape: const RoundedRectangleBorder(
-            borderRadius: BorderRadius.all(Radius.circular(PsDimens.space4))),
+            borderRadius: BorderRadius.all(Radius.circular(12))),
         child: InkWell(
           onTap: widget.onPressed as void Function()?,
           highlightColor: PsColors.primary900,
@@ -123,16 +124,17 @@ class _PSButtonWithIconWidgetState extends State<PSButtonWithIconWidget> {
   Widget build(BuildContext context) {
     final bool isDisabled = widget.onPressed == null;
     _color = widget.colorData ?? PsColors.primary500;
-    Color effectiveColor = isDisabled ? const Color(0xFFE8DFE2) : _color!;
+    Color effectiveColor = isDisabled ? PsColors.cardBorderColor : _color!;
 
     if (widget.textColor != null) {
       _textColor = widget.textColor;
     } else if (isDisabled) {
-      _textColor = const Color(0xFF6E6568);
+      _textColor = PsColors.secondaryInk;
     } else if (effectiveColor == Colors.transparent ||
         effectiveColor == Colors.white ||
+        effectiveColor == PsColors.backgroundColor ||
         effectiveColor == const Color(0xFFFAF7F2)) {
-      _textColor = const Color(0xFF5C1A2B);
+      _textColor = PsColors.burgundy;
     } else {
       _textColor = Colors.white;
     }

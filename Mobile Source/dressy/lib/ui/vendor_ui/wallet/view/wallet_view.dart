@@ -9,6 +9,7 @@ import 'package:url_launcher/url_launcher.dart';
 
 import '../../../../config/ps_colors.dart';
 import '../../../../config/ps_config.dart';
+import '../../../../config/ps_theme_data.dart';
 import '../../../../core/vendor/api/common/ps_resource.dart';
 import '../../../../core/vendor/api/common/ps_status.dart';
 import '../../../../core/vendor/api/ps_api_service.dart';
@@ -410,14 +411,11 @@ class _WalletViewState extends State<WalletView> with WidgetsBindingObserver {
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
         ),
-        borderRadius: const BorderRadius.all(Radius.circular(PsDimens.space16)),
-        boxShadow: <BoxShadow>[
-          BoxShadow(
-            color: PsColors.primary500.withValues(alpha: 0.3),
-            blurRadius: 12,
-            offset: const Offset(0, 6),
-          ),
-        ],
+        borderRadius: const BorderRadius.all(Radius.circular(18)),
+        border: Border.all(
+          color: PsColors.primary600,
+          width: 1,
+        ),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -607,14 +605,14 @@ class _WalletViewState extends State<WalletView> with WidgetsBindingObserver {
       padding: const EdgeInsets.all(PsDimens.space14),
       decoration: BoxDecoration(
         color: Utils.isLightMode(context)
-            ? PsColors.achromatic50
-            : PsColors.achromatic700,
-        borderRadius: const BorderRadius.all(Radius.circular(PsDimens.space10)),
+            ? PsColors.surfaceColor
+            : PsColors.achromatic800,
+        borderRadius: const BorderRadius.all(Radius.circular(14)),
         border: Border.all(
           color: isReversal
               ? const Color(0xFFFCA5A5)
               : (Utils.isLightMode(context)
-                  ? PsColors.achromatic100
+                  ? PsColors.cardBorderColor
                   : PsColors.achromatic600),
         ),
       ),
@@ -869,24 +867,38 @@ class _WalletViewState extends State<WalletView> with WidgetsBindingObserver {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
+      backgroundColor: Utils.isLightMode(context)
+          ? PsColors.backgroundColor
+          : PsColors.achromatic900,
       appBar: AppBar(
+        elevation: 0,
+        scrolledUnderElevation: 0,
+        backgroundColor: Utils.isLightMode(context)
+            ? PsColors.backgroundColor
+            : PsColors.achromatic900,
+        iconTheme: IconThemeData(
+          color: Utils.isLightMode(context)
+              ? PsColors.primaryInk
+              : PsColors.achromatic50,
+        ),
         systemOverlayStyle: SystemUiOverlayStyle(
           statusBarIconBrightness: Utils.getBrightnessForAppBar(context),
         ),
         title: Text(
           'home__menu_drawer_wallet'.tr,
-          style: Theme.of(context).textTheme.titleLarge!.copyWith(
-                color: Utils.isLightMode(context)
-                    ? PsColors.achromatic900
-                    : PsColors.achromatic50,
-                fontWeight: FontWeight.w500,
-                fontSize: PsDimens.space18,
-              ),
+          style: editorialSerifStyle(
+            color: Utils.isLightMode(context)
+                ? PsColors.primaryInk
+                : PsColors.achromatic50,
+            fontWeight: FontWeight.w600,
+            fontSize: 19,
+          ),
         ),
       ),
       body: _isLoading
-          ? const Center(child: CircularProgressIndicator())
+          ? Center(child: CircularProgressIndicator(color: PsColors.burgundy))
           : RefreshIndicator(
+              color: PsColors.burgundy,
               onRefresh: _loadWalletData,
               child: ListView(
                 physics: const AlwaysScrollableScrollPhysics(),

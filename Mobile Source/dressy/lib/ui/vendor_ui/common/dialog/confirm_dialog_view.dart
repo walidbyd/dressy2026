@@ -178,11 +178,11 @@ class _NewConfirmDialog extends StatelessWidget {
                     child: OutlinedButton(
                       style: OutlinedButton.styleFrom(
                         backgroundColor: isLight
-                            ? const Color(0xFFF3F4F6)
+                            ? PsColors.surfaceColor
                             : const Color(0xFF374151),
                         side: BorderSide(
                           color: isLight
-                              ? const Color(0xFFE5E7EB)
+                              ? PsColors.cardBorderColor
                               : const Color(0xFF4B5563),
                           width: 1,
                         ),
@@ -209,7 +209,7 @@ class _NewConfirmDialog extends StatelessWidget {
                           fontSize: 14,
                           fontWeight: FontWeight.w600,
                           color: isLight
-                              ? const Color(0xFF374151)
+                              ? PsColors.primaryInk
                               : const Color(0xFFE5E7EB),
                         ),
                       ),

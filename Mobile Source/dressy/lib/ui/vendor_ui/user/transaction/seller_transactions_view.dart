@@ -688,23 +688,16 @@ class _SellerTransactionsViewState extends State<SellerTransactionsView> {
           horizontal: PsDimens.space16, vertical: PsDimens.space6),
       decoration: BoxDecoration(
         color: Utils.isLightMode(context)
-            ? Colors.white
+            ? PsColors.surfaceColor
             : PsColors.achromatic700,
         borderRadius: BorderRadius.circular(14),
         border: Border.all(
           color: isReversal
               ? const Color(0xFFFCA5A5)
               : (Utils.isLightMode(context)
-                  ? const Color(0xFFE5E7EB)
+                  ? PsColors.cardBorderColor
                   : PsColors.achromatic600),
         ),
-        boxShadow: const <BoxShadow>[
-          BoxShadow(
-            color: Color(0x06000000),
-            blurRadius: 6,
-            offset: Offset(0, 2),
-          ),
-        ],
       ),
       child: InkWell(
         borderRadius: BorderRadius.circular(14),
@@ -732,7 +725,7 @@ class _SellerTransactionsViewState extends State<SellerTransactionsView> {
                       fontFamily: 'PlayfairDisplay',
                       fontWeight: FontWeight.bold,
                       fontSize: 14,
-                      color: Color(0xFF5C1A2B),
+                      color: PsColors.burgundy,
                     ),
                   ),
                   const SizedBox(width: 8),
@@ -907,7 +900,7 @@ class _SellerTransactionsViewState extends State<SellerTransactionsView> {
                     Container(
                       height: 24,
                       width: 1,
-                      color: Utils.isLightMode(context) ? const Color(0xFFE5E7EB) : PsColors.achromatic600,
+                      color: Utils.isLightMode(context) ? PsColors.cardBorderColor : PsColors.achromatic600,
                       margin: const EdgeInsets.symmetric(horizontal: 6),
                     ),
                     // Col 2: Commission
@@ -947,7 +940,7 @@ class _SellerTransactionsViewState extends State<SellerTransactionsView> {
                     Container(
                       height: 24,
                       width: 1,
-                      color: Utils.isLightMode(context) ? const Color(0xFFE5E7EB) : PsColors.achromatic600,
+                      color: Utils.isLightMode(context) ? PsColors.cardBorderColor : PsColors.achromatic600,
                       margin: const EdgeInsets.symmetric(horizontal: 6),
                     ),
                     // Col 3: Net réalisé

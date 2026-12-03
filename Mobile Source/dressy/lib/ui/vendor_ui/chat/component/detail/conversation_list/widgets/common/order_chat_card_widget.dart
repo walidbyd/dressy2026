@@ -7,6 +7,7 @@ import 'package:fluttertoast/fluttertoast.dart';
 import 'package:http/http.dart' as http;
 import 'package:provider/provider.dart';
 
+import '../../../../../../../../config/ps_colors.dart';
 import '../../../../../../../../config/ps_config.dart';
 import '../../../../../../../../config/route/route_paths.dart';
 import '../../../../../../../../core/vendor/api/common/ps_resource.dart';
@@ -327,12 +328,12 @@ class _OrderChatCardWidgetState extends State<OrderChatCardWidget> {
                   Container(
                     padding: const EdgeInsets.all(8),
                     decoration: BoxDecoration(
-                      color: const Color(0xFF5C1A2B).withValues(alpha: 0.08),
+                      color: PsColors.primarySoftTint,
                       shape: BoxShape.circle,
                     ),
                     child: const Icon(
                       Icons.local_mall_outlined,
-                      color: Color(0xFF5C1A2B),
+                      color: PsColors.burgundy,
                       size: 20,
                     ),
                   ),
@@ -351,7 +352,7 @@ class _OrderChatCardWidgetState extends State<OrderChatCardWidget> {
                             fontFamily: 'PlayfairDisplay',
                             fontWeight: FontWeight.w700,
                             fontSize: 15,
-                            color: Color(0xFF2D2424),
+                            color: Color(0xFF1C1B1A),
                           ),
                         ),
                         if (dateStr.isNotEmpty)
@@ -359,7 +360,7 @@ class _OrderChatCardWidgetState extends State<OrderChatCardWidget> {
                             dateStr,
                             style: const TextStyle(
                               fontSize: 11,
-                              color: Color(0xFF9E9E9E),
+                              color: Color(0xFF7A756E),
                             ),
                           ),
                       ],
@@ -375,10 +376,10 @@ class _OrderChatCardWidgetState extends State<OrderChatCardWidget> {
                           vertical: 4,
                         ),
                         decoration: BoxDecoration(
-                          color: const Color(0xFFFAF7F2),
+                          color: PsColors.primarySoftTint,
                           borderRadius: BorderRadius.circular(20),
                           border: Border.all(
-                            color: const Color(0xFF5C1A2B).withValues(alpha: 0.3),
+                            color: PsColors.coralBorderTint,
                             width: 1,
                           ),
                         ),
@@ -390,14 +391,14 @@ class _OrderChatCardWidgetState extends State<OrderChatCardWidget> {
                               style: const TextStyle(
                                 fontSize: 12,
                                 fontWeight: FontWeight.bold,
-                                color: Color(0xFF5C1A2B),
+                                color: PsColors.burgundy,
                               ),
                             ),
                             const SizedBox(width: 4),
                             const Icon(
                               Icons.arrow_forward_ios_rounded,
                               size: 10,
-                              color: Color(0xFF5C1A2B),
+                              color: PsColors.burgundy,
                             ),
                           ],
                         ),
@@ -753,8 +754,8 @@ class _OrderChatCardWidgetState extends State<OrderChatCardWidget> {
                       Expanded(
                         child: OutlinedButton.icon(
                           style: OutlinedButton.styleFrom(
-                            foregroundColor: const Color(0xFF5C1A2B),
-                            side: const BorderSide(color: Color(0xFF5C1A2B)),
+                            foregroundColor: PsColors.burgundy,
+                            side: const BorderSide(color: PsColors.burgundy),
                             padding: const EdgeInsets.symmetric(
                                 horizontal: 8, vertical: 10),
                             minimumSize: const Size(0, 42),
@@ -781,7 +782,7 @@ class _OrderChatCardWidgetState extends State<OrderChatCardWidget> {
                       Expanded(
                         child: ElevatedButton.icon(
                           style: ElevatedButton.styleFrom(
-                            backgroundColor: const Color(0xFF5C1A2B),
+                            backgroundColor: PsColors.burgundy,
                             foregroundColor: Colors.white,
                             elevation: 0,
                             padding: const EdgeInsets.symmetric(
@@ -913,7 +914,7 @@ class _OrderChatCardWidgetState extends State<OrderChatCardWidget> {
                   width: double.infinity,
                   child: ElevatedButton.icon(
                     style: ElevatedButton.styleFrom(
-                      backgroundColor: const Color(0xFF5C1A2B),
+                      backgroundColor: PsColors.burgundy,
                       foregroundColor: Colors.white,
                       elevation: 0,
                       shape: RoundedRectangleBorder(

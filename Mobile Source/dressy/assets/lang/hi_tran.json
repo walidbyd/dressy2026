@@ -1143,5 +1143,17 @@
   "home__bottom_app_bar_message": "संदेश",
   "noti__mark_as_read": "पढ़ा हुआ चिह्नित करें",
   "noti__mark_as_unread": "अपठित चिह्नित करें",
-  "noti__delete": "हटाएं"
+  "noti__delete": "हटाएं",
+  "item__sold_badge": "बिक गया",
+  "item_detail__one_size": "फ्री साइज",
+  "item_detail__sold_banner": "यह आइटम बिक चुका है",
+  "item_detail__description": "विवरण",
+  "item_detail__share_text": "Dressy पर यह आइटम देखें!",
+  "order_now": "अभी ऑर्डर करें",
+  "condition": "स्थिति",
+  "size": "आकार",
+  "brand": "ब्रांड",
+  "dashboard__all_items": "सभी आइटम",
+  "new_seller": "नया विक्रेता",
+  "yalidine_delivery_text": "होम डिलीवरी या Yalidine रिले पॉइंट"
 }

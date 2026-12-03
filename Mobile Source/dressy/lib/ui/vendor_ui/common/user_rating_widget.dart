@@ -50,35 +50,35 @@ class UserRatingWidget extends StatelessWidget {
         margin: const EdgeInsets.only(top: 4, bottom: 4),
         padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
         decoration: BoxDecoration(
-          color: const Color(0xFFFBF4F5),
+          color: PsColors.primarySoftTint,
           borderRadius: BorderRadius.circular(12),
-          border: Border.all(color: const Color(0xFFE4A4AB), width: 0.8),
+          border: Border.all(color: PsColors.coralBorderTint, width: 0.8),
         ),
         child: Row(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.center,
           children: <Widget>[
-            const Icon(
+            Icon(
               Icons.star_rounded,
               size: 15,
-              color: Color(0xFF5C1A2B),
+              color: PsColors.burgundy,
             ),
             const SizedBox(width: 4),
             Text(
               formattedRating,
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 12.5,
                 fontWeight: FontWeight.w700,
-                color: Color(0xFF5C1A2B),
+                color: PsColors.burgundy,
               ),
             ),
             const SizedBox(width: 4),
             Text(
               count > 0 ? '($count avis)' : '(Nouveau)',
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 11.5,
                 fontWeight: FontWeight.w500,
-                color: Color(0xFF6E6568),
+                color: PsColors.secondaryInk,
               ),
             ),
           ],

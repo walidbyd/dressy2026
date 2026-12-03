@@ -154,15 +154,24 @@ class _MyOrdersListViewState extends State<MyOrdersListView>
         child: DefaultTabController(
           length: 7,
           child: Scaffold(
+            backgroundColor: Utils.isLightMode(context)
+                ? PsColors.backgroundColor
+                : PsColors.achromatic900,
             appBar: TabBar(
               tabAlignment: TabAlignment.start,
               labelStyle: Theme.of(context)
                   .textTheme
                   .titleMedium!
-                  .copyWith(fontSize: 14, fontWeight: FontWeight.w500),
+                  .copyWith(fontSize: 14, fontWeight: FontWeight.w600),
               isScrollable: true,
-              labelColor: PsColors.primary500,
-              indicatorColor: PsColors.primary500,
+              labelColor: PsColors.burgundy,
+              unselectedLabelColor: Utils.isLightMode(context)
+                  ? PsColors.secondaryInk
+                  : PsColors.text400,
+              indicatorColor: PsColors.burgundy,
+              dividerColor: Utils.isLightMode(context)
+                  ? PsColors.cardBorderColor
+                  : PsColors.achromatic700,
               indicatorSize: TabBarIndicatorSize.tab,
               tabs: <Widget>[
                 CustomOrderTabWidget(text: 'order_all'.tr),

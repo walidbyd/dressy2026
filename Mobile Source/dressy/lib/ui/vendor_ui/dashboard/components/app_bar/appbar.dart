@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 import '../../../../../../config/ps_colors.dart';
+import '../../../../../../config/ps_theme_data.dart';
 import '../../../../../../core/vendor/constant/ps_constants.dart';
 
 import '../../../../../config/route/route_paths.dart';
@@ -41,15 +42,17 @@ class DashboardAppBar extends StatelessWidget implements PreferredSizeWidget {
             ? valueHolder.locationTownshipName
             : 'Alger, DZ');
 
+    final bool isLight = Utils.isLightMode(context);
+
     return AppBar(
-      backgroundColor: Theme.of(context).scaffoldBackgroundColor,
+      backgroundColor:
+          isLight ? PsColors.backgroundColor : Theme.of(context).scaffoldBackgroundColor,
+      scrolledUnderElevation: 0,
       leading: isHome
           ? Builder(
               builder: (BuildContext ctx) => IconButton(
                 icon: const Icon(Icons.menu),
-                color: Utils.isLightMode(context)
-                    ? PsColors.achromatic900
-                    : PsColors.achromatic50,
+                color: isLight ? PsColors.primaryInk : PsColors.achromatic50,
                 onPressed: () {
                   Scaffold.of(ctx).openDrawer();
                 },
@@ -66,11 +69,11 @@ class DashboardAppBar extends StatelessWidget implements PreferredSizeWidget {
             )
           : Text(
               appBarTitleName == '' ? appBarTitle : appBarTitleName,
-              style: Theme.of(context).textTheme.titleLarge!.copyWith(
-                  fontWeight: FontWeight.bold,
-                  color: Utils.isLightMode(context)
-                      ? PsColors.achromatic900
-                      : PsColors.achromatic50),
+              style: editorialSerifStyle(
+                fontSize: 19,
+                fontWeight: FontWeight.w600,
+                color: isLight ? PsColors.primaryInk : PsColors.achromatic50,
+              ),
             ),
       titleSpacing: isHome ? 0 : 0,
       elevation: 0,
@@ -153,10 +156,14 @@ class DashboardAppBar extends StatelessWidget implements PreferredSizeWidget {
                       padding: const EdgeInsets.symmetric(
                           horizontal: 10, vertical: 6),
                       decoration: BoxDecoration(
-                        color: PsColors.burgundy.withValues(alpha: 0.10),
+                        color: isLight
+                            ? PsColors.primarySoftTint
+                            : PsColors.burgundy.withValues(alpha: 0.2),
                         borderRadius: BorderRadius.circular(20),
                         border: Border.all(
-                          color: PsColors.burgundy.withValues(alpha: 0.35),
+                          color: isLight
+                              ? PsColors.coralBorderTint
+                              : PsColors.burgundy.withValues(alpha: 0.45),
                         ),
                       ),
                       child: const Row(

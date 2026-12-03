@@ -140,6 +140,7 @@ class PsDynamicWidget extends StatelessWidget {
           animationController: animationController!,
           isGrid: isGrid,
           scrollController: scrollController,
+          useDirectHeroTag: true,
         ),        
         PsWidgetConst.related_product_list: CustomRelatedProductListWidget(),
         PsWidgetConst.product_expandable_appbar: CustomProductExpandableAppbar(

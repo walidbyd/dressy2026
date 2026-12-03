@@ -190,9 +190,9 @@ class _LatestVendorListWidgetState extends State<LatestVendorListWidget> {
               children: <Widget>[
                 // Gradient Story Ring in brand coral if has stories, else thin coral border
                 Container(
-                  width: 64,
-                  height: 64,
-                  padding: const EdgeInsets.all(2.5),
+                  width: 62,
+                  height: 62,
+                  padding: const EdgeInsets.all(2),
                   decoration: BoxDecoration(
                     shape: BoxShape.circle,
                     gradient: hasStories
@@ -225,15 +225,15 @@ class _LatestVendorListWidgetState extends State<LatestVendorListWidget> {
                           ? PsNetworkCircleImage(
                               photoKey: '',
                               imagePath: myAvatarPath,
-                              width: 56,
-                              height: 56,
+                              width: 54,
+                              height: 54,
                               boxfit: BoxFit.cover,
                             )
                           : (myAvatarUrl.isNotEmpty
                               ? CachedNetworkImage(
                                   imageUrl: myAvatarUrl,
-                                  width: 56,
-                                  height: 56,
+                                  width: 54,
+                                  height: 54,
                                   memCacheWidth: 168,
                                   memCacheHeight: 168,
                                   fit: BoxFit.cover,
@@ -355,9 +355,9 @@ class _LatestVendorListWidgetState extends State<LatestVendorListWidget> {
               children: <Widget>[
                 // Coral gradient ring for active stories, neutral border for vendors without stories
                 Container(
-                  width: 64,
-                  height: 64,
-                  padding: const EdgeInsets.all(2.5),
+                  width: 62,
+                  height: 62,
+                  padding: const EdgeInsets.all(2),
                   decoration: BoxDecoration(
                     shape: BoxShape.circle,
                     gradient: hasActiveStories
@@ -374,7 +374,7 @@ class _LatestVendorListWidgetState extends State<LatestVendorListWidget> {
                         ? null
                         : Border.all(
                             color: Utils.isLightMode(context)
-                                ? PsColors.achromatic200
+                                ? PsColors.cardBorderColor
                                 : PsColors.achromatic700,
                             width: 1.5,
                           ),
@@ -392,8 +392,8 @@ class _LatestVendorListWidgetState extends State<LatestVendorListWidget> {
                           ? PsNetworkCircleImage(
                               photoKey: '',
                               imagePath: avatarPath,
-                              width: 56,
-                              height: 56,
+                              width: 54,
+                              height: 54,
                               boxfit: BoxFit.cover,
                             )
                           : const Icon(

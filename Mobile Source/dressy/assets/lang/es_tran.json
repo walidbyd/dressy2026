@@ -1143,5 +1143,17 @@
   "home__bottom_app_bar_message": "Mensajes",
   "noti__mark_as_read": "Marcar como leído",
   "noti__mark_as_unread": "Marcar como no leído",
-  "noti__delete": "Eliminar"
+  "noti__delete": "Eliminar",
+  "item__sold_badge": "Vendido",
+  "item_detail__one_size": "Talla única",
+  "item_detail__sold_banner": "Este artículo se ha vendido",
+  "item_detail__description": "Descripción",
+  "item_detail__share_text": "¡Descubre este artículo en Dressy!",
+  "order_now": "Pedir ahora",
+  "condition": "Estado",
+  "size": "Talla",
+  "brand": "Marca",
+  "dashboard__all_items": "Todos los artículos",
+  "new_seller": "Nuevo vendedor",
+  "yalidine_delivery_text": "Entrega a domicilio o Punto de Recogida Yalidine"
 }

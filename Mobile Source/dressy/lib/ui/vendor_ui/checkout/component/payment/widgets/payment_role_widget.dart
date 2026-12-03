@@ -21,13 +21,22 @@ class PaymentRoleWidget extends StatelessWidget {
   final void Function(int?)? onChanged;
   @override
   Widget build(BuildContext context) {
+    final bool isLight = Utils.isLightMode(context);
     return Container(
       margin: const EdgeInsets.only(top: PsDimens.space10),
       decoration: BoxDecoration(
-        color: Utils.isLightMode(context)? PsColors.achromatic50: PsColors.achromatic700,
+        color: isSelected
+            ? (isLight
+                ? PsColors.primarySoftTint
+                : PsColors.burgundy.withValues(alpha: 0.18))
+            : (isLight ? PsColors.surfaceColor : PsColors.achromatic800),
         border: Border.all(
-            color: isSelected ? PsColors.primary500 : PsColors.achromatic100),
-        borderRadius: BorderRadius.circular(PsDimens.space4),
+          color: isSelected
+              ? PsColors.burgundy
+              : (isLight ? PsColors.cardBorderColor : PsColors.achromatic700),
+          width: isSelected ? 1.5 : 1.0,
+        ),
+        borderRadius: BorderRadius.circular(14),
       ),
       child: RadioListTile<int>(
           contentPadding: const EdgeInsets.only(

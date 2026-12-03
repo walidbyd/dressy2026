@@ -1143,5 +1143,17 @@
   "home__bottom_app_bar_message": "Mesej",
   "noti__mark_as_read": "Tanda sebagai dibaca",
   "noti__mark_as_unread": "Tanda sebagai belum dibaca",
-  "noti__delete": "Padam"
+  "noti__delete": "Padam",
+  "item__sold_badge": "Terjual",
+  "item_detail__one_size": "Satu Saiz",
+  "item_detail__sold_banner": "Item ini telah terjual",
+  "item_detail__description": "Penerangan",
+  "item_detail__share_text": "Lihat item ini di Dressy!",
+  "order_now": "Pesan Sekarang",
+  "condition": "Keadaan",
+  "size": "Saiz",
+  "brand": "Jenama",
+  "dashboard__all_items": "Semua Item",
+  "new_seller": "Penjual Baharu",
+  "yalidine_delivery_text": "Penghantaran ke rumah atau Titik Pengambilan Yalidine"
 }

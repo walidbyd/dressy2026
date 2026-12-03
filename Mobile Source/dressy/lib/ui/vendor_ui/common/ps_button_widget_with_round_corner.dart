@@ -62,7 +62,7 @@ class _PSButtonWidgetRoundCornerState extends State<PSButtonWidgetRoundCorner> {
       height: widget.height ?? 46,
       decoration: BoxDecoration(
         borderRadius: const BorderRadius.all(
-          Radius.circular(4.0),
+          Radius.circular(12.0),
         ),
         color: effectiveColor,
       ),
@@ -72,10 +72,10 @@ class _PSButtonWidgetRoundCornerState extends State<PSButtonWidgetRoundCorner> {
         clipBehavior: Clip.antiAlias,
         shape: RoundedRectangleBorder(
             side: widget.hasBorder
-                ? const BorderSide(color: Color(0xFFD8C7CC), width: 1.0)
+                ? BorderSide(color: PsColors.cardBorderColor, width: 1.0)
                 : BorderSide.none,
             borderRadius:
-                const BorderRadius.all(Radius.circular(PsDimens.space4))),
+                const BorderRadius.all(Radius.circular(12.0))),
         child: InkWell(
           onTap: widget.onPressed as void Function()?,
           highlightColor: PsColors.primary900,
@@ -279,10 +279,10 @@ class _PSButtonWidgetWithIconRoundCornerState
             side: BorderSide(
                 color: effectiveColor == Colors.white ||
                         effectiveColor == Colors.transparent
-                    ? const Color(0xFFD8C7CC)
+                    ? PsColors.cardBorderColor
                     : Colors.transparent),
             borderRadius:
-                const BorderRadius.all(Radius.circular(PsDimens.space8))),
+                const BorderRadius.all(Radius.circular(12.0))),
         child: InkWell(
           onTap: widget.onPressed as void Function()?,
           highlightColor: PsColors.primary900,
@@ -355,27 +355,28 @@ class _PSButtonWidgetWithIconRoundCorner2State
     final bool isDisabled = widget.onPressed == null;
     _color = widget.colorData ?? Colors.white;
     final Color effectiveColor =
-        isDisabled ? const Color(0xFFE8DFE2) : _color!;
+        isDisabled ? PsColors.cardBorderColor : _color!;
 
     final Color effectiveTextColor = isDisabled
-        ? const Color(0xFF6E6568)
+        ? PsColors.secondaryInk
         : (effectiveColor == Colors.white ||
+                effectiveColor == PsColors.backgroundColor ||
                 effectiveColor == const Color(0xFFFAF7F2) ||
                 effectiveColor == Colors.transparent
-            ? const Color(0xFF1E191B)
+            ? PsColors.primaryInk
             : Colors.white);
 
     _iconColor = widget.iconColor ??
         (effectiveTextColor == Colors.white
             ? Colors.white
-            : const Color(0xFFED7768));
+            : PsColors.burgundy);
 
     return Container(
       width: MediaQuery.of(context).size.width,
       height: 44,
       decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(4),
-        border: Border.all(color: const Color(0xFFD8C7CC)),
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: PsColors.cardBorderColor),
         color: effectiveColor,
       ),
       child: Material(
@@ -477,8 +478,8 @@ class _PSButtonWidgetWithIconRoundCorner3State
       width: widget.width,
       height: 44,
       decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(4),
-        border: Border.all(color: const Color(0xFFD8C7CC)),
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: PsColors.cardBorderColor),
         color: effectiveColor,
       ),
       child: Material(

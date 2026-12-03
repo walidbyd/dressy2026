@@ -1143,5 +1143,17 @@
   "home__bottom_app_bar_message": "Mesajlar",
   "noti__mark_as_read": "Okundu olarak işaretle",
   "noti__mark_as_unread": "Okunmadı olarak işaretle",
-  "noti__delete": "Sil"
+  "noti__delete": "Sil",
+  "item__sold_badge": "Satıldı",
+  "item_detail__one_size": "Tek Beden",
+  "item_detail__sold_banner": "Bu ürün satıldı",
+  "item_detail__description": "Açıklama",
+  "item_detail__share_text": "Dressy’de bu ürüne göz at!",
+  "order_now": "Şimdi Sipariş Ver",
+  "condition": "Durum",
+  "size": "Beden",
+  "brand": "Marka",
+  "dashboard__all_items": "Tüm Ürünler",
+  "new_seller": "Yeni Satıcı",
+  "yalidine_delivery_text": "Eve teslimat veya Yalidine Teslim Noktası"
 }

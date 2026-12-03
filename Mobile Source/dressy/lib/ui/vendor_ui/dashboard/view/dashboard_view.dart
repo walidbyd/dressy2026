@@ -283,7 +283,7 @@ class _HomeViewState extends State<DashboardView>
     if (itemId != null && itemId.isNotEmpty) {
       final ProductDetailIntentHolder holder = ProductDetailIntentHolder(
         productId: itemId,
-        heroTagImage: '-1' + itemId + PsConst.HERO_TAG__IMAGE,
+        heroTagImage: 'hero-image-$itemId',
         heroTagTitle: '-1' + itemId + PsConst.HERO_TAG__TITLE,
       );
       Navigator.pushNamed(context, RoutePaths.productDetail, arguments: holder);

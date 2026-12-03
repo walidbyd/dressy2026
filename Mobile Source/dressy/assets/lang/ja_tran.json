@@ -1143,5 +1143,17 @@
   "home__bottom_app_bar_message": "メッセージ",
   "noti__mark_as_read": "既読にする",
   "noti__mark_as_unread": "未読にする",
-  "noti__delete": "削除"
+  "noti__delete": "削除",
+  "item__sold_badge": "売り切れ",
+  "item_detail__one_size": "フリーサイズ",
+  "item_detail__sold_banner": "この商品は売却済みです",
+  "item_detail__description": "説明",
+  "item_detail__share_text": "Dressyでこのアイテムをチェックしよう！",
+  "order_now": "今すぐ注文",
+  "condition": "状態",
+  "size": "サイズ",
+  "brand": "ブランド",
+  "dashboard__all_items": "すべてのアイテム",
+  "new_seller": "新規出品者",
+  "yalidine_delivery_text": "自宅配送またはYalidine受取ポイント"
 }

@@ -15,13 +15,16 @@ import '../../../../../common/ps_admob_native_widget.dart';
 
 class ItemListView extends StatefulWidget {
   const ItemListView({
-      Key? key, required this.animationController,
-      required this.isGrid,
-      required this.scrollController })
-      : super(key: key);
+    Key? key,
+    required this.animationController,
+    required this.isGrid,
+    required this.scrollController,
+    this.useDirectHeroTag = false,
+  }) : super(key: key);
   final AnimationController animationController;
   final bool isGrid;
   final ScrollController scrollController;
+  final bool useDirectHeroTag;
 
   @override
   State<ItemListView> createState() => _ItemListViewState();
@@ -87,13 +90,13 @@ class _ItemListViewState extends State<ItemListView>
         );
       } else {
         return SliverPadding(
-          padding: const EdgeInsets.symmetric(horizontal: PsDimens.space12),
+          padding: const EdgeInsets.symmetric(horizontal: 14.0),
           sliver:  SliverGrid(
             gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
                 crossAxisCount: 2,
-                crossAxisSpacing: 10,
-                mainAxisSpacing: 10,
-                childAspectRatio: 0.58),
+                crossAxisSpacing: 12,
+                mainAxisSpacing: 12,
+                childAspectRatio: 0.57),
             delegate: SliverChildBuilderDelegate(
               (BuildContext context, int index) {
                 if (!isLoading &&
@@ -105,6 +108,7 @@ class _ItemListViewState extends State<ItemListView>
                    CustomProductVeticalListItem(
                     isLoading: isLoading,
                     coreTagKey: _provider.hashCode.toString(),
+                    useDirectHeroTag: widget.useDirectHeroTag,
                     product: isLoading
                         ? Product()
                         : _provider.productList.data![index],

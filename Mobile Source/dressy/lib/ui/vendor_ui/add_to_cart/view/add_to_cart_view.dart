@@ -7,6 +7,7 @@ import '../../../../../core/vendor/db/common/ps_data_source_manager.dart';
 
 import '../../../../config/ps_colors.dart';
 import '../../../../config/ps_config.dart';
+import '../../../../config/ps_theme_data.dart';
 import '../../../../config/route/route_paths.dart';
 import '../../../../core/vendor/constant/ps_dimens.dart';
 import '../../../../core/vendor/provider/add_to_cart/add_to_cart_provider.dart';
@@ -106,8 +107,30 @@ class _AddToCartViewState extends State<AddToCartView>
           _requestPop();
         },
         child: Scaffold(
+          backgroundColor: Utils.isLightMode(context)
+              ? PsColors.backgroundColor
+              : PsColors.achromatic900,
           appBar: AppBar(
-            title: Text('shopping_cart'.tr),
+            elevation: 0,
+            scrolledUnderElevation: 0,
+            backgroundColor: Utils.isLightMode(context)
+                ? PsColors.backgroundColor
+                : PsColors.achromatic900,
+            iconTheme: IconThemeData(
+              color: Utils.isLightMode(context)
+                  ? PsColors.primaryInk
+                  : PsColors.achromatic50,
+            ),
+            title: Text(
+              'shopping_cart'.tr,
+              style: editorialSerifStyle(
+                fontSize: 19,
+                fontWeight: FontWeight.w600,
+                color: Utils.isLightMode(context)
+                    ? PsColors.primaryInk
+                    : PsColors.achromatic50,
+              ),
+            ),
           ),
           body: Consumer2<AddToCartProvider, VendorUserDetailProvider>(
             builder: (_, AddToCartProvider provider,

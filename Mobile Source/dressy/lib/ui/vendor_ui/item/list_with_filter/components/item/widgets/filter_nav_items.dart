@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../../../../../../../config/ps_colors.dart';
+import '../../../../../../../config/ps_theme_data.dart';
 import '../../../../../../../config/route/route_paths.dart';
 import '../../../../../../../core/vendor/constant/ps_constants.dart';
 import '../../../../../../../core/vendor/constant/ps_dimens.dart';
@@ -9,6 +10,7 @@ import '../../../../../../../core/vendor/provider/language/app_localization_prov
 import '../../../../../../../core/vendor/provider/product/search_product_provider.dart';
 import '../../../../../../../core/vendor/utils/utils.dart';
 import '../../../../../../../core/vendor/viewobject/entry_product_relation.dart';
+import '../../../../../../../core/vendor/viewobject/holder/intent_holder/all_search_intent_holder.dart';
 import '../../../../../../../core/vendor/viewobject/holder/product_parameter_holder.dart';
 import '../../../../../../custom_ui/item/list_with_filter/components/item/widgets/category_icon.dart';
 import '../../../../../../custom_ui/item/list_with_filter/components/item/widgets/filter_icon.dart';
@@ -49,19 +51,88 @@ class _FilterNavItemsState extends State<FilterNavItems> {
             searchProductProvider.productParameterHolder.orderBy ==
                 PsConst.FILTERING_PRICE;
 
+    final bool isLight = Utils.isLightMode(context);
+
     return Container(
-      color: Utils.isLightMode(context)
-          ? PsColors.backgroundColor
-          : PsColors.achromatic900,
+      color: isLight ? PsColors.backgroundColor : PsColors.achromatic900,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: <Widget>[
-          // Section Title: Bold "All Items"
+          // Rounded editorial search pill above "Tous les articles"
+          Padding(
+            padding: const EdgeInsets.fromLTRB(
+              PsDimens.space16,
+              PsDimens.space8,
+              PsDimens.space16,
+              PsDimens.space4,
+            ),
+            child: InkWell(
+              borderRadius: BorderRadius.circular(24),
+              onTap: () {
+                Navigator.pushNamed(
+                  context,
+                  RoutePaths.allSearchResult,
+                  arguments: AllSearchIntentHolder(
+                    keyword: '',
+                    dropdownKey: PsConst.ALL,
+                    dropdownValue: 'all_search__all'.tr,
+                  ),
+                );
+              },
+              child: Container(
+                height: 44,
+                padding: const EdgeInsets.symmetric(horizontal: 14),
+                decoration: BoxDecoration(
+                  color:
+                      isLight ? PsColors.surfaceColor : PsColors.achromatic800,
+                  borderRadius: BorderRadius.circular(24),
+                  border: Border.all(
+                    color: isLight
+                        ? PsColors.searchBorderColor
+                        : PsColors.achromatic700,
+                    width: 1,
+                  ),
+                ),
+                child: Row(
+                  children: <Widget>[
+                    Icon(
+                      Icons.search_rounded,
+                      size: 20,
+                      color: isLight
+                          ? PsColors.secondaryInk
+                          : PsColors.text400,
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: Text(
+                        'home__bottom_app_bar_search'.tr,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontSize: 14,
+                          fontWeight: FontWeight.w400,
+                          color: isLight
+                              ? PsColors.secondaryInk
+                              : PsColors.text400,
+                        ),
+                      ),
+                    ),
+                    Icon(
+                      Icons.tune_rounded,
+                      size: 18,
+                      color: isLight ? PsColors.secondaryInk : PsColors.text400,
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+          // Editorial serif section title: "Tous les articles"
           Padding(
             padding: const EdgeInsets.only(
               left: PsDimens.space16,
               right: PsDimens.space16,
-              top: PsDimens.space12,
+              top: PsDimens.space10,
               bottom: PsDimens.space8,
             ),
             child: Text(
@@ -69,13 +140,11 @@ class _FilterNavItemsState extends State<FilterNavItems> {
                       'dashboard__all_items'.tr != 'dashboard__all_items'
                   ? 'dashboard__all_items'.tr
                   : 'Tous les articles',
-              style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                    fontWeight: FontWeight.bold,
-                    fontSize: 20,
-                    color: Utils.isLightMode(context)
-                        ? PsColors.text900
-                        : PsColors.text50,
-                  ),
+              style: editorialSerifStyle(
+                fontWeight: FontWeight.w700,
+                fontSize: 22,
+                color: isLight ? PsColors.primaryInk : PsColors.text50,
+              ),
             ),
           ),
           // Horizontal Pill Filter Bar
@@ -286,19 +355,19 @@ class _FilterNavItemsState extends State<FilterNavItems> {
       onTap: onTap,
       borderRadius: BorderRadius.circular(20),
       child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
+        padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 7.5),
         decoration: BoxDecoration(
           color: isActive
               ? (isLight
-                  ? PsColors.burgundy.withValues(alpha: 0.1)
-                  : PsColors.burgundy.withValues(alpha: 0.3))
-              : (isLight ? Colors.white : PsColors.achromatic800),
+                  ? PsColors.primarySoftTint
+                  : PsColors.burgundy.withValues(alpha: 0.28))
+              : (isLight ? PsColors.surfaceColor : PsColors.achromatic800),
           borderRadius: BorderRadius.circular(20),
           border: Border.all(
             color: isActive
                 ? PsColors.burgundy
                 : (isLight ? PsColors.cardBorderColor : PsColors.achromatic700),
-            width: isActive ? 1.4 : 1.0,
+            width: isActive ? 1.3 : 1.0,
           ),
         ),
         child: Row(
@@ -309,7 +378,7 @@ class _FilterNavItemsState extends State<FilterNavItems> {
               size: 15,
               color: isActive
                   ? PsColors.burgundy
-                  : (isLight ? PsColors.text700 : PsColors.text200),
+                  : (isLight ? PsColors.secondaryInk : PsColors.text200),
             ),
             const SizedBox(width: 5),
             Text(
@@ -319,7 +388,7 @@ class _FilterNavItemsState extends State<FilterNavItems> {
                 fontWeight: isActive ? FontWeight.w600 : FontWeight.w500,
                 color: isActive
                     ? PsColors.burgundy
-                    : (isLight ? PsColors.text800 : PsColors.text100),
+                    : (isLight ? PsColors.primaryInk : PsColors.text100),
               ),
             ),
             if (isActive && onClear != null) ...<Widget>[
@@ -659,13 +728,13 @@ class _FilterNavItemsState extends State<FilterNavItems> {
                           borderRadius: BorderRadius.circular(12),
                           borderSide: BorderSide(
                             color: Utils.isLightMode(context)
-                                ? const Color(0xFFE5E7EB)
+                                ? PsColors.searchBorderColor
                                 : PsColors.achromatic700,
                           ),
                         ),
                         filled: true,
                         fillColor: Utils.isLightMode(context)
-                            ? const Color(0xFFF9FAFB)
+                            ? PsColors.backgroundColor
                             : PsColors.achromatic800,
                       ),
                       onChanged: (String val) {

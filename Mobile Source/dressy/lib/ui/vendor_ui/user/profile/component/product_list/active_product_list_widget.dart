@@ -50,16 +50,16 @@ class ActiveProductListWidget extends StatelessWidget {
                     if (itemCount > 0)
                       Padding(
                         padding: const EdgeInsets.symmetric(
-                            horizontal: 12.0, vertical: 8.0),
+                            horizontal: 14.0, vertical: 8.0),
                         child: GridView.builder(
                           shrinkWrap: true,
                           physics: const NeverScrollableScrollPhysics(),
                           gridDelegate:
                               const SliverGridDelegateWithFixedCrossAxisCount(
                             crossAxisCount: 2,
-                            crossAxisSpacing: 10.0,
-                            mainAxisSpacing: 10.0,
-                            childAspectRatio: 0.58,
+                            crossAxisSpacing: 12.0,
+                            mainAxisSpacing: 12.0,
+                            childAspectRatio: 0.57,
                           ),
                           itemCount: itemCount,
                           itemBuilder: (BuildContext context, int index) {

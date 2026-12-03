@@ -1143,5 +1143,17 @@
   "home__bottom_app_bar_message": "ข้อความ",
   "noti__mark_as_read": "ทำเครื่องหมายว่าอ่านแล้ว",
   "noti__mark_as_unread": "ทำเครื่องหมายว่ายังไม่อ่าน",
-  "noti__delete": "ลบ"
+  "noti__delete": "ลบ",
+  "item__sold_badge": "ขายแล้ว",
+  "item_detail__one_size": "ฟรีไซส์",
+  "item_detail__sold_banner": "สินค้านี้ขายแล้ว",
+  "item_detail__description": "รายละเอียด",
+  "item_detail__share_text": "ดูสินค้านี้บน Dressy!",
+  "order_now": "สั่งซื้อเลย",
+  "condition": "สภาพ",
+  "size": "ขนาด",
+  "brand": "แบรนด์",
+  "dashboard__all_items": "สินค้าทั้งหมด",
+  "new_seller": "ผู้ขายใหม่",
+  "yalidine_delivery_text": "จัดส่งถึงบ้านหรือจุดรับพัสดุ Yalidine"
 }

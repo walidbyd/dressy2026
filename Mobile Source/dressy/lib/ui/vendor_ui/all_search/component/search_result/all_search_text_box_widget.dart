@@ -85,10 +85,17 @@ class _AllSearchTextBoxWidgetState extends State<AllSearchTextBoxWidget> {
               ),
               border: InputBorder.none,
               hintText: 'home__bottom_app_bar_search'.tr,
+              hintStyle: TextStyle(
+                color: Utils.isLightMode(context)
+                    ? PsColors.secondaryInk
+                    : PsColors.text400,
+              ),
               prefixIcon: InkWell(
                   child: Icon(
                     Icons.search,
-                    color: PsColors.text600,
+                    color: Utils.isLightMode(context)
+                        ? PsColors.secondaryInk
+                        : PsColors.text300,
                   ),
                   onTap: () {
                     if (widget.onSearch != null) {
@@ -126,9 +133,15 @@ class _AllSearchTextBoxWidgetState extends State<AllSearchTextBoxWidget> {
           height: PsDimens.space44,
           decoration: BoxDecoration(
             color: Utils.isLightMode(context)
-                ? PsColors.text50
+                ? PsColors.surfaceColor
                 : PsColors.achromatic900,
-            borderRadius: BorderRadius.circular(PsDimens.space8),
+            borderRadius: BorderRadius.circular(24),
+            border: Border.all(
+              color: Utils.isLightMode(context)
+                  ? PsColors.searchBorderColor
+                  : PsColors.achromatic700,
+              width: 1,
+            ),
           ),
           child: Row(
             children: <Widget>[

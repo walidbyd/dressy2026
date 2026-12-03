@@ -6,6 +6,7 @@ import 'package:provider/provider.dart';
 import 'package:share_plus/share_plus.dart';
 
 import '../../../../../config/ps_colors.dart';
+import '../../../../../config/ps_theme_data.dart';
 import '../../../../../config/route/route_paths.dart';
 import '../../../../../core/vendor/api/common/ps_resource.dart';
 import '../../../../../core/vendor/api/common/ps_status.dart';
@@ -28,6 +29,7 @@ import '../../../../../core/vendor/viewobject/common/ps_value_holder.dart';
 import '../../../../../core/vendor/viewobject/default_photo.dart';
 import '../../../../../core/vendor/viewobject/holder/billing_address_holder.dart';
 import '../../../../../core/vendor/viewobject/holder/favourite_parameter_holder.dart';
+import '../../../../../core/vendor/viewobject/holder/intent_holder/chat_history_intent_holder.dart';
 import '../../../../../core/vendor/viewobject/holder/intent_holder/user_intent_holder.dart';
 import '../../../../../core/vendor/viewobject/holder/intent_holder/vendor_user_intent_holder.dart';
 import '../../../../../core/vendor/viewobject/holder/request_path_holder.dart';
@@ -46,14 +48,17 @@ import '../../../common/ps_ui_widget.dart';
 import '../../../sort_widget/ps_dynamic_provider.dart';
 
 class ProductDetailView extends StatefulWidget {
-  const ProductDetailView(
-      {required this.productId,
-      required this.heroTagImage,
-      required this.heroTagTitle});
+  const ProductDetailView({
+    required this.productId,
+    required this.heroTagImage,
+    required this.heroTagTitle,
+    this.initialProduct,
+  });
 
   final String? productId;
   final String? heroTagImage;
   final String? heroTagTitle;
+  final Product? initialProduct;
 
   @override
   ProductDetailState<ProductDetailView> createState() =>
@@ -65,6 +70,8 @@ class ProductDetailState<T extends ProductDetailView>
   RelatedProductProvider? relatedProductProvider;
   PsValueHolder? psValueHolder;
   AnimationController? animationController;
+  late final Animation<double> _contentFadeAnimation;
+  late final Animation<Offset> _contentSlideAnimation;
   final ScrollController scrollController = ScrollController();
   final PageController _pageController = PageController();
   int _currentImageIndex = 0;
@@ -80,7 +87,20 @@ class ProductDetailState<T extends ProductDetailView>
     super.initState();
     animationController = AnimationController(
       vsync: this,
-      duration: const Duration(milliseconds: 500),
+      duration: const Duration(milliseconds: 380),
+    );
+    _contentFadeAnimation = CurvedAnimation(
+      parent: animationController!,
+      curve: const Interval(0.15, 1.0, curve: Curves.easeOut),
+    );
+    _contentSlideAnimation = Tween<Offset>(
+      begin: const Offset(0, 0.04),
+      end: Offset.zero,
+    ).animate(
+      CurvedAnimation(
+        parent: animationController!,
+        curve: const Interval(0.15, 1.0, curve: Curves.easeOutCubic),
+      ),
     );
   }
 
@@ -316,6 +336,81 @@ class ProductDetailState<T extends ProductDetailView>
     );
   }
 
+  Widget _buildEditorialSpecPill(
+    BuildContext context, {
+    required String label,
+    required String value,
+    required bool isLight,
+  }) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 7),
+      decoration: BoxDecoration(
+        color: isLight ? PsColors.surfaceColor : PsColors.achromatic800,
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(
+          color: isLight ? PsColors.cardBorderColor : PsColors.achromatic700,
+        ),
+      ),
+      child: RichText(
+        text: TextSpan(
+          style: DefaultTextStyle.of(context).style.copyWith(fontSize: 12.5),
+          children: <InlineSpan>[
+            TextSpan(
+              text: '$label · ',
+              style: TextStyle(
+                fontWeight: FontWeight.w500,
+                color: isLight ? PsColors.secondaryInk : PsColors.text400,
+              ),
+            ),
+            TextSpan(
+              text: value,
+              style: TextStyle(
+                fontWeight: FontWeight.w600,
+                color: isLight ? PsColors.primaryInk : PsColors.achromatic100,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  void _onOpenSellerChat(
+      BuildContext context, Product product, PsValueHolder psValueHolder) {
+    if (Utils.isLoginUserEmpty(psValueHolder)) {
+      Navigator.pushNamed(context, RoutePaths.login_container);
+      return;
+    }
+    if (product.vendorUser?.isVendorUser == true &&
+        product.vendorUser?.expiredStatus == PsConst.EXPIRED_NOTI) {
+      return;
+    }
+    final String sellerName = (product.vendorUser?.name != null &&
+            product.vendorUser!.name!.isNotEmpty)
+        ? product.vendorUser!.name!
+        : (product.user?.userName ?? 'Vendeur Dressy');
+    final String? sellerAvatar =
+        (product.vendorUser?.logo?.imgPath != null &&
+                product.vendorUser!.logo!.imgPath!.isNotEmpty)
+            ? product.vendorUser!.logo!.imgPath
+            : product.user?.userCoverPhoto;
+    Utils.navigateOnUserVerificationView(context, () async {
+      Navigator.pushNamed(
+        context,
+        RoutePaths.chatView,
+        arguments: ChatHistoryIntentHolder(
+          chatFlag: PsConst.CHAT_FROM_SELLER,
+          itemId: product.id,
+          buyerUserId: psValueHolder.loginUserId,
+          sellerUserId: product.addedUserId,
+          userCoverPhoto: sellerAvatar ?? '',
+          userName: sellerName,
+          itemDetail: product,
+        ),
+      );
+    });
+  }
+
   Widget _buildBottomCTA(
       BuildContext context,
       Product product,
@@ -324,79 +419,128 @@ class ProductDetailState<T extends ProductDetailView>
       PsValueHolder psValueHolder) {
     final bool isOwner = Utils.isOwnerItem(psValueHolder, product);
     final bool isSoldOut = product.isSoldOutItem;
+    final bool isLight = Utils.isLightMode(context);
 
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 12.0),
       decoration: BoxDecoration(
-        color: Utils.isLightMode(context) ? Colors.white : PsColors.achromatic900,
+        color: isLight ? PsColors.surfaceColor : PsColors.achromatic900,
         border: Border(
           top: BorderSide(
-            color: Utils.isLightMode(context)
-                ? PsColors.achromatic100
-                : PsColors.achromatic700,
+            color: isLight ? PsColors.cardBorderColor : PsColors.achromatic700,
             width: 1,
           ),
         ),
-        boxShadow: <BoxShadow>[
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.05),
-            blurRadius: 10,
-            offset: const Offset(0, -2),
-          ),
-        ],
       ),
       child: SafeArea(
         top: false,
         child: isOwner
-            ? CustomOwnerActionButtonsWidget()
+            ? (itemDetailProvider.hasData
+                ? CustomOwnerActionButtonsWidget()
+                : const SizedBox(height: 48))
             : isSoldOut
                 ? Container(
                     width: double.infinity,
                     height: 48,
                     decoration: BoxDecoration(
-                      color: const Color(0xFFF3F4F6),
+                      color: isLight
+                          ? PsColors.primarySoftTint
+                          : PsColors.achromatic800,
                       borderRadius: BorderRadius.circular(14),
+                      border: Border.all(
+                        color: isLight
+                            ? PsColors.coralBorderTint
+                            : PsColors.achromatic700,
+                      ),
                     ),
-                    child: const Center(
+                    child: Center(
                       child: Text(
-                        'Cet article a été vendu',
+                        'item_detail__sold_banner'.tr,
                         style: TextStyle(
                           fontSize: 15,
-                          fontWeight: FontWeight.bold,
-                          color: Color(0xFF9CA3AF),
+                          fontWeight: FontWeight.w700,
+                          color: isLight
+                              ? PsColors.secondaryInk
+                              : PsColors.text400,
                         ),
                       ),
                     ),
                   )
-                : SizedBox(
-                    width: double.infinity,
-                    height: 48,
-                    child: ElevatedButton(
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: const Color(0xFFED7768),
-                        elevation: 0,
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(14),
+                : Row(
+                    children: <Widget>[
+                      SizedBox(
+                        height: 48,
+                        child: OutlinedButton.icon(
+                          style: OutlinedButton.styleFrom(
+                            foregroundColor: PsColors.burgundy,
+                            backgroundColor: isLight
+                                ? PsColors.surfaceColor
+                                : PsColors.achromatic800,
+                            side: BorderSide(
+                              color: PsColors.burgundy,
+                              width: 1.3,
+                            ),
+                            padding: const EdgeInsets.symmetric(horizontal: 16),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(14),
+                            ),
+                          ),
+                          onPressed: () {
+                            _onOpenSellerChat(
+                              context,
+                              product,
+                              psValueHolder,
+                            );
+                          },
+                          icon: const Icon(
+                            Icons.chat_bubble_outline_rounded,
+                            size: 18,
+                          ),
+                          label: Text(
+                            'item_detail__chat'.tr,
+                            style: const TextStyle(
+                              fontSize: 14.5,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
                         ),
                       ),
-                      onPressed: () {
-                        _onCommanderToutDeSuite(
-                          context,
-                          product,
-                          itemDetailProvider,
-                          orderIdProvider,
-                          psValueHolder,
-                        );
-                      },
-                      child: Text(
-                        'order_now'.tr,
-                        style: const TextStyle(
-                          color: Colors.white,
-                          fontSize: 16,
-                          fontWeight: FontWeight.bold,
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: SizedBox(
+                          height: 48,
+                          child: ElevatedButton(
+                            style: ElevatedButton.styleFrom(
+                              backgroundColor: PsColors.burgundy,
+                              foregroundColor: Colors.white,
+                              elevation: 0,
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(14),
+                              ),
+                            ),
+                            onPressed: () {
+                              _onCommanderToutDeSuite(
+                                context,
+                                product,
+                                itemDetailProvider,
+                                orderIdProvider,
+                                psValueHolder,
+                              );
+                            },
+                            child: Text(
+                              'order_now'.tr,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(
+                                color: Colors.white,
+                                fontSize: 15.5,
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                          ),
                         ),
                       ),
-                    ),
+                    ],
                   ),
       ),
     );
@@ -430,17 +574,13 @@ class ProductDetailState<T extends ProductDetailView>
     widgetProviderDynamic!.providerList =
         widgetProviderDynamic!.providerList!.toSet().toList();
 
-    Future<bool> _requestPop() {
-      animationController!.reverse().then<dynamic>(
-        (void data) {
-          if (!mounted) {
-            return Future<bool>.value(false);
-          }
-          Navigator.pop(context, true);
-          return Future<bool>.value(true);
-        },
-      );
-      return Future<bool>.value(false);
+    void _handleBack() {
+      orderIdProvider.count = 1;
+      orderIdProvider.shippingAddressHolder = ShippingAddressHolder();
+      orderIdProvider.billingAddressHolder = BillingAddressHolder();
+      if (mounted) {
+        Navigator.pop(context, true);
+      }
     }
 
     return PopScope(
@@ -449,89 +589,146 @@ class ProductDetailState<T extends ProductDetailView>
         if (didPop) {
           return;
         }
-        _requestPop();
+        _handleBack();
       },
       child: Scaffold(
-        backgroundColor: isLight ? Colors.white : PsColors.achromatic900,
+        backgroundColor:
+            isLight ? PsColors.backgroundColor : PsColors.achromatic900,
         appBar: AppBar(
-          elevation: 0.5,
-          backgroundColor: isLight ? Colors.white : PsColors.achromatic900,
-          leading: IconButton(
-            icon: Icon(
-              Icons.arrow_back_ios_new_rounded,
-              size: 20,
-              color: isLight ? const Color(0xFF1F2937) : Colors.white,
+          elevation: 0,
+          scrolledUnderElevation: 0,
+          backgroundColor:
+              isLight ? PsColors.backgroundColor : PsColors.achromatic900,
+          leadingWidth: 58,
+          leading: Padding(
+            padding: const EdgeInsets.only(left: 14.0),
+            child: Center(
+              child: InkWell(
+                borderRadius: BorderRadius.circular(20),
+                onTap: _handleBack,
+                child: Container(
+                  width: 38,
+                  height: 38,
+                  decoration: BoxDecoration(
+                    color: isLight
+                        ? PsColors.surfaceColor
+                        : PsColors.achromatic800,
+                    shape: BoxShape.circle,
+                    border: Border.all(
+                      color: isLight
+                          ? PsColors.cardBorderColor
+                          : PsColors.achromatic700,
+                    ),
+                  ),
+                  child: Icon(
+                    Icons.arrow_back_ios_new_rounded,
+                    size: 18,
+                    color: isLight ? PsColors.primaryInk : Colors.white,
+                  ),
+                ),
+              ),
             ),
-            onPressed: () {
-              orderIdProvider.count = 1;
-              orderIdProvider.shippingAddressHolder = ShippingAddressHolder();
-              orderIdProvider.billingAddressHolder = BillingAddressHolder();
-              Navigator.pop(context, true);
-            },
           ),
           title: Text(
             'product_detail__title'.tr,
-            style: TextStyle(
-              fontSize: 16.5,
-              fontWeight: FontWeight.bold,
-              color: isLight ? const Color(0xFF1F2937) : Colors.white,
+            style: editorialSerifStyle(
+              fontSize: 19,
+              fontWeight: FontWeight.w600,
+              color: isLight ? PsColors.primaryInk : Colors.white,
             ),
           ),
           centerTitle: true,
           actions: <Widget>[
-            IconButton(
-              icon: Icon(
-                Icons.share_outlined,
-                size: 22,
-                color: isLight ? const Color(0xFF1F2937) : Colors.white,
-              ),
-              onPressed: () {
-                final String shareUrl =
-                    'https://dressy-dz.com/item/${widget.productId}';
-                SharePlus.instance.share(
-                  ShareParams(
-                    text: 'Découvrez cet article sur Dressy !\n$shareUrl',
+            Center(
+              child: InkWell(
+                borderRadius: BorderRadius.circular(20),
+                onTap: () {
+                  final String shareUrl =
+                      'https://dressy-dz.com/item/${widget.productId}';
+                  SharePlus.instance.share(
+                    ShareParams(
+                      text: '${'item_detail__share_text'.tr}\n$shareUrl',
+                    ),
+                  );
+                },
+                child: Container(
+                  width: 38,
+                  height: 38,
+                  decoration: BoxDecoration(
+                    color: isLight
+                        ? PsColors.surfaceColor
+                        : PsColors.achromatic800,
+                    shape: BoxShape.circle,
+                    border: Border.all(
+                      color: isLight
+                          ? PsColors.cardBorderColor
+                          : PsColors.achromatic700,
+                    ),
                   ),
-                );
-              },
+                  child: Icon(
+                    Icons.share_outlined,
+                    size: 19,
+                    color: isLight ? PsColors.primaryInk : Colors.white,
+                  ),
+                ),
+              ),
             ),
-            PopupMenuButton<String>(
-              icon: Icon(
-                Icons.more_vert,
-                size: 22,
-                color: isLight ? const Color(0xFF1F2937) : Colors.white,
+            const SizedBox(width: 6),
+            Padding(
+              padding: const EdgeInsets.only(right: 12.0),
+              child: PopupMenuButton<String>(
+                icon: Container(
+                  width: 38,
+                  height: 38,
+                  decoration: BoxDecoration(
+                    color: isLight
+                        ? PsColors.surfaceColor
+                        : PsColors.achromatic800,
+                    shape: BoxShape.circle,
+                    border: Border.all(
+                      color: isLight
+                          ? PsColors.cardBorderColor
+                          : PsColors.achromatic700,
+                    ),
+                  ),
+                  child: Icon(
+                    Icons.more_horiz,
+                    size: 19,
+                    color: isLight ? PsColors.primaryInk : Colors.white,
+                  ),
+                ),
+                onSelected: (String val) {
+                  if (val == 'report') {
+                    _showReportDialog(context);
+                  } else if (val == 'block') {
+                    _showBlockDialog(context);
+                  }
+                },
+                itemBuilder: (BuildContext context) => <PopupMenuEntry<String>>[
+                  PopupMenuItem<String>(
+                    value: 'report',
+                    child: Row(
+                      children: <Widget>[
+                        Icon(Icons.flag_outlined,
+                            size: 18, color: PsColors.burgundy),
+                        const SizedBox(width: 8),
+                        Text('item_detail__report_item'.tr),
+                      ],
+                    ),
+                  ),
+                  PopupMenuItem<String>(
+                    value: 'block',
+                    child: Row(
+                      children: <Widget>[
+                        Icon(Icons.block_outlined,
+                            size: 18, color: PsColors.burgundy),
+                        const SizedBox(width: 8),
+                        Text('item_detail__block_user'.tr),
+                      ],
+                    ),
+                  ),
+                ],
               ),
-              onSelected: (String val) {
-                if (val == 'report') {
-                  _showReportDialog(context);
-                } else if (val == 'block') {
-                  _showBlockDialog(context);
-                }
-              },
-              itemBuilder: (BuildContext context) => <PopupMenuEntry<String>>[
-                PopupMenuItem<String>(
-                  value: 'report',
-                  child: Row(
-                    children: <Widget>[
-                      const Icon(Icons.flag_outlined,
-                          size: 18, color: Colors.redAccent),
-                      const SizedBox(width: 8),
-                      Text('item_detail__report_item'.tr),
-                    ],
-                  ),
-                ),
-                PopupMenuItem<String>(
-                  value: 'block',
-                  child: Row(
-                    children: <Widget>[
-                      const Icon(Icons.block_outlined,
-                          size: 18, color: Colors.redAccent),
-                      const SizedBox(width: 8),
-                      Text('item_detail__block_user'.tr),
-                    ],
-                  ),
-                ),
-              ],
             ),
           ],
         ),
@@ -562,17 +759,23 @@ class ProductDetailState<T extends ProductDetailView>
                 FavouriteItemProvider favProvider,
                 GalleryProvider galleryProvider,
                 Widget? child) {
-              if (!provider.hasData) {
-                return const Center(
+              final Product? effectiveProduct =
+                  provider.hasData ? provider.product : widget.initialProduct;
+              if (effectiveProduct == null) {
+                return Center(
                   child: CircularProgressIndicator(
                     valueColor:
-                        AlwaysStoppedAnimation<Color>(Color(0xFFED7768)),
+                        AlwaysStoppedAnimation<Color>(PsColors.burgundy),
                   ),
                 );
               }
 
-              final Product product = provider.product;
+              final Product product = effectiveProduct;
               final bool isFav = product.isFavorite;
+              final String activeHeroTag = (widget.heroTagImage != null &&
+                      widget.heroTagImage!.trim().isNotEmpty)
+                  ? widget.heroTagImage!.trim()
+                  : 'hero-image-${product.id ?? ''}';
 
               // Collect image list
               final List<String> imageList = <String>[];
@@ -618,14 +821,29 @@ class ProductDetailState<T extends ProductDetailView>
                   CustomScrollView(
                     controller: scrollController,
                     slivers: <Widget>[
-                      // Hero Carousel & Dots
+                      // Hero 4:5 Editorial Gallery Carousel & Dots
                       SliverToBoxAdapter(
-                        child: Column(
-                          children: <Widget>[
-                            SizedBox(
-                              height: 380,
-                              width: double.infinity,
+                        child: Padding(
+                          padding:
+                              const EdgeInsets.fromLTRB(16.0, 8.0, 16.0, 4.0),
+                          child: AspectRatio(
+                            aspectRatio: 4 / 5,
+                            child: Container(
+                              decoration: BoxDecoration(
+                                color: isLight
+                                    ? PsColors.surfaceColor
+                                    : PsColors.achromatic800,
+                                borderRadius: BorderRadius.circular(20),
+                                border: Border.all(
+                                  color: isLight
+                                      ? PsColors.cardBorderColor
+                                      : PsColors.achromatic700,
+                                  width: 1,
+                                ),
+                              ),
+                              clipBehavior: Clip.antiAlias,
                               child: Stack(
+                                fit: StackFit.expand,
                                 children: <Widget>[
                                   if (imageList.isNotEmpty)
                                     PageView.builder(
@@ -638,7 +856,7 @@ class ProductDetailState<T extends ProductDetailView>
                                       },
                                       itemBuilder:
                                           (BuildContext context, int index) {
-                                        return GestureDetector(
+                                        final Widget slide = GestureDetector(
                                           onTap: () {
                                             Navigator.pushNamed(
                                                 context,
@@ -648,23 +866,34 @@ class ProductDetailState<T extends ProductDetailView>
                                           child: PsNetworkImageWithUrl(
                                             photoKey: '',
                                             width: double.infinity,
-                                            height: 380,
+                                            height: double.infinity,
                                             imageAspectRation:
-                                                PsConst.Aspect_Ratio_1x,
+                                                PsConst.Aspect_Ratio_3x,
                                             imagePath: imageList[index],
                                             boxfit: BoxFit.cover,
                                           ),
                                         );
+                                        if (index == 0) {
+                                          return Hero(
+                                            tag: activeHeroTag,
+                                            child: slide,
+                                          );
+                                        }
+                                        return slide;
                                       },
                                     )
                                   else
-                                    Container(
-                                      color: isLight
-                                          ? const Color(0xFFF3F4F6)
-                                          : PsColors.achromatic800,
-                                      child: const Center(
-                                        child: Icon(Icons.image,
-                                            size: 64, color: Colors.grey),
+                                    Hero(
+                                      tag: activeHeroTag,
+                                      child: Container(
+                                        color: isLight
+                                            ? PsColors.primarySoftTint
+                                            : PsColors.achromatic800,
+                                        child: Center(
+                                          child: Icon(Icons.image_outlined,
+                                              size: 56,
+                                              color: PsColors.secondaryInk),
+                                        ),
                                       ),
                                     ),
                                   // Floating Favorite button on Hero
@@ -713,23 +942,20 @@ class ProductDetailState<T extends ProductDetailView>
                                             color: Colors.white
                                                 .withValues(alpha: 0.92),
                                             shape: BoxShape.circle,
-                                            boxShadow: <BoxShadow>[
-                                              BoxShadow(
-                                                color: Colors.black
-                                                    .withValues(alpha: 0.15),
-                                                blurRadius: 8,
-                                                offset: const Offset(0, 2),
-                                              ),
-                                            ],
+                                            border: Border.all(
+                                              color: PsColors.cardBorderColor,
+                                              width: 0.8,
+                                            ),
                                           ),
                                           child: Center(
                                             child: Icon(
                                               isFav
                                                   ? Icons.favorite_rounded
-                                                  : Icons.favorite_border_rounded,
+                                                  : Icons
+                                                      .favorite_border_rounded,
                                               color: isFav
-                                                  ? const Color(0xFFED7768)
-                                                  : const Color(0xFF374151),
+                                                  ? PsColors.burgundy
+                                                  : PsColors.secondaryInk,
                                               size: 20,
                                             ),
                                           ),
@@ -758,9 +984,9 @@ class ProductDetailState<T extends ProductDetailView>
                                             height: 6,
                                             decoration: BoxDecoration(
                                               color: isActive
-                                                  ? const Color(0xFFED7768)
+                                                  ? PsColors.burgundy
                                                   : Colors.white
-                                                      .withValues(alpha: 0.6),
+                                                      .withValues(alpha: 0.7),
                                               borderRadius:
                                                   BorderRadius.circular(3),
                                             ),
@@ -771,130 +997,132 @@ class ProductDetailState<T extends ProductDetailView>
                                 ],
                               ),
                             ),
-                          ],
+                          ),
                         ),
                       ),
 
-                      // Content details
+                      // Content details with gentle fade & slide entrance
                       SliverToBoxAdapter(
-                        child: Padding(
-                          padding: const EdgeInsets.symmetric(
-                              horizontal: 16.0, vertical: 16.0),
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: <Widget>[
-                              // Title & Price Header
-                              Text(
-                                product.title ?? '',
-                                style: TextStyle(
-                                  fontSize: 20,
-                                  fontWeight: FontWeight.w800,
-                                  color: isLight
-                                      ? const Color(0xFF1F2937)
-                                      : PsColors.achromatic50,
-                                  height: 1.3,
-                                ),
-                              ),
-                              const SizedBox(height: 6),
-                              Text(
-                                _getDisplayPrice(product, psValueHolder!),
-                                style: const TextStyle(
-                                  fontSize: 22,
-                                  fontWeight: FontWeight.w800,
-                                  color: Color(0xFFED7768),
-                                ),
-                              ),
-                              const SizedBox(height: 16),
-
-                              // Dynamic Seller / Vendor Row
-                              InkWell(
-                                onTap: () {
-                                  if (product.vendorId.isNotEmpty &&
-                                      product.vendorId != '0') {
-                                    Navigator.pushNamed(
-                                      context,
-                                      RoutePaths.userVendorDetail,
-                                      arguments: VendorUserIntentHolder(
-                                        vendorId: product.vendorId,
-                                        vendorUserName: sellerName,
-                                        vendorUserId: product.vendorUser?.id,
-                                      ),
-                                    );
-                                  } else {
-                                    Navigator.pushNamed(
-                                      context,
-                                      RoutePaths.userDetail,
-                                      arguments: UserIntentHolder(
-                                        userId: product.addedUserId ?? '',
-                                        userName: sellerName,
-                                      ),
-                                    );
-                                  }
-                                },
-                                borderRadius: BorderRadius.circular(12),
-                                child: Container(
-                                  padding: const EdgeInsets.symmetric(
-                                      horizontal: 12.0, vertical: 10.0),
-                                  decoration: BoxDecoration(
-                                    color: isLight
-                                        ? const Color(0xFFF9FAFB)
-                                        : PsColors.achromatic800,
-                                    borderRadius: BorderRadius.circular(12),
-                                    border: Border.all(
+                        child: FadeTransition(
+                          opacity: _contentFadeAnimation,
+                          child: SlideTransition(
+                            position: _contentSlideAnimation,
+                            child: Padding(
+                              padding: const EdgeInsets.symmetric(
+                                  horizontal: 16.0, vertical: 16.0),
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: <Widget>[
+                                  // Title & Price Header
+                                  Text(
+                                    product.title ?? '',
+                                    style: editorialSerifStyle(
+                                      fontSize: 22,
+                                      fontWeight: FontWeight.w700,
                                       color: isLight
-                                          ? const Color(0xFFE5E7EB)
-                                          : PsColors.achromatic700,
+                                          ? PsColors.primaryInk
+                                          : PsColors.achromatic50,
+                                      height: 1.25,
                                     ),
                                   ),
-                                  child: Row(
-                                    children: <Widget>[
-                                      // Seller circular avatar
-                                      Container(
-                                        width: 44,
-                                        height: 44,
-                                        decoration: BoxDecoration(
-                                          shape: BoxShape.circle,
-                                          border: Border.all(
-                                            color: isLight
-                                                ? const Color(0xFFE5E7EB)
-                                                : PsColors.achromatic600,
+                                  const SizedBox(height: 8),
+                                  Text(
+                                    _getDisplayPrice(product, psValueHolder!),
+                                    style: TextStyle(
+                                      fontSize: 22,
+                                      fontWeight: FontWeight.w800,
+                                      color: PsColors.burgundy,
+                                    ),
+                                  ),
+                                  const SizedBox(height: 16),
+
+                                  // Dynamic Seller / Vendor Card
+                                  InkWell(
+                                    onTap: () {
+                                      if (product.vendorId.isNotEmpty &&
+                                          product.vendorId != '0') {
+                                        Navigator.pushNamed(
+                                          context,
+                                          RoutePaths.userVendorDetail,
+                                          arguments: VendorUserIntentHolder(
+                                            vendorId: product.vendorId,
+                                            vendorUserName: sellerName,
+                                            vendorUserId:
+                                                product.vendorUser?.id,
                                           ),
-                                        ),
-                                        child: ClipOval(
-                                          child: (sellerAvatar != null &&
-                                                  sellerAvatar.isNotEmpty)
-                                              ? PsNetworkCircleImageForUser(
-                                                  photoKey: '',
-                                                  imagePath: sellerAvatar,
-                                                  boxfit: BoxFit.cover,
-                                                  onTap: () {},
-                                                )
-                                              : CircleAvatar(
-                                                  backgroundColor:
-                                                      const Color(0xFFFDEEEB),
-                                                  child: Text(
-                                                    sellerName.isNotEmpty
-                                                        ? sellerName[0]
-                                                            .toUpperCase()
-                                                        : 'D',
-                                                    style: const TextStyle(
-                                                      color: Color(0xFFED7768),
-                                                      fontWeight:
-                                                          FontWeight.bold,
-                                                      fontSize: 16,
-                                                    ),
-                                                  ),
-                                                ),
+                                        );
+                                      } else {
+                                        Navigator.pushNamed(
+                                          context,
+                                          RoutePaths.userDetail,
+                                          arguments: UserIntentHolder(
+                                            userId: product.addedUserId ?? '',
+                                            userName: sellerName,
+                                          ),
+                                        );
+                                      }
+                                    },
+                                    borderRadius: BorderRadius.circular(16),
+                                    child: Container(
+                                      padding: const EdgeInsets.symmetric(
+                                          horizontal: 14.0, vertical: 12.0),
+                                      decoration: BoxDecoration(
+                                        color: isLight
+                                            ? PsColors.surfaceColor
+                                            : PsColors.achromatic800,
+                                        borderRadius: BorderRadius.circular(16),
+                                        border: Border.all(
+                                          color: isLight
+                                              ? PsColors.cardBorderColor
+                                              : PsColors.achromatic700,
                                         ),
                                       ),
-                                      const SizedBox(width: 12),
-                                      // Seller name & city
-                                      Expanded(
-                                        child: Column(
-                                          crossAxisAlignment:
-                                              CrossAxisAlignment.start,
-                                          children: <Widget>[
-                                            Row(
+                                      child: Row(
+                                        children: <Widget>[
+                                          // Seller circular avatar
+                                          Container(
+                                            width: 44,
+                                            height: 44,
+                                            decoration: BoxDecoration(
+                                              shape: BoxShape.circle,
+                                              border: Border.all(
+                                                color: isLight
+                                                    ? PsColors.cardBorderColor
+                                                    : PsColors.achromatic600,
+                                              ),
+                                            ),
+                                            child: ClipOval(
+                                              child: (sellerAvatar != null &&
+                                                      sellerAvatar.isNotEmpty)
+                                                  ? PsNetworkCircleImageForUser(
+                                                      photoKey: '',
+                                                      imagePath: sellerAvatar,
+                                                      boxfit: BoxFit.cover,
+                                                      onTap: () {},
+                                                    )
+                                                  : CircleAvatar(
+                                                      backgroundColor: PsColors
+                                                          .primarySoftTint,
+                                                      child: Text(
+                                                        sellerName.isNotEmpty
+                                                            ? sellerName[0]
+                                                                .toUpperCase()
+                                                            : 'D',
+                                                        style: TextStyle(
+                                                          color:
+                                                              PsColors.burgundy,
+                                                          fontWeight:
+                                                              FontWeight.bold,
+                                                          fontSize: 16,
+                                                        ),
+                                                      ),
+                                                    ),
+                                            ),
+                                          ),
+                                          const SizedBox(width: 12),
+                                          // Seller name
+                                          Expanded(
+                                            child: Row(
                                               children: <Widget>[
                                                 Flexible(
                                                   child: Text(
@@ -907,8 +1135,7 @@ class ProductDetailState<T extends ProductDetailView>
                                                       fontWeight:
                                                           FontWeight.w700,
                                                       color: isLight
-                                                          ? const Color(
-                                                              0xFF1F2937)
+                                                          ? PsColors.primaryInk
                                                           : PsColors
                                                               .achromatic50,
                                                     ),
@@ -920,219 +1147,184 @@ class ProductDetailState<T extends ProductDetailView>
                                                 ],
                                               ],
                                             ),
-                                          ],
-                                        ),
-                                      ),
-                                      // Rating or New Seller
-                                      if (rating != null &&
-                                          rating > 0 &&
-                                          reviewCount > 0)
-                                        Row(
-                                          mainAxisSize: MainAxisSize.min,
-                                          children: <Widget>[
-                                            const Icon(Icons.star_rounded,
-                                                size: 17,
-                                                color: Color(0xFFFFB800)),
-                                            const SizedBox(width: 3),
-                                            Text(
-                                              rating.toStringAsFixed(1),
-                                              style: TextStyle(
-                                                fontSize: 13,
-                                                fontWeight: FontWeight.bold,
+                                          ),
+                                          // Rating or New Seller Pill
+                                          if (rating != null &&
+                                              rating > 0 &&
+                                              reviewCount > 0)
+                                            Row(
+                                              mainAxisSize: MainAxisSize.min,
+                                              children: <Widget>[
+                                                Icon(Icons.star_rounded,
+                                                    size: 17,
+                                                    color: PsColors.burgundy),
+                                                const SizedBox(width: 3),
+                                                Text(
+                                                  rating.toStringAsFixed(1),
+                                                  style: TextStyle(
+                                                    fontSize: 13,
+                                                    fontWeight: FontWeight.bold,
+                                                    color: isLight
+                                                        ? PsColors.primaryInk
+                                                        : PsColors.achromatic50,
+                                                  ),
+                                                ),
+                                                Text(
+                                                  ' ($reviewCount)',
+                                                  style: TextStyle(
+                                                    fontSize: 12,
+                                                    color:
+                                                        PsColors.secondaryInk,
+                                                  ),
+                                                ),
+                                              ],
+                                            )
+                                          else
+                                            Container(
+                                              padding:
+                                                  const EdgeInsets.symmetric(
+                                                      horizontal: 10,
+                                                      vertical: 4),
+                                              decoration: BoxDecoration(
                                                 color: isLight
-                                                    ? const Color(0xFF1F2937)
-                                                    : PsColors.achromatic50,
+                                                    ? PsColors.primarySoftTint
+                                                    : PsColors.achromatic700,
+                                                borderRadius:
+                                                    BorderRadius.circular(12),
+                                                border: Border.all(
+                                                  color: isLight
+                                                      ? PsColors.coralBorderTint
+                                                      : PsColors.achromatic600,
+                                                ),
+                                              ),
+                                              child: Text(
+                                                'new_seller'.tr,
+                                                style: TextStyle(
+                                                  fontSize: 11,
+                                                  fontWeight: FontWeight.w600,
+                                                  color: isLight
+                                                      ? PsColors.burgundy
+                                                      : PsColors.achromatic100,
+                                                ),
                                               ),
                                             ),
-                                            Text(
-                                              ' ($reviewCount)',
-                                              style: TextStyle(
-                                                fontSize: 12,
-                                                color: PsColors.text400,
-                                              ),
-                                            ),
-                                          ],
-                                        )
-                                      else
-                                        Container(
-                                          padding: const EdgeInsets.symmetric(
-                                              horizontal: 8, vertical: 3.5),
-                                          decoration: BoxDecoration(
-                                            color: isLight
-                                                ? const Color(0xFFF3F4F6)
-                                                : const Color(0xFF374151),
-                                            borderRadius:
-                                                BorderRadius.circular(10),
+                                          const SizedBox(width: 6),
+                                          Icon(
+                                            Icons.chevron_right_rounded,
+                                            size: 20,
+                                            color: PsColors.secondaryInk,
                                           ),
-                                          child: Text(
-                                            'new_seller'.tr,
-                                            style: TextStyle(
-                                              fontSize: 11,
-                                              fontWeight: FontWeight.w600,
-                                              color: PsColors.text600,
-                                            ),
-                                          ),
-                                        ),
-                                    ],
+                                        ],
+                                      ),
+                                    ),
                                   ),
-                                ),
-                              ),
-                              const SizedBox(height: 16),
+                                  const SizedBox(height: 16),
 
-                              // Dynamic Attribute Pills
-                              if (condition.isNotEmpty ||
-                                  size.isNotEmpty ||
-                                  brand.isNotEmpty) ...<Widget>[
-                                Wrap(
-                                  spacing: 8,
-                                  runSpacing: 8,
-                                  children: <Widget>[
-                                    if (condition.isNotEmpty)
-                                      Container(
-                                        padding: const EdgeInsets.symmetric(
-                                            horizontal: 12, vertical: 6),
-                                        decoration: BoxDecoration(
-                                          color: isLight
-                                              ? const Color(0xFFF5F5F7)
-                                              : PsColors.achromatic800,
-                                          borderRadius:
-                                              BorderRadius.circular(20),
-                                          border: Border.all(
-                                            color: isLight
-                                                ? const Color(0xFFE5E7EB)
-                                                : PsColors.achromatic700,
+                                  // Dynamic Attribute Spec Pills
+                                  if (condition.isNotEmpty ||
+                                      size.isNotEmpty ||
+                                      brand.isNotEmpty) ...<Widget>[
+                                    Wrap(
+                                      spacing: 8,
+                                      runSpacing: 8,
+                                      children: <Widget>[
+                                        if (condition.isNotEmpty)
+                                          _buildEditorialSpecPill(
+                                            context,
+                                            label: 'condition'.tr,
+                                            value: condition,
+                                            isLight: isLight,
                                           ),
-                                        ),
-                                        child: Text(
-                                          '${'condition'.tr} : $condition',
-                                          style: TextStyle(
-                                            fontSize: 12.5,
-                                            fontWeight: FontWeight.w600,
-                                            color: isLight
-                                                ? const Color(0xFF374151)
-                                                : PsColors.achromatic100,
+                                        if (size.isNotEmpty)
+                                          _buildEditorialSpecPill(
+                                            context,
+                                            label: 'size'.tr,
+                                            value: size,
+                                            isLight: isLight,
                                           ),
-                                        ),
-                                      ),
-                                    if (size.isNotEmpty)
-                                      Container(
-                                        padding: const EdgeInsets.symmetric(
-                                            horizontal: 12, vertical: 6),
-                                        decoration: BoxDecoration(
-                                          color: isLight
-                                              ? const Color(0xFFF5F5F7)
-                                              : PsColors.achromatic800,
-                                          borderRadius:
-                                              BorderRadius.circular(20),
-                                          border: Border.all(
-                                            color: isLight
-                                                ? const Color(0xFFE5E7EB)
-                                                : PsColors.achromatic700,
+                                        if (brand.isNotEmpty)
+                                          _buildEditorialSpecPill(
+                                            context,
+                                            label: 'brand'.tr,
+                                            value: brand,
+                                            isLight: isLight,
                                           ),
-                                        ),
-                                        child: Text(
-                                          '${'size'.tr} : $size',
-                                          style: TextStyle(
-                                            fontSize: 12.5,
-                                            fontWeight: FontWeight.w600,
-                                            color: isLight
-                                                ? const Color(0xFF374151)
-                                                : PsColors.achromatic100,
-                                          ),
-                                        ),
-                                      ),
-                                    if (brand.isNotEmpty)
-                                      Container(
-                                        padding: const EdgeInsets.symmetric(
-                                            horizontal: 12, vertical: 6),
-                                        decoration: BoxDecoration(
-                                          color: isLight
-                                              ? const Color(0xFFF5F5F7)
-                                              : PsColors.achromatic800,
-                                          borderRadius:
-                                              BorderRadius.circular(20),
-                                          border: Border.all(
-                                            color: isLight
-                                                ? const Color(0xFFE5E7EB)
-                                                : PsColors.achromatic700,
-                                          ),
-                                        ),
-                                        child: Text(
-                                          '${'brand'.tr} : $brand',
-                                          style: TextStyle(
-                                            fontSize: 12.5,
-                                            fontWeight: FontWeight.w600,
-                                            color: isLight
-                                                ? const Color(0xFF374151)
-                                                : PsColors.achromatic100,
-                                          ),
-                                        ),
-                                      ),
+                                      ],
+                                    ),
+                                    const SizedBox(height: 16),
                                   ],
-                                ),
-                                const SizedBox(height: 12),
-                              ],
 
-                              // Description
-                              if (product.description != null &&
-                                  product.description!.isNotEmpty) ...<Widget>[
-                                Text(
-                                  'Description',
-                                  style: TextStyle(
-                                    fontSize: 15,
-                                    fontWeight: FontWeight.w700,
-                                    color: isLight
-                                        ? const Color(0xFF1F2937)
-                                        : PsColors.achromatic50,
-                                  ),
-                                ),
-                                const SizedBox(height: 6),
-                                Text(
-                                  product.description!,
-                                  style: TextStyle(
-                                    fontSize: 14,
-                                    height: 1.5,
-                                    color: isLight
-                                        ? const Color(0xFF4B5563)
-                                        : PsColors.text200,
-                                  ),
-                                ),
-                                const SizedBox(height: 16),
-                              ],
-
-                              // Yalidine Delivery Line
-                              const Divider(height: 24, thickness: 1),
-                              Row(
-                                children: <Widget>[
-                                  Container(
-                                    padding: const EdgeInsets.all(8),
-                                    decoration: const BoxDecoration(
-                                      color: Color(0xFFFDEEEB),
-                                      shape: BoxShape.circle,
-                                    ),
-                                    child: const Icon(
-                                      Icons.local_shipping_outlined,
-                                      color: Color(0xFFED7768),
-                                      size: 20,
-                                    ),
-                                  ),
-                                  const SizedBox(width: 12),
-                                  Expanded(
-                                    child: Text(
-                                      'yalidine_delivery_text'.tr,
-                                      style: TextStyle(
-                                        fontSize: 13.5,
+                                  // Description
+                                  if (product.description != null &&
+                                      product.description!.isNotEmpty) ...<Widget>[
+                                    Text(
+                                      'item_detail__description'.tr,
+                                      style: editorialSerifStyle(
+                                        fontSize: 17,
                                         fontWeight: FontWeight.w600,
                                         color: isLight
-                                            ? const Color(0xFF1F2937)
-                                            : Colors.white,
+                                            ? PsColors.primaryInk
+                                            : PsColors.achromatic50,
                                       ),
                                     ),
+                                    const SizedBox(height: 6),
+                                    Text(
+                                      product.description!,
+                                      style: TextStyle(
+                                        fontSize: 14,
+                                        height: 1.55,
+                                        color: isLight
+                                            ? PsColors.secondaryInk
+                                            : PsColors.text200,
+                                      ),
+                                    ),
+                                    const SizedBox(height: 16),
+                                  ],
+
+                                  // Yalidine Delivery Line
+                                  Divider(
+                                    height: 24,
+                                    thickness: 1,
+                                    color: isLight
+                                        ? PsColors.cardBorderColor
+                                        : PsColors.achromatic700,
                                   ),
+                                  Row(
+                                    children: <Widget>[
+                                      Container(
+                                        padding: const EdgeInsets.all(8),
+                                        decoration: BoxDecoration(
+                                          color: PsColors.primarySoftTint,
+                                          shape: BoxShape.circle,
+                                          border: Border.all(
+                                            color: PsColors.coralBorderTint,
+                                          ),
+                                        ),
+                                        child: Icon(
+                                          Icons.local_shipping_outlined,
+                                          color: PsColors.burgundy,
+                                          size: 20,
+                                        ),
+                                      ),
+                                      const SizedBox(width: 12),
+                                      Expanded(
+                                        child: Text(
+                                          'yalidine_delivery_text'.tr,
+                                          style: TextStyle(
+                                            fontSize: 13.5,
+                                            fontWeight: FontWeight.w600,
+                                            color: isLight
+                                                ? PsColors.primaryInk
+                                                : Colors.white,
+                                          ),
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                  const SizedBox(height: 20),
                                 ],
                               ),
-                              const SizedBox(height: 20),
-                            ],
+                            ),
                           ),
                         ),
                       ),

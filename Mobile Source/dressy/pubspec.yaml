@@ -172,6 +172,14 @@ flutter:
         - asset: assets/fonts/Product-Sans-Bold-Italic.ttf
         - asset: assets/fonts/Product-Sans-Bold.ttf
         - asset: assets/fonts/Product-Sans-Italic.ttf
+    - family: PlayfairDisplay
+      fonts:
+        - asset: assets/fonts/PlayfairDisplay-Regular.ttf
+          weight: 400
+        - asset: assets/fonts/PlayfairDisplay-SemiBold.ttf
+          weight: 600
+        - asset: assets/fonts/PlayfairDisplay-Bold.ttf
+          weight: 700
 
   # fonts:
   #   - family: Schyler

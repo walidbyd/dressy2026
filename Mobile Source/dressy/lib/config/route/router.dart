@@ -512,15 +512,7 @@ Route<dynamic> generateRoute(RouteSettings settings) {
           (args as ProductDetailIntentHolder? ?? ProductDetailIntentHolder)
               as ProductDetailIntentHolder;
 
-      return MaterialPageRoute<dynamic>(
-          settings: const RouteSettings(name: RoutePaths.productDetail),
-          builder: (BuildContext context) {
-            return CustomProductDetailView(
-              productId: holder.productId,
-              heroTagImage: holder.heroTagImage,
-              heroTagTitle: holder.heroTagTitle,
-            );
-          });
+      return buildProductDetailRoute(holder);
 
     case '${RoutePaths.checkout}':
       // final Object? args = settings.arguments;
@@ -1265,4 +1257,33 @@ Route<dynamic> generateRoute(RouteSettings settings) {
           pageBuilder: (_, Animation<double> a1, Animation<double> a2) =>
               CustomAppLoadingView());
   }
+}
+
+Route<dynamic> buildProductDetailRoute(ProductDetailIntentHolder holder) {
+  return PageRouteBuilder<dynamic>(
+    settings: const RouteSettings(name: RoutePaths.productDetail),
+    transitionDuration: const Duration(milliseconds: 320),
+    reverseTransitionDuration: const Duration(milliseconds: 280),
+    pageBuilder: (BuildContext context, Animation<double> animation,
+        Animation<double> secondaryAnimation) {
+      return CustomProductDetailView(
+        productId: holder.productId,
+        heroTagImage: holder.heroTagImage,
+        heroTagTitle: holder.heroTagTitle,
+        product: holder.product,
+      );
+    },
+    transitionsBuilder: (BuildContext context, Animation<double> animation,
+        Animation<double> secondaryAnimation, Widget child) {
+      final Animation<double> fadeAnimation = CurvedAnimation(
+        parent: animation,
+        curve: Curves.easeOut,
+        reverseCurve: Curves.easeIn,
+      );
+      return FadeTransition(
+        opacity: fadeAnimation,
+        child: child,
+      );
+    },
+  );
 }

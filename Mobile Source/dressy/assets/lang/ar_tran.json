@@ -1325,5 +1325,10 @@
   "home__bottom_app_bar_message": "الرسائل",
   "noti__mark_as_read": "تحديد كمقروء",
   "noti__mark_as_unread": "تحديد كغير مقروء",
-  "noti__delete": "حذف"
+  "noti__delete": "حذف",
+  "item__sold_badge": "مباع",
+  "item_detail__one_size": "مقاس موحد",
+  "item_detail__sold_banner": "تم بيع هذا المنتج",
+  "item_detail__description": "الوصف",
+  "item_detail__share_text": "اكتشف هذا المنتج على دريسي!"
 }

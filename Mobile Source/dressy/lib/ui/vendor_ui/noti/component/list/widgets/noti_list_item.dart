@@ -49,7 +49,7 @@ class NotiListItem extends StatelessWidget {
     Color iconColor = PsColors.primary500;
     if (noti.type == PsConst.CHAT_MESSAGE) {
       iconData = Icons.chat_bubble_outline_rounded;
-      iconColor = const Color(0xFF5C1A2B);
+      iconColor = PsColors.burgundy;
     } else if (noti.type == 'ORDER_PLACED' || noti.type == PsConst.OFFER_RECEIVED) {
       iconData = Icons.shopping_bag_outlined;
       iconColor = const Color(0xFF059669);

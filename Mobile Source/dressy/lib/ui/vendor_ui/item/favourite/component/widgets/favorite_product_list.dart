@@ -30,13 +30,13 @@ class FavoriteProductList extends StatelessWidget {
         isLoading ? valueHolder.loadingShimmerItemCount! : provider.dataLength;
     if (isGrid)
       return SliverPadding(
-        padding: const EdgeInsets.symmetric(horizontal: 12.0),
+        padding: const EdgeInsets.symmetric(horizontal: 14.0),
         sliver: SliverGrid(
           gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
             crossAxisCount: 2,
-            crossAxisSpacing: 10,
-            mainAxisSpacing: 10,
-            childAspectRatio: 0.58,
+            crossAxisSpacing: 12,
+            mainAxisSpacing: 12,
+            childAspectRatio: 0.57,
           ),
           delegate: SliverChildBuilderDelegate(
             (BuildContext context, int index) {

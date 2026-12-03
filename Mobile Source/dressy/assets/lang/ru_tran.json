@@ -1143,5 +1143,17 @@
   "home__bottom_app_bar_message": "Сообщения",
   "noti__mark_as_read": "Отметить как прочитанное",
   "noti__mark_as_unread": "Отметить как непрочитанное",
-  "noti__delete": "Удалить"
+  "noti__delete": "Удалить",
+  "item__sold_badge": "Продано",
+  "item_detail__one_size": "Единый размер",
+  "item_detail__sold_banner": "Этот товар уже продан",
+  "item_detail__description": "Описание",
+  "item_detail__share_text": "Посмотрите этот товар на Dressy!",
+  "order_now": "Заказать сейчас",
+  "condition": "Состояние",
+  "size": "Размер",
+  "brand": "Бренд",
+  "dashboard__all_items": "Все товары",
+  "new_seller": "Новый продавец",
+  "yalidine_delivery_text": "Доставка на дом или пункт выдачи Yalidine"
 }

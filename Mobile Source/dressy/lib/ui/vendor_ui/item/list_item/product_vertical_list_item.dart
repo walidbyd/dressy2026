@@ -18,15 +18,16 @@ import '../../common/ps_ui_widget.dart';
 import '../../common/shimmer_item.dart';
 
 class ProductVeticalListItem extends StatefulWidget {
-  const ProductVeticalListItem(
-      {Key? key,
-      required this.product,
-      this.onTap,
-      this.coreTagKey,
-      required this.animationController,
-      required this.animation,
-      this.isLoading = false})
-      : super(key: key);
+  const ProductVeticalListItem({
+    Key? key,
+    required this.product,
+    this.onTap,
+    this.coreTagKey,
+    required this.animationController,
+    required this.animation,
+    this.isLoading = false,
+    this.useDirectHeroTag = false,
+  }) : super(key: key);
 
   final Product product;
   final Function? onTap;
@@ -34,12 +35,25 @@ class ProductVeticalListItem extends StatefulWidget {
   final Animation<double> animation;
   final String? coreTagKey;
   final bool isLoading;
+  final bool useDirectHeroTag;
 
   @override
   State<ProductVeticalListItem> createState() => _ProductVeticalListItemState();
 }
 
 class _ProductVeticalListItemState extends State<ProductVeticalListItem> {
+  String get _resolvedHeroTag {
+    final String id = widget.product.id ?? '';
+    if (widget.useDirectHeroTag && id.isNotEmpty) {
+      return 'hero-image-$id';
+    }
+    final String scope =
+        (widget.coreTagKey != null && widget.coreTagKey!.isNotEmpty)
+            ? widget.coreTagKey!
+            : 'grid';
+    return 'hero-image-$scope-$id';
+  }
+
   Widget _buildSellerAvatar(BuildContext context) {
     final String? sellerAvatar = (widget.product.vendorUser?.logo?.imgPath != null &&
             widget.product.vendorUser!.logo!.imgPath!.isNotEmpty)
@@ -57,7 +71,7 @@ class _ProductVeticalListItemState extends State<ProductVeticalListItem> {
         shape: BoxShape.circle,
         border: Border.all(
           color: Utils.isLightMode(context)
-              ? const Color(0xFFE5E7EB)
+              ? PsColors.cardBorderColor
               : PsColors.achromatic600,
           width: 1,
         ),
@@ -71,13 +85,13 @@ class _ProductVeticalListItemState extends State<ProductVeticalListItem> {
                 onTap: () {},
               )
             : CircleAvatar(
-                backgroundColor: const Color(0xFFFDEEEB),
+                backgroundColor: PsColors.primarySoftTint,
                 child: Text(
                   sellerName.isNotEmpty ? sellerName[0].toUpperCase() : 'D',
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 10,
                     fontWeight: FontWeight.bold,
-                    color: Color(0xFFED7768),
+                    color: PsColors.burgundy,
                   ),
                 ),
               ),
@@ -113,53 +127,48 @@ class _ProductVeticalListItemState extends State<ProductVeticalListItem> {
                 child: Container(
                   decoration: BoxDecoration(
                     color: Utils.isLightMode(context)
-                        ? Colors.white
+                        ? PsColors.surfaceColor
                         : PsColors.achromatic800,
-                    borderRadius: const BorderRadius.all(Radius.circular(14)),
+                    borderRadius: const BorderRadius.all(Radius.circular(16)),
                     border: Border.all(
                       color: Utils.isLightMode(context)
-                          ? const Color(0xFFF0F0F2)
+                          ? PsColors.cardBorderColor
                           : PsColors.achromatic700,
                       width: 1,
                     ),
-                    boxShadow: <BoxShadow>[
-                      BoxShadow(
-                        color: Colors.black.withValues(alpha: 0.04),
-                        blurRadius: 8,
-                        offset: const Offset(0, 2),
-                      ),
-                    ],
                   ),
                   child: Column(
                     mainAxisSize: MainAxisSize.min,
                     mainAxisAlignment: MainAxisAlignment.start,
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: <Widget>[
-                      // Large photo (3:4 aspect ratio) with heart icon overlay
+                      // Editorial 4:5 portrait photo with Hero tag & frosted favorite button
                       Expanded(
                         child: Stack(
                           fit: StackFit.expand,
                           children: <Widget>[
-                            ClipRRect(
-                              borderRadius: const BorderRadius.vertical(
-                                  top: Radius.circular(14)),
-                              child: PsNetworkImage(
-                                photoKey:
-                                    '${widget.coreTagKey}${widget.product.id}${PsConst.HERO_TAG__IMAGE}',
-                                defaultPhoto: widget.product.defaultPhoto,
-                                boxfit: BoxFit.cover,
-                                imageAspectRation: PsConst.Aspect_Ratio_3x,
-                                onTap: () {
-                                  onDetailClick(context);
-                                },
+                            Hero(
+                              tag: _resolvedHeroTag,
+                              child: ClipRRect(
+                                borderRadius: const BorderRadius.vertical(
+                                    top: Radius.circular(15)),
+                                child: PsNetworkImage(
+                                  photoKey: '',
+                                  defaultPhoto: widget.product.defaultPhoto,
+                                  boxfit: BoxFit.cover,
+                                  imageAspectRation: PsConst.Aspect_Ratio_3x,
+                                  onTap: () {
+                                    onDetailClick(context);
+                                  },
+                                ),
                               ),
                             ),
                             if (widget.product.isSoldOut == '1')
                               ClipRRect(
                                 borderRadius: const BorderRadius.vertical(
-                                    top: Radius.circular(14)),
+                                    top: Radius.circular(15)),
                                 child: Container(
-                                  color: Colors.black.withValues(alpha: 0.2),
+                                  color: Colors.black.withValues(alpha: 0.22),
                                 ),
                               ),
                             // "Vendu" badge top-left
@@ -171,30 +180,22 @@ class _ProductVeticalListItemState extends State<ProductVeticalListItem> {
                                   padding: const EdgeInsets.symmetric(
                                       horizontal: 8, vertical: 3.5),
                                   decoration: BoxDecoration(
-                                    color: const Color(0xFF1F2937)
+                                    color: PsColors.primaryInk
                                         .withValues(alpha: 0.88),
-                                    borderRadius: BorderRadius.circular(6),
-                                    boxShadow: <BoxShadow>[
-                                      BoxShadow(
-                                        color: Colors.black
-                                            .withValues(alpha: 0.25),
-                                        blurRadius: 4,
-                                        offset: const Offset(0, 1),
-                                      ),
-                                    ],
+                                    borderRadius: BorderRadius.circular(8),
                                   ),
-                                  child: const Row(
+                                  child: Row(
                                     mainAxisSize: MainAxisSize.min,
                                     children: <Widget>[
-                                      Icon(
+                                      const Icon(
                                         Icons.check_circle,
                                         size: 11,
                                         color: Colors.white,
                                       ),
-                                      SizedBox(width: 3.5),
+                                      const SizedBox(width: 3.5),
                                       Text(
-                                        'Vendu',
-                                        style: TextStyle(
+                                        'item__sold_badge'.tr,
+                                        style: const TextStyle(
                                           color: Colors.white,
                                           fontSize: 10,
                                           fontWeight: FontWeight.w700,
@@ -213,18 +214,18 @@ class _ProductVeticalListItemState extends State<ProductVeticalListItem> {
                                   padding: const EdgeInsets.symmetric(
                                       horizontal: 8, vertical: 3.5),
                                   decoration: BoxDecoration(
-                                    color: const Color(0xFF1F1635)
+                                    color: PsColors.primaryInk
                                         .withValues(alpha: 0.88),
                                     borderRadius: BorderRadius.circular(8),
                                     border: Border.all(
-                                        color: const Color(0xFFFFD166), width: 1),
+                                        color: PsColors.burgundy, width: 1),
                                   ),
                                   child: Text(
                                     'ads__sponsored_badge'.tr,
                                     style: const TextStyle(
-                                      color: Color(0xFFFFD166),
+                                      color: Colors.white,
                                       fontSize: 10,
-                                      fontWeight: FontWeight.w800,
+                                      fontWeight: FontWeight.w700,
                                     ),
                                   ),
                                 ),
@@ -239,20 +240,16 @@ class _ProductVeticalListItemState extends State<ProductVeticalListItem> {
                                     _toggleFavorite(context, valueHolder);
                                   },
                                   child: Container(
-                                    width: 30,
-                                    height: 30,
+                                    width: 32,
+                                    height: 32,
                                     decoration: BoxDecoration(
                                       color:
                                           Colors.white.withValues(alpha: 0.92),
                                       shape: BoxShape.circle,
-                                      boxShadow: <BoxShadow>[
-                                        BoxShadow(
-                                          color: Colors.black
-                                              .withValues(alpha: 0.12),
-                                          blurRadius: 6,
-                                          offset: const Offset(0, 2),
-                                        ),
-                                      ],
+                                      border: Border.all(
+                                        color: PsColors.cardBorderColor,
+                                        width: 0.8,
+                                      ),
                                     ),
                                     child: Center(
                                       child: Icon(
@@ -266,8 +263,8 @@ class _ProductVeticalListItemState extends State<ProductVeticalListItem> {
                                                     PsConst.ZERO ||
                                                 Utils.isLoginUserEmpty(
                                                     valueHolder)
-                                            ? const Color(0xFF374151)
-                                            : const Color(0xFFED7768),
+                                            ? PsColors.secondaryInk
+                                            : PsColors.burgundy,
                                         size: 17,
                                       ),
                                     ),
@@ -280,7 +277,7 @@ class _ProductVeticalListItemState extends State<ProductVeticalListItem> {
                       // Footer: Exactly 2 lines, NO title
                       Padding(
                         padding: const EdgeInsets.symmetric(
-                            horizontal: 10.0, vertical: 8.0),
+                            horizontal: 10.0, vertical: 9.0),
                         child: Column(
                           mainAxisSize: MainAxisSize.min,
                           crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -299,7 +296,7 @@ class _ProductVeticalListItemState extends State<ProductVeticalListItem> {
                                       fontSize: 14.5,
                                       fontWeight: FontWeight.w800,
                                       color: Utils.isLightMode(context)
-                                          ? const Color(0xFF1F2937)
+                                          ? PsColors.primaryInk
                                           : PsColors.achromatic50,
                                     ),
                                   ),
@@ -308,8 +305,8 @@ class _ProductVeticalListItemState extends State<ProductVeticalListItem> {
                                 _buildSellerAvatar(context),
                               ],
                             ),
-                            const SizedBox(height: 3.5),
-                            // Line 2: Size value on left + Brand name on right in clean muted text
+                            const SizedBox(height: 4),
+                            // Line 2: Size value on left + Brand name on right in warm slate text
                             Row(
                               mainAxisAlignment: MainAxisAlignment.spaceBetween,
                               crossAxisAlignment: CrossAxisAlignment.center,
@@ -318,14 +315,14 @@ class _ProductVeticalListItemState extends State<ProductVeticalListItem> {
                                   child: Text(
                                     _getSize().isNotEmpty
                                         ? _getSize()
-                                        : 'Taille Unique',
+                                        : 'item_detail__one_size'.tr,
                                     maxLines: 1,
                                     overflow: TextOverflow.ellipsis,
                                     style: TextStyle(
                                       fontSize: 12,
                                       fontWeight: FontWeight.w500,
                                       color: Utils.isLightMode(context)
-                                          ? PsColors.text600
+                                          ? PsColors.secondaryInk
                                           : PsColors.text300,
                                     ),
                                   ),
@@ -342,8 +339,8 @@ class _ProductVeticalListItemState extends State<ProductVeticalListItem> {
                                         fontSize: 12,
                                         fontWeight: FontWeight.w500,
                                         color: Utils.isLightMode(context)
-                                            ? PsColors.text400
-                                            : PsColors.text500,
+                                            ? PsColors.secondaryInk
+                                            : PsColors.text400,
                                       ),
                                     ),
                                   ),
@@ -455,14 +452,17 @@ class _ProductVeticalListItemState extends State<ProductVeticalListItem> {
   Future<void> onDetailClick(BuildContext context) async {
     if (!widget.isLoading) {
       final ProductDetailIntentHolder holder = ProductDetailIntentHolder(
-          productId: widget.product.id,
-          heroTagImage:
-              widget.coreTagKey! + widget.product.id! + PsConst.HERO_TAG__IMAGE,
-          heroTagTitle:
-              widget.coreTagKey! + widget.product.id! + PsConst.HERO_TAG__TITLE);
+        productId: widget.product.id,
+        product: widget.product,
+        heroTagImage: _resolvedHeroTag,
+        heroTagTitle:
+            '${widget.coreTagKey ?? 'grid'}${widget.product.id ?? ''}${PsConst.HERO_TAG__TITLE}',
+      );
       final dynamic result = await Navigator.pushNamed(
-          context, RoutePaths.productDetail,
-          arguments: holder);
+        context,
+        RoutePaths.productDetail,
+        arguments: holder,
+      );
       if (result == true && widget.onTap != null) {
         widget.onTap!();
       }

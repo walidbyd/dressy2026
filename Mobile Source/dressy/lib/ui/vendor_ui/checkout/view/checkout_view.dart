@@ -26,6 +26,7 @@ import '../../../../../core/vendor/viewobject/common/ps_value_holder.dart';
 import '../../../../../core/vendor/viewobject/holder/request_path_holder.dart';
 import '../../../../config/ps_colors.dart';
 import '../../../../config/ps_config.dart';
+import '../../../../config/ps_theme_data.dart';
 import '../../../../core/vendor/constant/ps_constants.dart';
 import '../../../../core/vendor/db/common/ps_data_source_manager.dart';
 import '../../../../core/vendor/provider/add_to_cart/add_to_cart_provider.dart';
@@ -1685,23 +1686,12 @@ class _CheckoutViewState extends State<CheckoutView>
       margin: const EdgeInsets.only(bottom: PsDimens.space14),
       padding: const EdgeInsets.all(PsDimens.space14),
       decoration: BoxDecoration(
-        color: isLight ? Colors.white : PsColors.achromatic800,
-        borderRadius: BorderRadius.circular(14),
+        color: isLight ? PsColors.surfaceColor : PsColors.achromatic800,
+        borderRadius: BorderRadius.circular(16),
         border: Border.all(
-          color: isLight
-              ? const Color(0xFFEAE2D8)
-              : PsColors.achromatic700,
+          color: isLight ? PsColors.cardBorderColor : PsColors.achromatic700,
           width: 1.0,
         ),
-        boxShadow: isLight
-            ? <BoxShadow>[
-                const BoxShadow(
-                  color: Color(0x0A000000),
-                  blurRadius: 10,
-                  offset: Offset(0, 3),
-                ),
-              ]
-            : null,
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -1713,10 +1703,12 @@ class _CheckoutViewState extends State<CheckoutView>
               Expanded(
                 child: Text(
                   title,
-                  style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                        fontWeight: FontWeight.w700,
-                        fontSize: 15.5,
-                      ),
+                  style: editorialSerifStyle(
+                    fontSize: 16.5,
+                    fontWeight: FontWeight.w600,
+                    color:
+                        isLight ? PsColors.primaryInk : PsColors.achromatic50,
+                  ),
                 ),
               ),
             ],
@@ -1731,7 +1723,13 @@ class _CheckoutViewState extends State<CheckoutView>
   Widget _buildRecipientSection() {
     final bool isLight = Utils.isLightMode(context);
     final Color fieldFill =
-        isLight ? const Color(0xFFFAF7F2) : PsColors.achromatic700;
+        isLight ? PsColors.backgroundColor : PsColors.achromatic700;
+    final OutlineInputBorder enabledBorder = OutlineInputBorder(
+      borderRadius: BorderRadius.circular(12),
+      borderSide: BorderSide(
+        color: isLight ? PsColors.searchBorderColor : PsColors.achromatic600,
+      ),
+    );
 
     return _buildSectionCard(
       title: 'Destinataire',
@@ -1748,14 +1746,12 @@ class _CheckoutViewState extends State<CheckoutView>
               isDense: true,
               filled: true,
               fillColor: fieldFill,
-              border: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(10),
-                borderSide: BorderSide.none,
-              ),
+              border: enabledBorder,
+              enabledBorder: enabledBorder,
               focusedBorder: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(10),
+                borderRadius: BorderRadius.circular(12),
                 borderSide:
-                    const BorderSide(color: PsColors.burgundy, width: 1.2),
+                    const BorderSide(color: PsColors.burgundy, width: 1.3),
               ),
             ),
           ),
@@ -1770,14 +1766,12 @@ class _CheckoutViewState extends State<CheckoutView>
               isDense: true,
               filled: true,
               fillColor: fieldFill,
-              border: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(10),
-                borderSide: BorderSide.none,
-              ),
+              border: enabledBorder,
+              enabledBorder: enabledBorder,
               focusedBorder: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(10),
+                borderRadius: BorderRadius.circular(12),
                 borderSide:
-                    const BorderSide(color: PsColors.burgundy, width: 1.2),
+                    const BorderSide(color: PsColors.burgundy, width: 1.3),
               ),
             ),
           ),
@@ -1963,7 +1957,7 @@ class _CheckoutViewState extends State<CheckoutView>
               borderRadius: BorderRadius.circular(8),
               border: Border.all(
                 color: isLight
-                    ? const Color(0xFFE5E7EB)
+                    ? PsColors.cardBorderColor
                     : PsColors.achromatic600,
               ),
             ),
@@ -1998,21 +1992,25 @@ class _CheckoutViewState extends State<CheckoutView>
                 _isStopDesk = true;
               });
             },
-            borderRadius: BorderRadius.circular(12),
+            borderRadius: BorderRadius.circular(14),
             child: Container(
               padding: const EdgeInsets.all(12),
               decoration: BoxDecoration(
                 color: _isStopDesk
-                    ? PsColors.burgundy.withValues(alpha: 0.07)
+                    ? (isLight
+                        ? PsColors.primarySoftTint
+                        : PsColors.burgundy.withValues(alpha: 0.16))
                     : (isLight
-                        ? const Color(0xFFFAF7F2)
+                        ? PsColors.backgroundColor
                         : PsColors.achromatic700),
-                borderRadius: BorderRadius.circular(12),
+                borderRadius: BorderRadius.circular(14),
                 border: Border.all(
                   color: _isStopDesk
                       ? PsColors.burgundy
-                      : Colors.grey.withValues(alpha: 0.3),
-                  width: _isStopDesk ? 1.8 : 1.0,
+                      : (isLight
+                          ? PsColors.cardBorderColor
+                          : PsColors.achromatic600),
+                  width: _isStopDesk ? 1.5 : 1.0,
                 ),
               ),
               child: Column(
@@ -2520,21 +2518,25 @@ class _CheckoutViewState extends State<CheckoutView>
                 _isStopDesk = false;
               });
             },
-            borderRadius: BorderRadius.circular(12),
+            borderRadius: BorderRadius.circular(14),
             child: Container(
               padding: const EdgeInsets.all(12),
               decoration: BoxDecoration(
                 color: !_isStopDesk
-                    ? PsColors.burgundy.withValues(alpha: 0.07)
+                    ? (isLight
+                        ? PsColors.primarySoftTint
+                        : PsColors.burgundy.withValues(alpha: 0.16))
                     : (isLight
-                        ? const Color(0xFFFAF7F2)
+                        ? PsColors.backgroundColor
                         : PsColors.achromatic700),
-                borderRadius: BorderRadius.circular(12),
+                borderRadius: BorderRadius.circular(14),
                 border: Border.all(
                   color: !_isStopDesk
                       ? PsColors.burgundy
-                      : Colors.grey.withValues(alpha: 0.3),
-                  width: !_isStopDesk ? 1.8 : 1.0,
+                      : (isLight
+                          ? PsColors.cardBorderColor
+                          : PsColors.achromatic600),
+                  width: !_isStopDesk ? 1.5 : 1.0,
                 ),
               ),
               child: Row(
@@ -2624,19 +2626,32 @@ class _CheckoutViewState extends State<CheckoutView>
         Navigator.pop(context, '1');
       },
       child: Scaffold(
+          backgroundColor: Utils.isLightMode(context)
+              ? PsColors.backgroundColor
+              : PsColors.achromatic900,
           appBar: AppBar(
+            elevation: 0,
+            scrolledUnderElevation: 0,
+            backgroundColor: Utils.isLightMode(context)
+                ? PsColors.backgroundColor
+                : PsColors.achromatic900,
             systemOverlayStyle: SystemUiOverlayStyle(
               statusBarIconBrightness: Utils.getBrightnessForAppBar(context),
             ),
             title: Text('check_out'.tr,
-                style: Theme.of(context).textTheme.titleLarge!.copyWith(
+                style: editorialSerifStyle(
                     color: Utils.isLightMode(context)
-                        ? PsColors.achromatic900
+                        ? PsColors.primaryInk
                         : PsColors.achromatic50,
-                    fontWeight: FontWeight.w500,
-                    fontSize: PsDimens.space18)),
+                    fontWeight: FontWeight.w600,
+                    fontSize: 19)),
             leading: IconButton(
-              icon: const Icon(Icons.arrow_back),
+              icon: Icon(
+                Icons.arrow_back,
+                color: Utils.isLightMode(context)
+                    ? PsColors.primaryInk
+                    : PsColors.achromatic50,
+              ),
               onPressed: () {
                 Navigator.pop(context, '1');
               },
@@ -2971,14 +2986,14 @@ class _CheckoutViewState extends State<CheckoutView>
                           padding: const EdgeInsets.all(PsDimens.space12),
                           decoration: BoxDecoration(
                             color: Utils.isLightMode(context)
-                                ? PsColors.achromatic50
+                                ? PsColors.surfaceColor
                                 : PsColors.achromatic800,
-                            borderRadius: BorderRadius.circular(14),
+                            borderRadius: BorderRadius.circular(16),
                             border: Border.all(
                               color: _couponIsValid
                                   ? Colors.green
                                   : (Utils.isLightMode(context)
-                                      ? PsColors.achromatic200
+                                      ? PsColors.cardBorderColor
                                       : PsColors.achromatic700),
                             ),
                           ),
@@ -3099,17 +3114,17 @@ class _CheckoutViewState extends State<CheckoutView>
                             decoration: BoxDecoration(
                               color: _useWallet
                                   ? (Utils.isLightMode(context)
-                                      ? PsColors.primary500.withOpacity(0.06)
-                                      : PsColors.primary500.withOpacity(0.18))
+                                      ? PsColors.primarySoftTint
+                                      : PsColors.burgundy.withValues(alpha: 0.18))
                                   : (Utils.isLightMode(context)
-                                      ? PsColors.achromatic50
+                                      ? PsColors.surfaceColor
                                       : PsColors.achromatic800),
-                              borderRadius: BorderRadius.circular(14),
+                              borderRadius: BorderRadius.circular(16),
                               border: Border.all(
                                 color: _useWallet
-                                    ? PsColors.primary500
+                                    ? PsColors.burgundy
                                     : (Utils.isLightMode(context)
-                                        ? PsColors.achromatic200
+                                        ? PsColors.cardBorderColor
                                         : PsColors.achromatic700),
                                 width: _useWallet ? 1.5 : 1.0,
                               ),

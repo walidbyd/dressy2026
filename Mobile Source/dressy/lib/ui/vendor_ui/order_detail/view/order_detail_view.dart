@@ -74,18 +74,34 @@ class _OrderDetailViewState extends State<OrderDetailView> {
     // ignore: always_specify_types
 
     return Scaffold(
+      backgroundColor: Utils.isLightMode(context)
+          ? PsColors.backgroundColor
+          : PsColors.achromatic900,
       appBar: AppBar(
+        elevation: 0,
+        scrolledUnderElevation: 0,
+        backgroundColor: Utils.isLightMode(context)
+            ? PsColors.backgroundColor
+            : PsColors.achromatic900,
+        iconTheme: IconThemeData(
+          color: Utils.isLightMode(context)
+              ? PsColors.primaryInk
+              : PsColors.achromatic50,
+        ),
         systemOverlayStyle: SystemUiOverlayStyle(
           statusBarIconBrightness: Utils.getBrightnessForAppBar(context),
         ),
         title: Text(
           'order_details'.tr,
-          style: Theme.of(context).textTheme.titleLarge!.copyWith(
-              color: Utils.isLightMode(context)
-                  ? PsColors.achromatic900
-                  : PsColors.achromatic50,
-              fontWeight: FontWeight.w500,
-              fontSize: PsDimens.space18),
+          style: TextStyle(
+            fontFamily: 'PlayfairDisplay',
+            fontFamilyFallback: const <String>['Georgia', 'serif'],
+            color: Utils.isLightMode(context)
+                ? PsColors.primaryInk
+                : PsColors.achromatic50,
+            fontWeight: FontWeight.w600,
+            fontSize: 19,
+          ),
         ),
       ),
       body: MultiProvider(
@@ -647,21 +663,22 @@ class _OrderDetailViewState extends State<OrderDetailView> {
                                   padding: const EdgeInsets.symmetric(
                                       horizontal: 16, vertical: 12),
                                   decoration: BoxDecoration(
-                                    color: const Color(0xFFFBF4F5),
-                                    borderRadius: BorderRadius.circular(8),
+                                    color: PsColors.primarySoftTint,
+                                    borderRadius: BorderRadius.circular(12),
                                     border: Border.all(
-                                        color: const Color(0xFFE4A4AB), width: 1.0),
+                                        color: PsColors.coralBorderTint,
+                                        width: 1.0),
                                   ),
                                   child: Row(
                                     mainAxisAlignment: MainAxisAlignment.center,
                                     children: <Widget>[
-                                      const Icon(Icons.star_rounded,
-                                          color: Color(0xFF5C1A2B), size: 20),
+                                      Icon(Icons.star_rounded,
+                                          color: PsColors.burgundy, size: 20),
                                       const SizedBox(width: 8),
                                       Text(
                                         '★ ${(orderSummaryDetail?.reviewRating != null && orderSummaryDetail!.reviewRating!.isNotEmpty) ? orderSummaryDetail!.reviewRating : '5.0'} — Avis publié',
-                                        style: const TextStyle(
-                                          color: Color(0xFF5C1A2B),
+                                        style: TextStyle(
+                                          color: PsColors.burgundy,
                                           fontWeight: FontWeight.w600,
                                           fontSize: 14,
                                         ),
@@ -1050,9 +1067,10 @@ class _OrderDetailViewState extends State<OrderDetailView> {
                 right: 20,
                 top: 20,
               ),
-              decoration: const BoxDecoration(
-                color: Colors.white,
-                borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+              decoration: BoxDecoration(
+                color: PsColors.surfaceColor,
+                borderRadius:
+                    const BorderRadius.vertical(top: Radius.circular(24)),
               ),
               child: SingleChildScrollView(
                 child: Column(
@@ -1064,7 +1082,7 @@ class _OrderDetailViewState extends State<OrderDetailView> {
                         width: 40,
                         height: 4,
                         decoration: BoxDecoration(
-                          color: const Color(0xFFEAE2D8),
+                          color: PsColors.cardBorderColor,
                           borderRadius: BorderRadius.circular(2),
                         ),
                       ),
@@ -1073,18 +1091,20 @@ class _OrderDetailViewState extends State<OrderDetailView> {
                     Text(
                       'Laisser un avis',
                       textAlign: TextAlign.center,
-                      style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                            color: const Color(0xFF1E191B),
-                            fontWeight: FontWeight.bold,
-                            fontSize: 19,
-                          ),
+                      style: TextStyle(
+                        fontFamily: 'PlayfairDisplay',
+                        fontFamilyFallback: const <String>['Georgia', 'serif'],
+                        color: PsColors.primaryInk,
+                        fontWeight: FontWeight.w700,
+                        fontSize: 20,
+                      ),
                     ),
                     const SizedBox(height: 6),
                     Text(
                       'Comment s\'est passée votre commande avec ${orderSummaryDetail.vendorName ?? 'le vendeur'} ?',
                       textAlign: TextAlign.center,
-                      style: const TextStyle(
-                        color: Color(0xFF6E6568),
+                      style: TextStyle(
+                        color: PsColors.secondaryInk,
                         fontSize: 13.5,
                       ),
                     ),
@@ -1105,7 +1125,7 @@ class _OrderDetailViewState extends State<OrderDetailView> {
                             starValue <= selectedRating
                                 ? Icons.star_rounded
                                 : Icons.star_outline_rounded,
-                            color: const Color(0xFF5C1A2B),
+                            color: PsColors.burgundy,
                           ),
                         );
                       }),
@@ -1116,13 +1136,14 @@ class _OrderDetailViewState extends State<OrderDetailView> {
                         padding: const EdgeInsets.symmetric(
                             horizontal: 12, vertical: 4),
                         decoration: BoxDecoration(
-                          color: const Color(0xFFFBF4F5),
+                          color: PsColors.primarySoftTint,
                           borderRadius: BorderRadius.circular(12),
+                          border: Border.all(color: PsColors.coralBorderTint),
                         ),
                         child: Text(
                           ratingLabels[selectedRating - 1],
-                          style: const TextStyle(
-                            color: Color(0xFF5C1A2B),
+                          style: TextStyle(
+                            color: PsColors.burgundy,
                             fontWeight: FontWeight.w600,
                             fontSize: 13,
                           ),
@@ -1136,26 +1157,24 @@ class _OrderDetailViewState extends State<OrderDetailView> {
                       decoration: InputDecoration(
                         hintText:
                             'Partagez votre avis sur l\'article et la livraison... (optionnel)',
-                        hintStyle: const TextStyle(
-                            color: Color(0xFF9E9E9E), fontSize: 13),
+                        hintStyle: TextStyle(
+                            color: PsColors.secondaryInk, fontSize: 13),
                         contentPadding: const EdgeInsets.all(14),
                         border: OutlineInputBorder(
                           borderRadius: BorderRadius.circular(12),
-                          borderSide:
-                              const BorderSide(color: Color(0xFFD8C7CC)),
+                          borderSide: BorderSide(color: PsColors.cardBorderColor),
                         ),
                         enabledBorder: OutlineInputBorder(
                           borderRadius: BorderRadius.circular(12),
-                          borderSide:
-                              const BorderSide(color: Color(0xFFD8C7CC)),
+                          borderSide: BorderSide(color: PsColors.cardBorderColor),
                         ),
                         focusedBorder: OutlineInputBorder(
                           borderRadius: BorderRadius.circular(12),
-                          borderSide: const BorderSide(
-                              color: Color(0xFF5C1A2B), width: 1.5),
+                          borderSide: BorderSide(
+                              color: PsColors.burgundy, width: 1.5),
                         ),
                         filled: true,
-                        fillColor: const Color(0xFFFAF7F2),
+                        fillColor: PsColors.backgroundColor,
                       ),
                     ),
                     const SizedBox(height: 20),
@@ -1163,10 +1182,10 @@ class _OrderDetailViewState extends State<OrderDetailView> {
                       height: 48,
                       child: ElevatedButton(
                         style: ElevatedButton.styleFrom(
-                          backgroundColor: const Color(0xFF5C1A2B),
+                          backgroundColor: PsColors.burgundy,
                           foregroundColor: Colors.white,
                           shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(10),
+                            borderRadius: BorderRadius.circular(14),
                           ),
                           elevation: 0,
                         ),

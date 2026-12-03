@@ -415,12 +415,15 @@ class _ChabitChatScreenState extends State<ChabitChatScreen> {
     return Directionality(
       textDirection: isRtl ? TextDirection.rtl : TextDirection.ltr,
       child: Scaffold(
-        backgroundColor: isLight ? const Color(0xFFFAF7F2) : PsColors.achromatic900,
+        backgroundColor:
+            isLight ? PsColors.backgroundColor : PsColors.achromatic900,
         appBar: AppBar(
-          backgroundColor: isLight ? Colors.white : PsColors.achromatic800,
-          elevation: 0.5,
+          backgroundColor:
+              isLight ? PsColors.backgroundColor : PsColors.achromatic800,
+          elevation: 0,
+          scrolledUnderElevation: 0,
           iconTheme: IconThemeData(
-              color: isLight ? PsColors.burgundy : PsColors.achromatic50),
+              color: isLight ? PsColors.primaryInk : PsColors.achromatic50),
           title: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: <Widget>[
@@ -437,9 +440,11 @@ class _ChabitChatScreenState extends State<ChabitChatScreen> {
                             ? 'Commande $_orderCode'
                             : 'Suivi Commande'),
                     style: TextStyle(
-                      fontSize: 16,
-                      fontWeight: FontWeight.bold,
-                      color: isLight ? PsColors.burgundy : Colors.white,
+                      fontFamily: 'PlayfairDisplay',
+                      fontFamilyFallback: const <String>['Georgia', 'serif'],
+                      fontSize: 18,
+                      fontWeight: FontWeight.w700,
+                      color: isLight ? PsColors.primaryInk : Colors.white,
                     ),
                   ),
                 ],
@@ -459,9 +464,12 @@ class _ChabitChatScreenState extends State<ChabitChatScreen> {
                 padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 3),
                 decoration: BoxDecoration(
                   color: isLight
-                      ? const Color(0xFFF3ECE4)
+                      ? PsColors.surfaceColor
                       : PsColors.achromatic700,
                   borderRadius: BorderRadius.circular(18),
+                  border: isLight
+                      ? Border.all(color: PsColors.cardBorderColor)
+                      : null,
                 ),
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
@@ -547,11 +555,12 @@ class _ChabitChatScreenState extends State<ChabitChatScreen> {
                 padding:
                     const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
                 decoration: BoxDecoration(
-                  color: isLight ? Colors.white : PsColors.achromatic800,
+                  color:
+                      isLight ? PsColors.surfaceColor : PsColors.achromatic800,
                   border: Border(
                     top: BorderSide(
                       color: isLight
-                          ? const Color(0xFFEAE2D8)
+                          ? PsColors.cardBorderColor
                           : PsColors.achromatic700,
                     ),
                   ),
@@ -565,16 +574,38 @@ class _ChabitChatScreenState extends State<ChabitChatScreen> {
                         onSubmitted: (_) => _sendMessage(),
                         decoration: InputDecoration(
                           hintText: hintText,
-                          hintStyle: const TextStyle(fontSize: 13.5),
+                          hintStyle: TextStyle(
+                            fontSize: 13.5,
+                            color: PsColors.secondaryInk,
+                          ),
                           filled: true,
                           fillColor: isLight
-                              ? const Color(0xFFFAF7F2)
+                              ? PsColors.backgroundColor
                               : PsColors.achromatic900,
                           contentPadding: const EdgeInsets.symmetric(
                               horizontal: 16, vertical: 10),
+                          enabledBorder: OutlineInputBorder(
+                            borderRadius: BorderRadius.circular(24),
+                            borderSide: BorderSide(
+                              color: isLight
+                                  ? PsColors.searchBorderColor
+                                  : PsColors.achromatic700,
+                            ),
+                          ),
+                          focusedBorder: OutlineInputBorder(
+                            borderRadius: BorderRadius.circular(24),
+                            borderSide: BorderSide(
+                              color: PsColors.burgundy,
+                              width: 1.2,
+                            ),
+                          ),
                           border: OutlineInputBorder(
                             borderRadius: BorderRadius.circular(24),
-                            borderSide: BorderSide.none,
+                            borderSide: BorderSide(
+                              color: isLight
+                                  ? PsColors.searchBorderColor
+                                  : PsColors.achromatic700,
+                            ),
                           ),
                         ),
                       ),
@@ -652,27 +683,20 @@ class _ChabitChatScreenState extends State<ChabitChatScreen> {
               decoration: BoxDecoration(
                 color: isUser
                     ? PsColors.burgundy
-                    : (isLight ? Colors.white : PsColors.achromatic800),
+                    : (isLight ? PsColors.surfaceColor : PsColors.achromatic800),
                 borderRadius: BorderRadius.only(
-                  topLeft: const Radius.circular(16),
-                  topRight: const Radius.circular(16),
-                  bottomLeft: Radius.circular(isUser ? 16 : 4),
-                  bottomRight: Radius.circular(isUser ? 4 : 16),
+                  topLeft: const Radius.circular(18),
+                  topRight: const Radius.circular(18),
+                  bottomLeft: Radius.circular(isUser ? 18 : 4),
+                  bottomRight: Radius.circular(isUser ? 4 : 18),
                 ),
                 border: isUser
                     ? null
                     : Border.all(
                         color: isLight
-                            ? const Color(0xFFEAE2D8)
+                            ? PsColors.cardBorderColor
                             : PsColors.achromatic700,
                       ),
-                boxShadow: <BoxShadow>[
-                  BoxShadow(
-                    color: Colors.black.withValues(alpha: 0.04),
-                    blurRadius: 6,
-                    offset: const Offset(0, 2),
-                  ),
-                ],
               ),
               child: Text(
                 body,
@@ -681,7 +705,7 @@ class _ChabitChatScreenState extends State<ChabitChatScreen> {
                   height: 1.45,
                   color: isUser
                       ? Colors.white
-                      : (isLight ? const Color(0xFF1F2937) : Colors.white),
+                      : (isLight ? PsColors.primaryInk : Colors.white),
                 ),
               ),
             ),

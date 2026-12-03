@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../../../../../../config/ps_colors.dart';
 import '../../../../../../core/vendor/provider/chat/user_unread_message_provider.dart';
 import '../../../../../../core/vendor/provider/language/app_localization_provider.dart';
 import '../../../../../../core/vendor/provider/user/user_provider.dart';
@@ -58,21 +59,18 @@ class BottomNavigationWidgetState<T extends BottomNaviationWidget>
       children: <Widget>[
         Container(
           width: double.infinity,
-          decoration: const BoxDecoration(
-            color: Color(0xFFFFFFFF),
+          decoration: BoxDecoration(
+            color: Utils.isLightMode(context)
+                ? PsColors.surfaceColor
+                : PsColors.achromatic900,
             border: Border(
               top: BorderSide(
-                color: Color(0xFFEAE2D8),
+                color: Utils.isLightMode(context)
+                    ? PsColors.cardBorderColor
+                    : PsColors.achromatic700,
                 width: 1.0,
               ),
             ),
-            boxShadow: <BoxShadow>[
-              BoxShadow(
-                color: Color(0x0D2A151B),
-                blurRadius: 16,
-                offset: Offset(0, -4),
-              ),
-            ],
           ),
           child: SafeArea(
             top: false,
@@ -135,7 +133,9 @@ class BottomNavigationWidgetState<T extends BottomNaviationWidget>
   }) {
     final bool isSelected = currentIndex == index;
     const Color activeColor = Color(0xFFED7768);
-    const Color inactiveColor = Color(0xFF6E6568);
+    final Color inactiveColor = Utils.isLightMode(context)
+        ? PsColors.secondaryInk
+        : PsColors.text400;
     final Color itemColor = isSelected ? activeColor : inactiveColor;
 
     return Expanded(

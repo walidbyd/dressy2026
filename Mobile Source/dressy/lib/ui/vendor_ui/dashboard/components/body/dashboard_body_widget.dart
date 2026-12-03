@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import '../../../../../../config/ps_colors.dart';
 import '../../../../../../config/ps_config.dart';
+import '../../../../../../config/ps_theme_data.dart';
 import '../../../../../../core/vendor/provider/language/app_localization_provider.dart';
 
 import '../../../../../core/vendor/constant/ps_constants.dart';
@@ -146,12 +148,31 @@ class DashboardBodyWidgetState<T extends DashboardBodyWidget>
         1,
         () => Scaffold(
           appBar: AppBar(
+            elevation: 0,
+            scrolledUnderElevation: 0,
+            backgroundColor: Utils.isLightMode(context)
+                ? PsColors.backgroundColor
+                : Theme.of(context).scaffoldBackgroundColor,
             leading: IconButton(
-              icon: const Icon(Icons.menu),
+              icon: Icon(
+                Icons.menu,
+                color: Utils.isLightMode(context)
+                    ? PsColors.primaryInk
+                    : PsColors.achromatic50,
+              ),
               onPressed: () =>
                   widget.scaffoldKey.currentState?.openDrawer(),
             ),
-            title: Text('home__bottom_app_bar_messages'.tr),
+            title: Text(
+              'home__bottom_app_bar_messages'.tr,
+              style: editorialSerifStyle(
+                fontSize: 20,
+                fontWeight: FontWeight.w600,
+                color: Utils.isLightMode(context)
+                    ? PsColors.primaryInk
+                    : PsColors.achromatic50,
+              ),
+            ),
           ),
           body: const DressyInboxView(),
         ),

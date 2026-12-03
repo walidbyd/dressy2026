@@ -1143,5 +1143,17 @@
   "home__bottom_app_bar_message": "메시지",
   "noti__mark_as_read": "읽음으로 표시",
   "noti__mark_as_unread": "읽지 않음으로 표시",
-  "noti__delete": "삭제"
+  "noti__delete": "삭제",
+  "item__sold_badge": "판매완료",
+  "item_detail__one_size": "원사이즈",
+  "item_detail__sold_banner": "이 상품은 판매되었습니다",
+  "item_detail__description": "상세 설명",
+  "item_detail__share_text": "Dressy에서 이 상품을 확인해보세요!",
+  "order_now": "지금 주문하기",
+  "condition": "상태",
+  "size": "사이즈",
+  "brand": "브랜드",
+  "dashboard__all_items": "전체 상품",
+  "new_seller": "신규 판매자",
+  "yalidine_delivery_text": "택배 배송 또는 Yalidine 픽업 지점"
 }

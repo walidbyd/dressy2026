@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../../../../../config/ps_colors.dart';
 import '../../../../../config/route/route_paths.dart';
 import '../../../../../core/vendor/api/common/ps_status.dart';
 import '../../../../../core/vendor/constant/ps_constants.dart';
@@ -193,11 +194,11 @@ class _ChatListViewState extends State<ChatListView> {
               appBar: AppBar(
                 automaticallyImplyLeading: false,
                 elevation: 0,
-                backgroundColor: Colors.white,
+                backgroundColor: PsColors.backgroundColor,
                 surfaceTintColor: Colors.transparent,
                 titleSpacing: 0,
                 leading: IconButton(
-                  icon: const Icon(Icons.menu, color: Color(0xFF2D2424)),
+                  icon: const Icon(Icons.menu, color: Color(0xFF1C1B1A)),
                   onPressed: () {
                     widget.scaffoldKey.currentState?.openDrawer();
                   },
@@ -210,7 +211,7 @@ class _ChatListViewState extends State<ChatListView> {
                         fontFamily: 'PlayfairDisplay',
                         fontWeight: FontWeight.w700,
                         fontSize: 22,
-                        color: Color(0xFF2D2424),
+                        color: Color(0xFF1C1B1A),
                         letterSpacing: 0.3,
                       ),
                     ),
@@ -220,26 +221,27 @@ class _ChatListViewState extends State<ChatListView> {
                         padding: const EdgeInsets.symmetric(
                             horizontal: 8, vertical: 2),
                         decoration: BoxDecoration(
-                          color: const Color(0xFF5C1A2B).withValues(alpha: 0.08),
+                          color: PsColors.primarySoftTint,
                           borderRadius: BorderRadius.circular(12),
+                          border: Border.all(color: PsColors.coralBorderTint),
                         ),
                         child: Text(
                           '${messageList.length}',
                           style: const TextStyle(
                             fontSize: 12,
                             fontWeight: FontWeight.w600,
-                            color: Color(0xFF5C1A2B),
+                            color: PsColors.burgundy,
                           ),
                         ),
                       ),
                   ],
                 ),
-                bottom: const PreferredSize(
-                  preferredSize: Size.fromHeight(1),
+                bottom: PreferredSize(
+                  preferredSize: const Size.fromHeight(1),
                   child: Divider(
                     height: 1,
                     thickness: 1,
-                    color: Color(0xFFEAE2D8),
+                    color: PsColors.cardBorderColor,
                   ),
                 ),
               ),
@@ -248,7 +250,7 @@ class _ChatListViewState extends State<ChatListView> {
                   : Stack(
                       children: <Widget>[
                         RefreshIndicator(
-                          color: const Color(0xFF5C1A2B),
+                          color: PsColors.burgundy,
                           onRefresh: _refreshMessages,
                           child: messageList.isNotEmpty
                               ? ListView.builder(
@@ -278,7 +280,7 @@ class _ChatListViewState extends State<ChatListView> {
                           const Center(
                             child: CircularProgressIndicator(
                               strokeWidth: 2,
-                              color: Color(0xFF5C1A2B),
+                              color: PsColors.burgundy,
                             ),
                           ),
                       ],
@@ -427,7 +429,7 @@ class _ChatListViewState extends State<ChatListView> {
                                 fontWeight: hasUnread
                                     ? FontWeight.w700
                                     : FontWeight.w600,
-                                color: const Color(0xFF2D2424),
+                                color: PsColors.primaryInk,
                               ),
                             ),
                           ),
@@ -477,8 +479,8 @@ class _ChatListViewState extends State<ChatListView> {
                               ? FontStyle.italic
                               : FontStyle.normal,
                           color: hasUnread
-                              ? const Color(0xFF2D2424)
-                              : const Color(0xFF9E9E9E),
+                              ? PsColors.primaryInk
+                              : PsColors.secondaryInk,
                         ),
                       ),
                       if (!isBuyer &&
@@ -504,8 +506,8 @@ class _ChatListViewState extends State<ChatListView> {
                       style: TextStyle(
                         fontSize: 11,
                         color: hasUnread
-                            ? const Color(0xFF5C1A2B)
-                            : const Color(0xFFB0A8A0),
+                            ? PsColors.burgundy
+                            : PsColors.secondaryInk,
                         fontWeight:
                             hasUnread ? FontWeight.bold : FontWeight.normal,
                       ),
@@ -516,7 +518,7 @@ class _ChatListViewState extends State<ChatListView> {
                         padding: const EdgeInsets.symmetric(
                             horizontal: 6, vertical: 3),
                         decoration: BoxDecoration(
-                          color: const Color(0xFF5C1A2B),
+                          color: PsColors.burgundy,
                           borderRadius: BorderRadius.circular(10),
                         ),
                         constraints: const BoxConstraints(
@@ -667,13 +669,13 @@ class _ChatListViewState extends State<ChatListView> {
                 width: 76,
                 height: 76,
                 decoration: BoxDecoration(
-                  color: const Color(0xFF5C1A2B).withValues(alpha: 0.06),
+                  color: PsColors.primarySoftTint,
                   shape: BoxShape.circle,
                 ),
                 child: const Icon(
                   Icons.chat_bubble_outline_rounded,
                   size: 36,
-                  color: Color(0xFF5C1A2B),
+                  color: PsColors.burgundy,
                 ),
               ),
               const SizedBox(height: 20),
@@ -684,7 +686,7 @@ class _ChatListViewState extends State<ChatListView> {
                   fontFamily: 'PlayfairDisplay',
                   fontSize: 18,
                   fontWeight: FontWeight.bold,
-                  color: Color(0xFF2D2424),
+                  color: Color(0xFF1C1B1A),
                 ),
               ),
               const SizedBox(height: 8),
@@ -694,7 +696,7 @@ class _ChatListViewState extends State<ChatListView> {
                 style: TextStyle(
                   fontSize: 14,
                   height: 1.4,
-                  color: Color(0xFF8A827B),
+                  color: Color(0xFF7A756E),
                 ),
               ),
             ],
@@ -715,13 +717,13 @@ class _ChatListViewState extends State<ChatListView> {
               width: 80,
               height: 80,
               decoration: BoxDecoration(
-                color: const Color(0xFF5C1A2B).withValues(alpha: 0.06),
+                color: PsColors.primarySoftTint,
                 shape: BoxShape.circle,
               ),
               child: const Icon(
                 Icons.lock_outline_rounded,
                 size: 38,
-                color: Color(0xFF5C1A2B),
+                color: PsColors.burgundy,
               ),
             ),
             const SizedBox(height: 20),
@@ -732,18 +734,19 @@ class _ChatListViewState extends State<ChatListView> {
                 fontFamily: 'PlayfairDisplay',
                 fontSize: 18,
                 fontWeight: FontWeight.bold,
-                color: Color(0xFF2D2424),
+                color: Color(0xFF1C1B1A),
               ),
             ),
             const SizedBox(height: 16),
             ElevatedButton(
               style: ElevatedButton.styleFrom(
-                backgroundColor: const Color(0xFF5C1A2B),
+                backgroundColor: PsColors.burgundy,
                 foregroundColor: Colors.white,
+                elevation: 0,
                 padding:
                     const EdgeInsets.symmetric(horizontal: 28, vertical: 12),
                 shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(10),
+                  borderRadius: BorderRadius.circular(12),
                 ),
               ),
               onPressed: () {

@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 
 import '../../../../config/ps_colors.dart';
+import '../../../../config/ps_theme_data.dart';
 import '../../../../config/route/route_paths.dart';
 import '../../../../core/vendor/api/common/ps_resource.dart';
 import '../../../../core/vendor/api/ps_api_service.dart';
@@ -198,19 +199,32 @@ class _MySalesListViewState extends State<MySalesListView> {
     return DefaultTabController(
       length: 7,
       child: Scaffold(
+        backgroundColor: Utils.isLightMode(context)
+            ? PsColors.backgroundColor
+            : PsColors.achromatic900,
         appBar: AppBar(
+          elevation: 0,
+          scrolledUnderElevation: 0,
+          backgroundColor: Utils.isLightMode(context)
+              ? PsColors.backgroundColor
+              : PsColors.achromatic900,
+          iconTheme: IconThemeData(
+            color: Utils.isLightMode(context)
+                ? PsColors.primaryInk
+                : PsColors.achromatic50,
+          ),
           systemOverlayStyle: SystemUiOverlayStyle(
             statusBarIconBrightness: Utils.getBrightnessForAppBar(context),
           ),
           title: Text(
             'home__menu_drawer_my_sales'.tr,
-            style: Theme.of(context).textTheme.titleLarge!.copyWith(
-                  color: Utils.isLightMode(context)
-                      ? PsColors.achromatic900
-                      : PsColors.achromatic50,
-                  fontWeight: FontWeight.w500,
-                  fontSize: PsDimens.space18,
-                ),
+            style: editorialSerifStyle(
+              color: Utils.isLightMode(context)
+                  ? PsColors.primaryInk
+                  : PsColors.achromatic50,
+              fontWeight: FontWeight.w600,
+              fontSize: 19,
+            ),
           ),
           actions: <Widget>[
             IconButton(
@@ -226,10 +240,16 @@ class _MySalesListViewState extends State<MySalesListView> {
             labelStyle: Theme.of(context)
                 .textTheme
                 .titleMedium!
-                .copyWith(fontSize: 14, fontWeight: FontWeight.w500),
+                .copyWith(fontSize: 14, fontWeight: FontWeight.w600),
             isScrollable: true,
-            labelColor: PsColors.primary500,
-            indicatorColor: PsColors.primary500,
+            labelColor: PsColors.burgundy,
+            unselectedLabelColor: Utils.isLightMode(context)
+                ? PsColors.secondaryInk
+                : PsColors.text400,
+            indicatorColor: PsColors.burgundy,
+            dividerColor: Utils.isLightMode(context)
+                ? PsColors.cardBorderColor
+                : PsColors.achromatic700,
             indicatorSize: TabBarIndicatorSize.tab,
             tabs: <Widget>[
               CustomOrderTabWidget(text: 'order_all'.tr),

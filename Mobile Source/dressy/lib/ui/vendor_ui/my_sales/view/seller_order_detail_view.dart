@@ -856,23 +856,38 @@ class _SellerOrderDetailViewState extends State<SellerOrderDetailView> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
+      backgroundColor: Utils.isLightMode(context)
+          ? PsColors.backgroundColor
+          : PsColors.achromatic900,
       appBar: AppBar(
+        elevation: 0,
+        scrolledUnderElevation: 0,
+        backgroundColor: Utils.isLightMode(context)
+            ? PsColors.backgroundColor
+            : PsColors.achromatic900,
+        iconTheme: IconThemeData(
+          color: Utils.isLightMode(context)
+              ? PsColors.primaryInk
+              : PsColors.achromatic50,
+        ),
         systemOverlayStyle: SystemUiOverlayStyle(
           statusBarIconBrightness: Utils.getBrightnessForAppBar(context),
         ),
         title: Text(
           'seller__order_detail'.tr,
-          style: Theme.of(context).textTheme.titleLarge!.copyWith(
-                color: Utils.isLightMode(context)
-                    ? PsColors.achromatic900
-                    : PsColors.achromatic50,
-                fontWeight: FontWeight.w500,
-                fontSize: PsDimens.space18,
-              ),
+          style: TextStyle(
+            fontFamily: 'PlayfairDisplay',
+            fontFamilyFallback: const <String>['Georgia', 'serif'],
+            color: Utils.isLightMode(context)
+                ? PsColors.primaryInk
+                : PsColors.achromatic50,
+            fontWeight: FontWeight.w600,
+            fontSize: 19,
+          ),
         ),
       ),
       body: _isLoading
-          ? const Center(child: CircularProgressIndicator())
+          ? Center(child: CircularProgressIndicator(color: PsColors.burgundy))
           : _orderDetail == null
               ? Center(
                   child: Column(

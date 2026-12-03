@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../../../../../../config/ps_colors.dart';
 import '../../../../../../core/vendor/constant/ps_dimens.dart';
 import '../../../../../../core/vendor/provider/language/app_localization_provider.dart';
 import '../../../../../../core/vendor/provider/user/user_provider.dart';
@@ -30,10 +31,10 @@ class LoginWithGoogleWidget extends StatelessWidget {
         decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(14.0),
           border: Border.all(
-            color: isLight ? const Color(0xFFE5E7EB) : const Color(0xFF374151),
+            color: isLight ? PsColors.cardBorderColor : const Color(0xFF374151),
             width: 1.0,
           ),
-          color: isLight ? Colors.white : const Color(0xFF1F2937),
+          color: isLight ? PsColors.surfaceColor : const Color(0xFF1F2937),
         ),
         child: Material(
           color: Colors.transparent,
@@ -64,7 +65,7 @@ class LoginWithGoogleWidget extends StatelessWidget {
                 Text(
                   'Continuer avec Google',
                   style: TextStyle(
-                    color: isLight ? const Color(0xFF1F2937) : Colors.white,
+                    color: isLight ? PsColors.primaryInk : Colors.white,
                     fontSize: 15,
                     fontWeight: FontWeight.w600,
                     letterSpacing: 0.2,

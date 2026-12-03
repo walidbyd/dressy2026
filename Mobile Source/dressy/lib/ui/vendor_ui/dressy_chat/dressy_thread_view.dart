@@ -12,6 +12,7 @@ import 'package:provider/provider.dart';
 
 import '../../../config/ps_colors.dart';
 import '../../../config/ps_config.dart';
+import '../../../config/ps_theme_data.dart';
 import '../../../config/route/route_paths.dart';
 import '../../../core/vendor/provider/language/app_localization_provider.dart';
 import '../../../core/vendor/utils/utils.dart';
@@ -575,35 +576,37 @@ class _DressyThreadViewState extends State<DressyThreadView> {
         ? m.yalidineTracking
         : 'order_chat__yalidine_ref_pending'.tr;
 
+    final bool isLight = Utils.isLightMode(context);
+
     return Container(
       margin: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: const Color(0xFFE8E0D5)),
-        boxShadow: const <BoxShadow>[
-          BoxShadow(
-              color: Color(0x0C000000), blurRadius: 8, offset: Offset(0, 3)),
-        ],
+        color: isLight ? PsColors.surfaceColor : PsColors.achromatic800,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(
+          color: isLight ? PsColors.cardBorderColor : PsColors.achromatic700,
+        ),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: <Widget>[
           Row(
             children: <Widget>[
-              const Icon(Icons.local_mall_outlined,
-                  color: Color(0xFF5C1A2B), size: 19),
+              Icon(Icons.local_mall_outlined,
+                  color: PsColors.burgundy, size: 19),
               const SizedBox(width: 8),
               Expanded(
                 child: Text(
                   m.orderCode.isNotEmpty
                       ? '#${m.orderCode}'
                       : 'order_chat__order_placed'.tr,
-                  style: const TextStyle(
+                  style: TextStyle(
                       fontWeight: FontWeight.w800,
                       fontSize: 14,
-                      color: Color(0xFF2D2424)),
+                      color: isLight
+                          ? PsColors.primaryInk
+                          : PsColors.achromatic50),
                 ),
               ),
               Container(
@@ -647,7 +650,7 @@ class _DressyThreadViewState extends State<DressyThreadView> {
                     height: 22,
                     child: CircularProgressIndicator(
                       strokeWidth: 2.2,
-                      color: Color(0xFF5C1A2B),
+                      color: PsColors.burgundy,
                     ),
                   ),
                 ),
@@ -683,8 +686,9 @@ class _DressyThreadViewState extends State<DressyThreadView> {
                           ? null
                           : () => _sellerAction(oid, 'accept'),
                       style: ElevatedButton.styleFrom(
-                        backgroundColor: const Color(0xFF5C1A2B),
+                        backgroundColor: PsColors.burgundy,
                         foregroundColor: Colors.white,
+                        elevation: 0,
                         padding: const EdgeInsets.symmetric(
                             horizontal: 10, vertical: 11),
                         minimumSize: const Size(0, 42),
@@ -731,11 +735,14 @@ class _DressyThreadViewState extends State<DressyThreadView> {
                   style: const TextStyle(fontWeight: FontWeight.w600),
                 ),
                 style: ElevatedButton.styleFrom(
-                  backgroundColor: const Color(0xFF5C1A2B),
+                  backgroundColor: PsColors.burgundy,
                   foregroundColor: Colors.white,
+                  elevation: 0,
                   padding: const EdgeInsets.symmetric(
                       horizontal: 12, vertical: 11),
                   minimumSize: const Size(0, 42),
+                  shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(12)),
                 ),
               ),
             ),
@@ -872,8 +879,8 @@ class _DressyThreadViewState extends State<DressyThreadView> {
                           fontSize: 12, fontWeight: FontWeight.w600),
                     ),
                     style: OutlinedButton.styleFrom(
-                      foregroundColor: const Color(0xFF5C1A2B),
-                      side: const BorderSide(color: Color(0xFF5C1A2B)),
+                      foregroundColor: PsColors.burgundy,
+                      side: BorderSide(color: PsColors.burgundy),
                       padding: const EdgeInsets.symmetric(
                           horizontal: 8, vertical: 10),
                       minimumSize: const Size(0, 42),
@@ -893,8 +900,9 @@ class _DressyThreadViewState extends State<DressyThreadView> {
                           fontSize: 12, fontWeight: FontWeight.w600),
                     ),
                     style: ElevatedButton.styleFrom(
-                      backgroundColor: const Color(0xFF5C1A2B),
+                      backgroundColor: PsColors.burgundy,
                       foregroundColor: Colors.white,
+                      elevation: 0,
                       padding: const EdgeInsets.symmetric(
                           horizontal: 8, vertical: 10),
                       minimumSize: const Size(0, 42),
@@ -950,11 +958,14 @@ class _DressyThreadViewState extends State<DressyThreadView> {
                   style: const TextStyle(fontWeight: FontWeight.w600),
                 ),
                 style: ElevatedButton.styleFrom(
-                  backgroundColor: const Color(0xFF5C1A2B),
+                  backgroundColor: PsColors.burgundy,
                   foregroundColor: Colors.white,
+                  elevation: 0,
                   padding: const EdgeInsets.symmetric(
                       horizontal: 12, vertical: 11),
                   minimumSize: const Size(0, 42),
+                  shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(12)),
                 ),
               ),
             ),
@@ -974,6 +985,7 @@ class _DressyThreadViewState extends State<DressyThreadView> {
     }
 
     final bool isMine = m.senderUserId.toString() == currentUserId;
+    final bool isLight = Utils.isLightMode(context);
     final String imgUrl = _resolveImg(m.imageUrl);
     final String timeStr = m.createdAt != null
         ? DateFormat('HH:mm').format(m.createdAt!)
@@ -983,12 +995,26 @@ class _DressyThreadViewState extends State<DressyThreadView> {
       alignment: isMine ? Alignment.centerRight : Alignment.centerLeft,
       child: Container(
         margin: const EdgeInsets.symmetric(horizontal: 14, vertical: 4),
-        padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 9),
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
         constraints:
             BoxConstraints(maxWidth: MediaQuery.of(context).size.width * 0.75),
         decoration: BoxDecoration(
-          color: isMine ? PsColors.primary500 : Colors.grey.shade200,
-          borderRadius: BorderRadius.circular(14),
+          color: isMine
+              ? PsColors.burgundy
+              : (isLight ? PsColors.surfaceColor : PsColors.achromatic800),
+          borderRadius: BorderRadius.only(
+            topLeft: const Radius.circular(18),
+            topRight: const Radius.circular(18),
+            bottomLeft: Radius.circular(isMine ? 18 : 4),
+            bottomRight: Radius.circular(isMine ? 4 : 18),
+          ),
+          border: isMine
+              ? null
+              : Border.all(
+                  color: isLight
+                      ? PsColors.cardBorderColor
+                      : PsColors.achromatic700,
+                ),
         ),
         child: Column(
           crossAxisAlignment:
@@ -1009,8 +1035,13 @@ class _DressyThreadViewState extends State<DressyThreadView> {
               Text(
                 m.message,
                 style: TextStyle(
-                  color: isMine ? Colors.white : Colors.black87,
+                  color: isMine
+                      ? Colors.white
+                      : (isLight
+                          ? PsColors.primaryInk
+                          : PsColors.achromatic50),
                   fontSize: 14.5,
+                  height: 1.38,
                 ),
               ),
             ],
@@ -1020,7 +1051,9 @@ class _DressyThreadViewState extends State<DressyThreadView> {
                 timeStr,
                 style: TextStyle(
                   fontSize: 10,
-                  color: isMine ? Colors.white70 : Colors.grey.shade600,
+                  color: isMine
+                      ? Colors.white70
+                      : (isLight ? PsColors.secondaryInk : PsColors.text400),
                 ),
               ),
             ],
@@ -1034,6 +1067,7 @@ class _DressyThreadViewState extends State<DressyThreadView> {
   Widget build(BuildContext context) {
     final PsValueHolder vh = Provider.of<PsValueHolder>(context, listen: false);
     final String currentUserId = Utils.checkUserLoginId(vh);
+    final bool isLight = Utils.isLightMode(context);
     final Map<int, int> latestIdxByOrder = <int, int>{};
     for (int i = 0; i < _messages.length; i++) {
       final DressyMessageModel msg = _messages[i];
@@ -1043,22 +1077,46 @@ class _DressyThreadViewState extends State<DressyThreadView> {
     }
 
     return Scaffold(
+      backgroundColor:
+          isLight ? PsColors.backgroundColor : PsColors.achromatic900,
       appBar: AppBar(
+        elevation: 0,
+        scrolledUnderElevation: 0,
+        backgroundColor:
+            isLight ? PsColors.backgroundColor : PsColors.achromatic900,
+        iconTheme: IconThemeData(
+          color: isLight ? PsColors.primaryInk : PsColors.achromatic50,
+        ),
         title: Text(
           _conv?.otherUserName.isNotEmpty == true
               ? _conv!.otherUserName
               : (_conv?.itemTitle.isNotEmpty == true
                   ? _conv!.itemTitle
                   : 'dashboard__bottom_navigation_message'.tr),
+          style: editorialSerifStyle(
+            fontSize: 19,
+            fontWeight: FontWeight.w600,
+            color: isLight ? PsColors.primaryInk : PsColors.achromatic50,
+          ),
         ),
       ),
       body: Column(
         children: <Widget>[
           Expanded(
             child: _isLoading
-                ? const Center(child: CircularProgressIndicator())
+                ? Center(
+                    child: CircularProgressIndicator(color: PsColors.burgundy))
                 : _messages.isEmpty
-                    ? Center(child: Text('chat_view__no_messages'.tr))
+                    ? Center(
+                        child: Text(
+                          'chat_view__no_messages'.tr,
+                          style: TextStyle(
+                            color: isLight
+                                ? PsColors.secondaryInk
+                                : PsColors.text400,
+                          ),
+                        ),
+                      )
                     : ListView.builder(
                         controller: _scrollCtrl,
                         reverse: true,
@@ -1082,28 +1140,62 @@ class _DressyThreadViewState extends State<DressyThreadView> {
             child: Container(
               padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
               decoration: BoxDecoration(
-                color: Theme.of(context).cardColor,
-                border: Border(top: BorderSide(color: Colors.grey.shade300)),
+                color: isLight ? PsColors.surfaceColor : PsColors.achromatic800,
+                border: Border(
+                  top: BorderSide(
+                    color: isLight
+                        ? PsColors.cardBorderColor
+                        : PsColors.achromatic700,
+                  ),
+                ),
               ),
               child: Row(
                 children: <Widget>[
                   IconButton(
-                    icon: const Icon(Icons.image_outlined),
+                    icon: Icon(
+                      Icons.image_outlined,
+                      color: isLight
+                          ? PsColors.secondaryInk
+                          : PsColors.achromatic100,
+                    ),
                     onPressed: _isSending ? null : _sendImage,
                   ),
                   Expanded(
-                    child: TextField(
-                      controller: _textCtrl,
-                      textInputAction: TextInputAction.send,
-                      onSubmitted: (_) => _sendText(),
-                      decoration: InputDecoration(
-                        hintText: 'chat_view__message_hint_text'.tr,
-                        border: InputBorder.none,
+                    child: Container(
+                      decoration: BoxDecoration(
+                        color: isLight
+                            ? PsColors.backgroundColor
+                            : PsColors.achromatic900,
+                        borderRadius: BorderRadius.circular(24),
+                        border: Border.all(
+                          color: isLight
+                              ? PsColors.searchBorderColor
+                              : PsColors.achromatic700,
+                        ),
+                      ),
+                      padding: const EdgeInsets.symmetric(horizontal: 14),
+                      child: TextField(
+                        controller: _textCtrl,
+                        textInputAction: TextInputAction.send,
+                        onSubmitted: (_) => _sendText(),
+                        decoration: InputDecoration(
+                          hintText: 'chat_view__message_hint_text'.tr,
+                          hintStyle: TextStyle(
+                            color: isLight
+                                ? PsColors.secondaryInk
+                                : PsColors.text400,
+                          ),
+                          border: InputBorder.none,
+                          isDense: true,
+                          contentPadding:
+                              const EdgeInsets.symmetric(vertical: 10),
+                        ),
                       ),
                     ),
                   ),
+                  const SizedBox(width: 4),
                   IconButton(
-                    icon: Icon(Icons.send_rounded, color: PsColors.primary500),
+                    icon: Icon(Icons.send_rounded, color: PsColors.burgundy),
                     onPressed: _isSending ? null : _sendText,
                   ),
                 ],
