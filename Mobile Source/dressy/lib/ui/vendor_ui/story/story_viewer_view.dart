@@ -57,10 +57,29 @@ class _StoryViewerVieState extends State<StoryViewerView>
   bool _isPaused = false;
   bool _isDeleting = false;
   bool _isClosing = false;
-  final GlobalKey _storyViewerCaptureKey = GlobalKey();
   bool _isSharingSocial = false;
-  String? _videoStillPath;
   late void Function(AnimationStatus) _statusListener;
+
+  String _resolveExportProductThumbUrl(VendorStory story) {
+    final String rawUrl =
+        (story.itemImageUrl ?? story.item?.imageUrl ?? story.item?.photo ?? '')
+            .trim();
+    if (rawUrl.startsWith('http://') || rawUrl.startsWith('https://')) {
+      return rawUrl;
+    }
+    final String imgPath =
+        (story.itemImagePath ?? story.item?.imagePath ?? '').trim();
+    if (imgPath.isEmpty) {
+      return rawUrl;
+    }
+    if (imgPath.startsWith('http://') || imgPath.startsWith('https://')) {
+      return imgPath;
+    }
+    if (imgPath.startsWith('/')) {
+      return '${PsConfig.ps_core_url}$imgPath';
+    }
+    return '${PsConfig.ps_app_image_url}$imgPath';
+  }
 
   Future<void> _handleOwnerSocialShare(
     VendorStory currentStory,
@@ -74,30 +93,64 @@ class _StoryViewerVieState extends State<StoryViewerView>
       _isSharingSocial = true;
     });
     try {
+      final String mediaUrl = _getStoryMediaUrl(currentStory);
+      String? localStillPath;
+      String? networkStillUrl = mediaUrl;
+
       if (currentStory.mediaType == 'video') {
         try {
           final Directory tempDir = await getTemporaryDirectory();
-          _videoStillPath = await FlutterVideoThumbnailPlus.thumbnailFile(
-            video: _getStoryMediaUrl(currentStory),
+          localStillPath = await FlutterVideoThumbnailPlus.thumbnailFile(
+            video: mediaUrl,
             thumbnailPath: tempDir.path,
             imageFormat: ImageFormat.jpeg,
             quality: 90,
           );
         } catch (_) {}
+        if (localStillPath == null &&
+            (currentStory.thumbnailUrl ?? '').isNotEmpty) {
+          networkStillUrl = currentStory.thumbnailUrl;
+        }
       }
-      if (mounted) {
-        setState(() {});
-        await StorySocialShareHelper.captureAndShare(
-          context: context,
-          captureKey: _storyViewerCaptureKey,
-          platform: platform,
+
+      if (!mounted) {
+        return;
+      }
+
+      final bool hasProduct =
+          (currentStory.itemId != null && currentStory.itemId!.isNotEmpty) ||
+              currentStory.item != null;
+      StoryExportTaggedProduct? taggedExport;
+      if (hasProduct) {
+        final String rawPrice =
+            (currentStory.itemPrice ?? currentStory.item?.price ?? '0').trim();
+        final String thumb = _resolveExportProductThumbUrl(currentStory);
+        taggedExport = StoryExportTaggedProduct(
+          title: currentStory.itemTitle ?? currentStory.item?.title ?? '',
+          priceText: '$rawPrice DA',
+          thumbnailUrl: thumb.isNotEmpty ? thumb : null,
         );
       }
+
+      final String sellerHandle = currentStory.vendorName ??
+          widget.vendorName ??
+          currentStory.userName ??
+          'Dressy';
+
+      await StorySocialShareHelper.captureExportCardAndShare(
+        context: context,
+        platform: platform,
+        localMediaPath: localStillPath,
+        networkMediaUrl: networkStillUrl,
+        filterPreset: currentStory.filterPreset ?? 'original',
+        sellerHandle: sellerHandle,
+        caption: currentStory.caption,
+        taggedProduct: taggedExport,
+      );
     } finally {
       if (mounted) {
         setState(() {
           _isSharingSocial = false;
-          _videoStillPath = null;
         });
         _resumeStory();
       }
@@ -701,45 +754,30 @@ class _StoryViewerVieState extends State<StoryViewerView>
         child: Stack(
           fit: StackFit.expand,
           children: <Widget>[
-            // Captureable Composite Story Layers (Media + Filter + Gradients + Caption + Tagged Product Card)
-            RepaintBoundary(
-              key: _storyViewerCaptureKey,
-              child: Stack(
-                fit: StackFit.expand,
-                children: <Widget>[
-                  // 1. Media with GPU Filter
-                  Center(
-                    child: ColorFiltered(
-                      colorFilter: StoryFilterHelper.getColorFilter(
-                          currentStory.filterPreset),
-                      child: currentStory.mediaType == 'video'
-                          ? (_isSharingSocial && _videoStillPath != null
-                              ? Image.file(
-                                  File(_videoStillPath!),
-                                  fit: BoxFit.cover,
-                                  width: double.infinity,
-                                  height: double.infinity,
-                                )
-                              : (_videoController != null &&
-                                      _videoController!.value.isInitialized
-                                  ? SizedBox.expand(
-                                      child: FittedBox(
-                                        fit: BoxFit.cover,
-                                        child: SizedBox(
-                                          width: _videoController!
-                                              .value.size.width,
-                                          height: _videoController!
-                                              .value.size.height,
-                                          child: VideoPlayer(_videoController!),
-                                        ),
-                                      ),
-                                    )
-                                  : const Center(
-                                      child: CircularProgressIndicator(
-                                        color: Color(0xFFED7768),
-                                      ),
-                                    )))
-                          : CachedNetworkImage(
+            // 1. Media with GPU Filter
+            Center(
+              child: ColorFiltered(
+                colorFilter: StoryFilterHelper.getColorFilter(
+                    currentStory.filterPreset),
+                child: currentStory.mediaType == 'video'
+                    ? (_videoController != null &&
+                            _videoController!.value.isInitialized
+                        ? SizedBox.expand(
+                            child: FittedBox(
+                              fit: BoxFit.cover,
+                              child: SizedBox(
+                                width: _videoController!.value.size.width,
+                                height: _videoController!.value.size.height,
+                                child: VideoPlayer(_videoController!),
+                              ),
+                            ),
+                          )
+                        : const Center(
+                            child: CircularProgressIndicator(
+                              color: Color(0xFFED7768),
+                            ),
+                          ))
+                    : CachedNetworkImage(
                               imageUrl: _getStoryMediaUrl(currentStory),
                               fit: BoxFit.cover,
                               width: double.infinity,
@@ -794,26 +832,20 @@ class _StoryViewerVieState extends State<StoryViewerView>
                     ),
                   ),
 
-                  // 6. Caption Text (inside exported composite)
-                  if (currentStory.caption != null &&
-                      currentStory.caption!.isNotEmpty)
-                    Positioned(
-                      left: 20,
-                      right: 20,
-                      bottom: _isSharingSocial
-                          ? ((currentStory.itemId != null &&
-                                      currentStory.itemId!.isNotEmpty) ||
-                                  currentStory.item != null
-                              ? 96
-                              : 36)
-                          : (isOwner
-                              ? ((currentStory.itemId != null &&
-                                          currentStory.itemId!.isNotEmpty) ||
-                                      currentStory.item != null
-                                  ? 182
-                                  : 122)
-                              : (currentStory.item != null ? 90 : 28)),
-                      child: Text(
+            // 6. Caption Text (Bottom)
+            if (currentStory.caption != null &&
+                currentStory.caption!.isNotEmpty)
+              Positioned(
+                left: 20,
+                right: 20,
+                bottom: isOwner
+                    ? ((currentStory.itemId != null &&
+                                currentStory.itemId!.isNotEmpty) ||
+                            currentStory.item != null
+                        ? 182
+                        : 122)
+                    : (currentStory.item != null ? 90 : 28),
+                child: Text(
                         currentStory.caption!,
                         style: const TextStyle(
                           color: Colors.white,
@@ -943,9 +975,6 @@ class _StoryViewerVieState extends State<StoryViewerView>
                         ),
                       ),
                     ),
-                ],
-              ),
-            ),
 
             // 3. Touch Navigation Zones (above canvas, leaving bottom interactive pills unobstructed)
             Positioned(

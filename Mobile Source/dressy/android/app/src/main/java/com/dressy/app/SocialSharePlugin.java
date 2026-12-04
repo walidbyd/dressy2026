@@ -1,6 +1,7 @@
 package com.dressy.app;
 
 import android.app.Activity;
+import android.content.ClipData;
 import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.net.Uri;
@@ -123,7 +124,9 @@ public class SocialSharePlugin implements MethodChannel.MethodCallHandler {
         try {
             Intent intent = new Intent("com.instagram.android.action.ADD_TO_STORY");
             intent.setDataAndType(contentUri, mimeType);
-            intent.putExtra("interactive_asset_uri", contentUri);
+            intent.putExtra("com.instagram.sharedSticker.backgroundImage", contentUri);
+            intent.putExtra("source_application", activity.getPackageName());
+            intent.setClipData(ClipData.newRawUri("story_media", contentUri));
             intent.setPackage(pkg);
             intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_ACTIVITY_NEW_TASK);
             activity.grantUriPermission(pkg, contentUri, Intent.FLAG_GRANT_READ_URI_PERMISSION);
@@ -144,6 +147,7 @@ public class SocialSharePlugin implements MethodChannel.MethodCallHandler {
             Intent intent = new Intent(Intent.ACTION_SEND);
             intent.setType(mimeType);
             intent.putExtra(Intent.EXTRA_STREAM, contentUri);
+            intent.setClipData(ClipData.newRawUri("story_media", contentUri));
             intent.setPackage(pkg);
             intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_ACTIVITY_NEW_TASK);
             activity.grantUriPermission(pkg, contentUri, Intent.FLAG_GRANT_READ_URI_PERMISSION);

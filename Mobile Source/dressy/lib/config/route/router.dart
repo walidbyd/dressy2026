@@ -614,7 +614,15 @@ Route<dynamic> generateRoute(RouteSettings settings) {
 
     case '${RoutePaths.showcaseVideoGenerator}':
       return MaterialPageRoute<dynamic>(builder: (BuildContext context) {
-        return const ShowcaseVideoGeneratorView();
+        String? authorizedEmail;
+        if (settings.arguments is Map<String, dynamic>) {
+          authorizedEmail = (settings.arguments
+                  as Map<String, dynamic>)['authorizedEmail']
+              ?.toString();
+        }
+        return ShowcaseVideoGeneratorView(
+          authorizedEmail: authorizedEmail,
+        );
       });
 
     // case '${RoutePaths.orderDetail}':

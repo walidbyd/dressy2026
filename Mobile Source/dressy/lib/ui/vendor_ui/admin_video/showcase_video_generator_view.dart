@@ -27,19 +27,42 @@ import '../../../../core/vendor/viewobject/product.dart';
 class ShowcaseAdminGuard {
   static const String _adminEmail = 'biadwalid@gmail.com';
 
-  static bool isAuthorized(PsValueHolder? valueHolder, UserProvider? userProvider) {
-    if (valueHolder == null) {
-      return false;
-    }
-    final String loginId = Utils.checkUserLoginId(valueHolder);
-    if (loginId.isEmpty || loginId == 'nologinuser') {
-      return false;
-    }
+  static String resolveEmail(
+    PsValueHolder? valueHolder,
+    UserProvider? userProvider, {
+    String? fallbackEmail,
+  }) {
     final String providerEmail =
         (userProvider?.user.data?.userEmail ?? '').trim().toLowerCase();
-    final String holderEmail = (valueHolder.userEmail ?? '').trim().toLowerCase();
-    final String effectiveEmail =
-        providerEmail.isNotEmpty ? providerEmail : holderEmail;
+    if (providerEmail.isNotEmpty) {
+      return providerEmail;
+    }
+    final String holderEmail =
+        (valueHolder?.userEmail ?? '').trim().toLowerCase();
+    if (holderEmail.isNotEmpty) {
+      return holderEmail;
+    }
+    return (fallbackEmail ?? '').trim().toLowerCase();
+  }
+
+  static bool isAuthorized(
+    PsValueHolder? valueHolder,
+    UserProvider? userProvider, {
+    String? fallbackEmail,
+  }) {
+    if (valueHolder != null) {
+      final String loginId = Utils.checkUserLoginId(valueHolder);
+      if (loginId.isEmpty || loginId == 'nologinuser') {
+        return false;
+      }
+    } else if ((fallbackEmail ?? '').trim().isEmpty) {
+      return false;
+    }
+    final String effectiveEmail = resolveEmail(
+      valueHolder,
+      userProvider,
+      fallbackEmail: fallbackEmail,
+    );
     return effectiveEmail == _adminEmail;
   }
 }
@@ -57,7 +80,12 @@ class _PreparedSlide {
 }
 
 class ShowcaseVideoGeneratorView extends StatefulWidget {
-  const ShowcaseVideoGeneratorView({Key? key}) : super(key: key);
+  const ShowcaseVideoGeneratorView({
+    Key? key,
+    this.authorizedEmail,
+  }) : super(key: key);
+
+  final String? authorizedEmail;
 
   @override
   State<ShowcaseVideoGeneratorView> createState() =>
@@ -139,16 +167,20 @@ class _ShowcaseVideoGeneratorViewState
     try {
       final PsApiService apiService =
           Provider.of<PsApiService>(context, listen: false);
-      final PsValueHolder valueHolder =
-          Provider.of<PsValueHolder>(context, listen: false);
+      final PsValueHolder? valueHolder =
+          Provider.of<PsValueHolder?>(context, listen: false);
 
       final ProductParameterHolder holder =
           ProductParameterHolder().getLatestParameterHolder();
       holder.status = '1';
       holder.isSoldOut = '0';
 
-      final String loginUserId = Utils.checkUserLoginId(valueHolder);
-      final String langCode = valueHolder.languageCode ?? 'fr';
+      final String loginUserId = valueHolder != null
+          ? Utils.checkUserLoginId(valueHolder)
+          : 'nologinuser';
+      final String langCode = (valueHolder?.languageCode ?? '').isNotEmpty
+          ? valueHolder!.languageCode!
+          : 'fr';
       final PsResource<List<Product>> res = await apiService.getProductList(
         holder.toMap(),
         loginUserId,
@@ -726,16 +758,54 @@ class _ShowcaseVideoGeneratorViewState
 
   @override
   Widget build(BuildContext context) {
-    final PsValueHolder valueHolder = Provider.of<PsValueHolder>(context);
-    final UserProvider? userProvider = Provider.of<UserProvider?>(context);
-    if (!ShowcaseAdminGuard.isAuthorized(valueHolder, userProvider)) {
+    final PsValueHolder? valueHolder = Provider.of<PsValueHolder?>(context);
+    final bool hasFallback = (widget.authorizedEmail ?? '').trim().isNotEmpty;
+
+    if (valueHolder == null && !hasFallback) {
       return Scaffold(
         backgroundColor: PsColors.backgroundColor,
         appBar: AppBar(
           backgroundColor: PsColors.surfaceColor,
+          foregroundColor: PsColors.text800,
           elevation: 0,
+          title: Text(
+            'video_showcase__screen_title'.tr,
+            style: TextStyle(
+              color: PsColors.text800,
+              fontWeight: FontWeight.w700,
+              fontSize: 18,
+            ),
+          ),
         ),
-        body: const SizedBox.shrink(),
+        body: Center(
+          child: CircularProgressIndicator(color: PsColors.burgundy),
+        ),
+      );
+    }
+
+    if (!ShowcaseAdminGuard.isAuthorized(
+      valueHolder,
+      null,
+      fallbackEmail: widget.authorizedEmail,
+    )) {
+      return Scaffold(
+        backgroundColor: PsColors.backgroundColor,
+        appBar: AppBar(
+          backgroundColor: PsColors.surfaceColor,
+          foregroundColor: PsColors.text800,
+          elevation: 0,
+          title: Text('video_showcase__screen_title'.tr),
+        ),
+        body: Center(
+          child: Padding(
+            padding: const EdgeInsets.all(24),
+            child: Text(
+              'video_showcase__no_items'.tr,
+              textAlign: TextAlign.center,
+              style: TextStyle(color: PsColors.secondaryInk, fontSize: 14),
+            ),
+          ),
+        ),
       );
     }
 
@@ -863,12 +933,54 @@ class _ShowcaseVideoGeneratorViewState
               // Product horizontal selection strip
               if (_isLoadingProducts)
                 SizedBox(
-                  height: 140,
-                  child: Center(
-                    child: CircularProgressIndicator(color: PsColors.burgundy),
+                  height: 168,
+                  child: ListView.separated(
+                    scrollDirection: Axis.horizontal,
+                    itemCount: 4,
+                    separatorBuilder: (_, __) => const SizedBox(width: 10),
+                    itemBuilder: (_, __) => Container(
+                      width: 118,
+                      padding: const EdgeInsets.all(6),
+                      decoration: BoxDecoration(
+                        color: PsColors.surfaceColor,
+                        borderRadius: BorderRadius.circular(14),
+                        border: Border.all(color: PsColors.cardBorderColor),
+                      ),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: <Widget>[
+                          Expanded(
+                            child: Container(
+                              decoration: BoxDecoration(
+                                color: PsColors.cardBorderColor,
+                                borderRadius: BorderRadius.circular(10),
+                              ),
+                            ),
+                          ),
+                          const SizedBox(height: 8),
+                          Container(
+                            height: 10,
+                            width: 82,
+                            decoration: BoxDecoration(
+                              color: PsColors.cardBorderColor,
+                              borderRadius: BorderRadius.circular(6),
+                            ),
+                          ),
+                          const SizedBox(height: 5),
+                          Container(
+                            height: 10,
+                            width: 56,
+                            decoration: BoxDecoration(
+                              color: PsColors.primarySoftTint,
+                              borderRadius: BorderRadius.circular(6),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
                   ),
                 )
-              else if (_loadError != null && _latestProducts.isEmpty)
+              else if (_latestProducts.isEmpty)
                 Container(
                   padding: const EdgeInsets.all(16),
                   decoration: BoxDecoration(
@@ -879,7 +991,7 @@ class _ShowcaseVideoGeneratorViewState
                   child: Column(
                     children: <Widget>[
                       Text(
-                        _loadError!,
+                        _loadError ?? 'video_showcase__no_items'.tr,
                         textAlign: TextAlign.center,
                         style: TextStyle(color: PsColors.secondaryInk),
                       ),

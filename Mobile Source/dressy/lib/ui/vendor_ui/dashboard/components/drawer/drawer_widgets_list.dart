@@ -51,7 +51,7 @@ class DrawerWidgetState<T extends DrawerWidgetList>
   UserProvider? userProvider;
   @override
   Widget build(BuildContext context) {
-    final PsValueHolder valueHolder = Provider.of<PsValueHolder>(context);
+    final PsValueHolder? valueHolder = Provider.of<PsValueHolder?>(context);
     return Drawer(
       child: Consumer<UserProvider>(
         builder: (BuildContext context, UserProvider provider, Widget? child) {
@@ -96,8 +96,8 @@ class DrawerWidgetState<T extends DrawerWidgetList>
                     arguments: '');
               },
             ),
-            if (valueHolder.vendorFeatureSetting == PsConst.ONE &&
-                valueHolder.checkoutFeatureOn == PsConst.ONE)
+            if (valueHolder?.vendorFeatureSetting == PsConst.ONE &&
+                valueHolder?.checkoutFeatureOn == PsConst.ONE)
               CustomNotificationsMenuWidget(
                 updateSelectedIndexWithAnimation:
                     widget.updateSelectedIndexWithAnimation,
@@ -106,8 +106,8 @@ class DrawerWidgetState<T extends DrawerWidgetList>
               height: PsDimens.space1,
             ),
             if (!Utils.isLoginUserEmpty(valueHolder)) ...<Widget>[
-              if (valueHolder.vendorFeatureSetting == PsConst.ONE &&
-                  valueHolder.checkoutFeatureOn == PsConst.ONE) ...<Widget>[
+              if (valueHolder?.vendorFeatureSetting == PsConst.ONE &&
+                  valueHolder?.checkoutFeatureOn == PsConst.ONE) ...<Widget>[
                 CustomMyOrdersMenuWidget(
                   updateSelectedIndexWithAnimation:
                       widget.updateSelectedIndexWithAnimation,
@@ -152,9 +152,16 @@ class DrawerWidgetState<T extends DrawerWidgetList>
                         ),
                   ),
                   onTap: () {
+                    final String resolvedEmail =
+                        ShowcaseAdminGuard.resolveEmail(valueHolder, provider);
                     Navigator.pop(context);
                     Navigator.pushNamed(
-                        context, RoutePaths.showcaseVideoGenerator);
+                      context,
+                      RoutePaths.showcaseVideoGenerator,
+                      arguments: <String, dynamic>{
+                        'authorizedEmail': resolvedEmail,
+                      },
+                    );
                   },
                 ),
               ListTile(
