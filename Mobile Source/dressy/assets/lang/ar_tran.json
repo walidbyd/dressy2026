@@ -1199,7 +1199,7 @@
   "checkout__total_payable": "المبلغ الإجمالي للدفع",
   "chat_view__load_error": "تعذر تحميل الرسائل.",
   "chat_view__no_messages": "لا توجد رسائل بعد. ابدأ المحادثة!",
-  "affiliation__menu_title": "دعوة صديق",
+  "affiliation__menu_title": "ادعُ صديقاً واربح",
   "affiliation__hero_title": "ادعُ أصدقاءك واكسب مكافآت",
   "affiliation__explain_prefix": "يحصل صديقك على",
   "affiliation__explain_suffix": "وتكسب في محفظتك",
@@ -1346,5 +1346,17 @@
   "video_showcase__save_gallery": "حفظ في المعرض",
   "video_showcase__saved_success": "تم حفظ الفيديو في المعرض",
   "video_showcase__share_video": "مشاركة",
-  "video_showcase__no_items": "لا توجد منتجات متاحة لإنشاء الفيديو"
+  "video_showcase__no_items": "لا توجد منتجات متاحة لإنشاء الفيديو",
+  "video_showcase__template_title": "نمط الحركة",
+  "video_showcase__tpl_editorial_zoom": "تكبير أنيق",
+  "video_showcase__tpl_luxury_wheel": "عجلة الأناقة",
+  "video_showcase__tpl_runway_slide": "عرض عمودي",
+  "video_showcase__tpl_boutique_flip": "قلب البطاقة",
+  "video_showcase__tpl_spotlight": "عرض مميز",
+  "vendor__new_seller": "بائع جديد",
+  "vendor__articles_count": "منتجات",
+  "item_detail__sell_again_confirm_title": "إعادة البيع؟",
+  "item_detail__sell_again_confirm_body": "سيتم إعادة نشر هذا المنتج فوراً وسيظهر كمتاح في متجرك.",
+  "item_detail__sell_again_success": "تمت إعادة عرض المنتج للبيع بنجاح!",
+  "dialog__confirm": "تأكيد"
 }

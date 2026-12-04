@@ -38,7 +38,7 @@ class _LatestVendorVerticalListView extends State<LatestVendorVerticalListView>
   late PsValueHolder valueHolder;
   late AppLocalization langProvider;
   final ScrollController _controller = ScrollController();
-  bool isGrid = true;
+  bool isGrid = false;
   late TextEditingController searchTextController = TextEditingController();
   late SearchBarView searchBar;
   VendorSearchProvider? vendorSearchProvider;
@@ -104,7 +104,7 @@ class _LatestVendorVerticalListView extends State<LatestVendorVerticalListView>
         statusBarIconBrightness: Utils.getBrightnessForAppBar(context),
       ),
       backgroundColor: Utils.isLightMode(context)
-          ? PsColors.achromatic50
+          ? PsColors.surfaceColor
           : PsColors.achromatic800,
       iconTheme: Theme.of(context).iconTheme,
       title: Text('latest_vendor'.tr,
@@ -114,10 +114,11 @@ class _LatestVendorVerticalListView extends State<LatestVendorVerticalListView>
               ?.copyWith(fontWeight: FontWeight.bold)
               .copyWith(
                   color: Utils.isLightMode(context)
-                      ? PsColors.achromatic900
+                      ? PsColors.primaryInk
                       : PsColors.achromatic50)),
       actions: <Widget>[
         IconButton(
+          padding: const EdgeInsets.only(right: PsDimens.space12),
           icon: const Icon(Icons.search, size: 24),
           onPressed: () async {
             final dynamic result =
@@ -139,26 +140,6 @@ class _LatestVendorVerticalListView extends State<LatestVendorVerticalListView>
             }
           },
         ),
-        if (isGrid)
-          IconButton(
-            padding: const EdgeInsets.only(right: PsDimens.space16),
-            icon: const Icon(Icons.grid_view, size: 20),
-            onPressed: () async {
-              setState(() {
-                isGrid = false;
-              });
-            },
-          )
-        else
-          IconButton(
-            padding: const EdgeInsets.only(right: PsDimens.space16),
-            icon: const Icon(Icons.list, size: 28),
-            onPressed: () async {
-              setState(() {
-                isGrid = true;
-              });
-            },
-          ),
       ],
       elevation: 0,
     );
@@ -207,6 +188,9 @@ class _LatestVendorVerticalListView extends State<LatestVendorVerticalListView>
           * UI SECTION
           */
           return Scaffold(
+              backgroundColor: Utils.isLightMode(context)
+                  ? PsColors.backgroundColor
+                  : PsColors.achromatic900,
               appBar: searchBar.build(context),
               body: Column(
                 children: <Widget>[

@@ -984,7 +984,7 @@
   "checkout__total_payable": "Total Payable",
   "chat_view__load_error": "Failed to load messages.",
   "chat_view__no_messages": "No messages yet. Start the conversation!",
-  "affiliation__menu_title": "Invite a Friend",
+  "affiliation__menu_title": "友達を招待して獲得",
   "affiliation__hero_title": "Invite Friends & Earn Wallet Rewards",
   "affiliation__explain_prefix": "Friend gets",
   "affiliation__explain_suffix": "You earn in Wallet",
@@ -1171,5 +1171,17 @@
   "video_showcase__save_gallery": "ギャラリーに保存",
   "video_showcase__saved_success": "動画をギャラリーに保存しました",
   "video_showcase__share_video": "共有",
-  "video_showcase__no_items": "利用可能な商品がありません"
+  "video_showcase__no_items": "利用可能な商品がありません",
+  "video_showcase__template_title": "アニメーションスタイル",
+  "video_showcase__tpl_editorial_zoom": "エディトリアルズーム",
+  "video_showcase__tpl_luxury_wheel": "ラグジュアリーホイール",
+  "video_showcase__tpl_runway_slide": "ランウェイスライド",
+  "video_showcase__tpl_boutique_flip": "ブティックフリップ",
+  "video_showcase__tpl_spotlight": "スポットライト",
+  "vendor__new_seller": "新規出品者",
+  "vendor__articles_count": "点",
+  "item_detail__sell_again_confirm_title": "再出品しますか？",
+  "item_detail__sell_again_confirm_body": "この商品は即座に再公開され、ショップで販売中として表示されます。",
+  "item_detail__sell_again_success": "商品を再出品しました！",
+  "dialog__confirm": "確認"
 }

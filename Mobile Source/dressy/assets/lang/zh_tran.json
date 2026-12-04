@@ -984,7 +984,7 @@
   "checkout__total_payable": "Total Payable",
   "chat_view__load_error": "Failed to load messages.",
   "chat_view__no_messages": "No messages yet. Start the conversation!",
-  "affiliation__menu_title": "Invite a Friend",
+  "affiliation__menu_title": "邀请好友赚奖励",
   "affiliation__hero_title": "Invite Friends & Earn Wallet Rewards",
   "affiliation__explain_prefix": "Friend gets",
   "affiliation__explain_suffix": "You earn in Wallet",
@@ -1171,5 +1171,17 @@
   "video_showcase__save_gallery": "保存到相册",
   "video_showcase__saved_success": "视频已保存到相册",
   "video_showcase__share_video": "分享",
-  "video_showcase__no_items": "暂无可用于生成视频的商品"
+  "video_showcase__no_items": "暂无可用于生成视频的商品",
+  "video_showcase__template_title": "动画模板",
+  "video_showcase__tpl_editorial_zoom": "质感缩放",
+  "video_showcase__tpl_luxury_wheel": "奢华转盘",
+  "video_showcase__tpl_runway_slide": "秀场滑入",
+  "video_showcase__tpl_boutique_flip": "精品翻转",
+  "video_showcase__tpl_spotlight": "聚光灯展示",
+  "vendor__new_seller": "新晋卖家",
+  "vendor__articles_count": "件商品",
+  "item_detail__sell_again_confirm_title": "重新上架？",
+  "item_detail__sell_again_confirm_body": "该商品将立即重新发布并在您的店铺中显示为可购买。",
+  "item_detail__sell_again_success": "商品已成功重新上架！",
+  "dialog__confirm": "确认"
 }

@@ -984,7 +984,7 @@
   "checkout__total_payable": "Total Payable",
   "chat_view__load_error": "Failed to load messages.",
   "chat_view__no_messages": "No messages yet. Start the conversation!",
-  "affiliation__menu_title": "Invite a Friend",
+  "affiliation__menu_title": "Jemput Rakan dan Jana",
   "affiliation__hero_title": "Invite Friends & Earn Wallet Rewards",
   "affiliation__explain_prefix": "Friend gets",
   "affiliation__explain_suffix": "You earn in Wallet",
@@ -1171,5 +1171,17 @@
   "video_showcase__save_gallery": "Simpan ke Galeri",
   "video_showcase__saved_success": "Video disimpan ke galeri",
   "video_showcase__share_video": "Kongsi",
-  "video_showcase__no_items": "Tiada item tersedia"
+  "video_showcase__no_items": "Tiada item tersedia",
+  "video_showcase__template_title": "Gaya Animasi",
+  "video_showcase__tpl_editorial_zoom": "Zum Editorial",
+  "video_showcase__tpl_luxury_wheel": "Roda Gaya",
+  "video_showcase__tpl_runway_slide": "Slaid Pentas",
+  "video_showcase__tpl_boutique_flip": "Balik Butik",
+  "video_showcase__tpl_spotlight": "Pameran Spotlight",
+  "vendor__new_seller": "Penjual baharu",
+  "vendor__articles_count": "item",
+  "item_detail__sell_again_confirm_title": "Jual Semula?",
+  "item_detail__sell_again_confirm_body": "Item ini akan segera diterbitkan semula dan tersedia di kedai anda.",
+  "item_detail__sell_again_success": "Item berjaya dijual semula!",
+  "dialog__confirm": "Sahkan"
 }

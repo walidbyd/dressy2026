@@ -984,7 +984,7 @@
   "checkout__total_payable": "Total Payable",
   "chat_view__load_error": "Failed to load messages.",
   "chat_view__no_messages": "No messages yet. Start the conversation!",
-  "affiliation__menu_title": "Invite a Friend",
+  "affiliation__menu_title": "ชวนเพื่อนและรับรางวัล",
   "affiliation__hero_title": "Invite Friends & Earn Wallet Rewards",
   "affiliation__explain_prefix": "Friend gets",
   "affiliation__explain_suffix": "You earn in Wallet",
@@ -1171,5 +1171,17 @@
   "video_showcase__save_gallery": "บันทึกลงแกลเลอรี",
   "video_showcase__saved_success": "บันทึกวิดีโอลงแกลเลอรีแล้ว",
   "video_showcase__share_video": "แชร์",
-  "video_showcase__no_items": "ไม่มีสินค้าที่พร้อมใช้งาน"
+  "video_showcase__no_items": "ไม่มีสินค้าที่พร้อมใช้งาน",
+  "video_showcase__template_title": "สไตล์แอนิเมชัน",
+  "video_showcase__tpl_editorial_zoom": "ซูมหรูหรา",
+  "video_showcase__tpl_luxury_wheel": "วงล้อสไตล์",
+  "video_showcase__tpl_runway_slide": "สไลด์รันเวย์",
+  "video_showcase__tpl_boutique_flip": "พลิกการ์ดบูทีค",
+  "video_showcase__tpl_spotlight": "สปอตไลท์",
+  "vendor__new_seller": "ผู้ขายใหม่",
+  "vendor__articles_count": "รายการ",
+  "item_detail__sell_again_confirm_title": "ลงขายอีกครั้ง?",
+  "item_detail__sell_again_confirm_body": "สินค้านี้จะถูกเผยแพร่อีกครั้งทันทีและแสดงว่าพร้อมจำหน่ายในร้านของคุณ",
+  "item_detail__sell_again_success": "นำสินค้ากลับมาขายเรียบร้อยแล้ว!",
+  "dialog__confirm": "ยืนยัน"
 }

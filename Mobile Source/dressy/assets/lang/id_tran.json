@@ -984,7 +984,7 @@
   "checkout__total_payable": "Total Payable",
   "chat_view__load_error": "Failed to load messages.",
   "chat_view__no_messages": "No messages yet. Start the conversation!",
-  "affiliation__menu_title": "Invite a Friend",
+  "affiliation__menu_title": "Undang Teman dan Dapatkan",
   "affiliation__hero_title": "Invite Friends & Earn Wallet Rewards",
   "affiliation__explain_prefix": "Friend gets",
   "affiliation__explain_suffix": "You earn in Wallet",
@@ -1171,5 +1171,17 @@
   "video_showcase__save_gallery": "Simpan ke Galeri",
   "video_showcase__saved_success": "Video disimpan ke galeri",
   "video_showcase__share_video": "Bagikan",
-  "video_showcase__no_items": "Tidak ada produk yang tersedia"
+  "video_showcase__no_items": "Tidak ada produk yang tersedia",
+  "video_showcase__template_title": "Gaya Animasi",
+  "video_showcase__tpl_editorial_zoom": "Zoom Editorial",
+  "video_showcase__tpl_luxury_wheel": "Roda Gaya",
+  "video_showcase__tpl_runway_slide": "Slide Runway",
+  "video_showcase__tpl_boutique_flip": "Kartu Butik",
+  "video_showcase__tpl_spotlight": "Etalase Spotlight",
+  "vendor__new_seller": "Penjual baru",
+  "vendor__articles_count": "produk",
+  "item_detail__sell_again_confirm_title": "Jual Lagi?",
+  "item_detail__sell_again_confirm_body": "Produk ini akan langsung diterbitkan ulang dan tampil tersedia di toko Anda.",
+  "item_detail__sell_again_success": "Produk berhasil dijual kembali!",
+  "dialog__confirm": "Konfirmasi"
 }

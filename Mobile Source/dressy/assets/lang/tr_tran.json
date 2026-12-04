@@ -984,7 +984,7 @@
   "checkout__total_payable": "Total Payable",
   "chat_view__load_error": "Failed to load messages.",
   "chat_view__no_messages": "No messages yet. Start the conversation!",
-  "affiliation__menu_title": "Invite a Friend",
+  "affiliation__menu_title": "Arkadaşını Davet Et ve Kazan",
   "affiliation__hero_title": "Invite Friends & Earn Wallet Rewards",
   "affiliation__explain_prefix": "Friend gets",
   "affiliation__explain_suffix": "You earn in Wallet",
@@ -1171,5 +1171,17 @@
   "video_showcase__save_gallery": "Galeriye Kaydet",
   "video_showcase__saved_success": "Video galeriye kaydedildi",
   "video_showcase__share_video": "Paylaş",
-  "video_showcase__no_items": "Video için uygun ürün yok"
+  "video_showcase__no_items": "Video için uygun ürün yok",
+  "video_showcase__template_title": "Animasyon Stili",
+  "video_showcase__tpl_editorial_zoom": "Editoryal Yakınlaşma",
+  "video_showcase__tpl_luxury_wheel": "Lüks Çark",
+  "video_showcase__tpl_runway_slide": "Podyum Kaydırma",
+  "video_showcase__tpl_boutique_flip": "Butik Çevirme",
+  "video_showcase__tpl_spotlight": "Spotlight Vitrin",
+  "vendor__new_seller": "Yeni satıcı",
+  "vendor__articles_count": "ürün",
+  "item_detail__sell_again_confirm_title": "Tekrar Satılsın mı?",
+  "item_detail__sell_again_confirm_body": "Bu ürün hemen yeniden yayınlanacak ve mağazanızda satışta görünecektir.",
+  "item_detail__sell_again_success": "Ürün tekrar satışa sunuldu!",
+  "dialog__confirm": "Onayla"
 }

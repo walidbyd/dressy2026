@@ -10,8 +10,6 @@ import '../../../../../../../core/vendor/provider/language/app_localization_prov
 import '../../../../../../../core/vendor/provider/product/search_product_provider.dart';
 import '../../../../../../../core/vendor/utils/utils.dart';
 import '../../../../../../../core/vendor/viewobject/entry_product_relation.dart';
-import '../../../../../../../core/vendor/viewobject/holder/intent_holder/all_search_intent_holder.dart';
-import '../../../../../../../core/vendor/viewobject/holder/product_parameter_holder.dart';
 import '../../../../../../custom_ui/item/list_with_filter/components/item/widgets/category_icon.dart';
 import '../../../../../../custom_ui/item/list_with_filter/components/item/widgets/filter_icon.dart';
 import '../../../../../../custom_ui/item/list_with_filter/components/item/widgets/filter_item_type.dart';
@@ -58,75 +56,6 @@ class _FilterNavItemsState extends State<FilterNavItems> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: <Widget>[
-          // Rounded editorial search pill above "Tous les articles"
-          Padding(
-            padding: const EdgeInsets.fromLTRB(
-              PsDimens.space16,
-              PsDimens.space8,
-              PsDimens.space16,
-              PsDimens.space4,
-            ),
-            child: InkWell(
-              borderRadius: BorderRadius.circular(24),
-              onTap: () {
-                Navigator.pushNamed(
-                  context,
-                  RoutePaths.allSearchResult,
-                  arguments: AllSearchIntentHolder(
-                    keyword: '',
-                    dropdownKey: PsConst.ALL,
-                    dropdownValue: 'all_search__all'.tr,
-                  ),
-                );
-              },
-              child: Container(
-                height: 44,
-                padding: const EdgeInsets.symmetric(horizontal: 14),
-                decoration: BoxDecoration(
-                  color:
-                      isLight ? PsColors.surfaceColor : PsColors.achromatic800,
-                  borderRadius: BorderRadius.circular(24),
-                  border: Border.all(
-                    color: isLight
-                        ? PsColors.searchBorderColor
-                        : PsColors.achromatic700,
-                    width: 1,
-                  ),
-                ),
-                child: Row(
-                  children: <Widget>[
-                    Icon(
-                      Icons.search_rounded,
-                      size: 20,
-                      color: isLight
-                          ? PsColors.secondaryInk
-                          : PsColors.text400,
-                    ),
-                    const SizedBox(width: 10),
-                    Expanded(
-                      child: Text(
-                        'home__bottom_app_bar_search'.tr,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
-                          fontSize: 14,
-                          fontWeight: FontWeight.w400,
-                          color: isLight
-                              ? PsColors.secondaryInk
-                              : PsColors.text400,
-                        ),
-                      ),
-                    ),
-                    Icon(
-                      Icons.tune_rounded,
-                      size: 18,
-                      color: isLight ? PsColors.secondaryInk : PsColors.text400,
-                    ),
-                  ],
-                ),
-              ),
-            ),
-          ),
           // Editorial serif section title: "Tous les articles"
           Padding(
             padding: const EdgeInsets.only(
@@ -295,29 +224,6 @@ class _FilterNavItemsState extends State<FilterNavItems> {
                           setState(() {});
                         }
                       : null,
-                ),
-                const SizedBox(width: 8),
-
-                // 4. All Filters Pill
-                _buildFilterPill(
-                  context: context,
-                  isActive: false,
-                  icon: Icons.filter_list_rounded,
-                  label: 'search__filter'.tr.isNotEmpty &&
-                          'search__filter'.tr != 'search__filter'
-                      ? 'search__filter'.tr
-                      : 'Filtres',
-                  onTap: () async {
-                    final dynamic result = await Navigator.pushNamed(
-                        context, RoutePaths.itemSearch,
-                        arguments:
-                            searchProductProvider.productParameterHolder);
-                    if (result != null && result is ProductParameterHolder) {
-                      searchProductProvider.productParameterHolder = result;
-                      searchProductProvider.loadDataList(reset: true);
-                      setState(() {});
-                    }
-                  },
                 ),
               ],
             ),

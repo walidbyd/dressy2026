@@ -984,7 +984,7 @@
   "checkout__total_payable": "Total Payable",
   "chat_view__load_error": "Failed to load messages.",
   "chat_view__no_messages": "No messages yet. Start the conversation!",
-  "affiliation__menu_title": "Invite a Friend",
+  "affiliation__menu_title": "친구 초대하고 적립하기",
   "affiliation__hero_title": "Invite Friends & Earn Wallet Rewards",
   "affiliation__explain_prefix": "Friend gets",
   "affiliation__explain_suffix": "You earn in Wallet",
@@ -1171,5 +1171,17 @@
   "video_showcase__save_gallery": "갤러리에 저장",
   "video_showcase__saved_success": "동영상이 갤러리에 저장되었습니다",
   "video_showcase__share_video": "공유",
-  "video_showcase__no_items": "사용 가능한 상품이 없습니다"
+  "video_showcase__no_items": "사용 가능한 상품이 없습니다",
+  "video_showcase__template_title": "애니메이션 스타일",
+  "video_showcase__tpl_editorial_zoom": "에디토리얼 줌",
+  "video_showcase__tpl_luxury_wheel": "럭셔리 휠",
+  "video_showcase__tpl_runway_slide": "런웨이 슬라이드",
+  "video_showcase__tpl_boutique_flip": "부티크 플립",
+  "video_showcase__tpl_spotlight": "스포트라이트",
+  "vendor__new_seller": "신규 판매자",
+  "vendor__articles_count": "개 상품",
+  "item_detail__sell_again_confirm_title": "다시 판매하시겠어요?",
+  "item_detail__sell_again_confirm_body": "이 상품은 즉시 다시 게시되어 상점에서 구매 가능 상태로 표시됩니다.",
+  "item_detail__sell_again_success": "상품이 다시 판매 등록되었습니다!",
+  "dialog__confirm": "확인"
 }

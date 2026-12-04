@@ -24,6 +24,26 @@ import '../../../../core/vendor/viewobject/common/ps_value_holder.dart';
 import '../../../../core/vendor/viewobject/holder/product_parameter_holder.dart';
 import '../../../../core/vendor/viewobject/product.dart';
 
+enum ShowcaseTemplate {
+  editorialZoom,
+  luxuryWheel,
+  runwaySlide,
+  boutiqueFlip,
+  spotlightShowcase,
+}
+
+class _TemplateMeta {
+  const _TemplateMeta({
+    required this.template,
+    required this.icon,
+    required this.labelKey,
+  });
+
+  final ShowcaseTemplate template;
+  final IconData icon;
+  final String labelKey;
+}
+
 class ShowcaseAdminGuard {
   static const String _adminEmail = 'biadwalid@gmail.com';
 
@@ -99,8 +119,36 @@ class _ShowcaseVideoGeneratorViewState
 
   static const int _videoWidth = 1080;
   static const int _videoHeight = 1920;
-  static const int _fps = 24;
+  static const int _fps = 30;
   static const int _maxSelectedItems = 6;
+
+  static const List<_TemplateMeta> _templates = <_TemplateMeta>[
+    _TemplateMeta(
+      template: ShowcaseTemplate.editorialZoom,
+      icon: Icons.zoom_in_rounded,
+      labelKey: 'video_showcase__tpl_editorial_zoom',
+    ),
+    _TemplateMeta(
+      template: ShowcaseTemplate.luxuryWheel,
+      icon: Icons.autorenew_rounded,
+      labelKey: 'video_showcase__tpl_luxury_wheel',
+    ),
+    _TemplateMeta(
+      template: ShowcaseTemplate.runwaySlide,
+      icon: Icons.view_day_outlined,
+      labelKey: 'video_showcase__tpl_runway_slide',
+    ),
+    _TemplateMeta(
+      template: ShowcaseTemplate.boutiqueFlip,
+      icon: Icons.flip_rounded,
+      labelKey: 'video_showcase__tpl_boutique_flip',
+    ),
+    _TemplateMeta(
+      template: ShowcaseTemplate.spotlightShowcase,
+      icon: Icons.auto_awesome_rounded,
+      labelKey: 'video_showcase__tpl_spotlight',
+    ),
+  ];
 
   bool _isLoadingProducts = true;
   bool _isGenerating = false;
@@ -109,6 +157,7 @@ class _ShowcaseVideoGeneratorViewState
   String? _loadError;
   String? _generatedVideoPath;
   double _slideSeconds = 2.5;
+  ShowcaseTemplate _selectedTemplate = ShowcaseTemplate.editorialZoom;
 
   final List<Product> _latestProducts = <Product>[];
   final List<String> _selectedIds = <String>[];
@@ -335,44 +384,117 @@ class _ShowcaseVideoGeneratorViewState
     required int slideIndex,
     required int totalSlides,
     required double opacity,
+    required ShowcaseTemplate template,
   }) {
-    final double eased = Curves.easeInOutCubic.transform(
-      localProgress.clamp(0.0, 1.0),
-    );
-    final bool zoomIn = slideIndex.isEven;
-    final double zoom = zoomIn
-        ? (1.0 + 0.11 * eased)
-        : (1.11 - 0.10 * eased);
-    final double panX = (slideIndex.isEven ? 1.0 : -1.0) * (eased - 0.5) * 0.25;
-    final double panY = (eased - 0.5) * 0.15;
-
-    const ui.Rect cardFrameRect = ui.Rect.fromLTWH(74, 240, 932, 1140);
-    const ui.Rect imageRect = ui.Rect.fromLTWH(88, 254, 904, 1112);
-
-    // Card subtle frame in #FFFFFF & #EFEAE2 border
-    final ui.Paint cardBgPaint = ui.Paint()
-      ..color = Color.fromRGBO(255, 255, 255, opacity.clamp(0.0, 1.0));
-    canvas.drawRRect(
-      ui.RRect.fromRectAndRadius(cardFrameRect, const ui.Radius.circular(42)),
-      cardBgPaint,
-    );
-
-    final ui.Paint cardBorderPaint = ui.Paint()
-      ..style = ui.PaintingStyle.stroke
-      ..strokeWidth = 3.0
-      ..color = Color.fromRGBO(239, 234, 226, opacity.clamp(0.0, 1.0));
-    canvas.drawRRect(
-      ui.RRect.fromRectAndRadius(cardFrameRect, const ui.Radius.circular(42)),
-      cardBorderPaint,
-    );
-
-    _drawCoverImage(canvas, slide.image, imageRect, zoom, panX, panY, opacity);
-
-    // Editorial bottom caption zone inside frame (y: 1425..1840)
-    final double slideUp = (1.0 - Curves.easeOut.transform(localProgress.clamp(0.0, 0.28) / 0.28)) * 18.0;
+    final double p = localProgress.clamp(0.0, 1.0);
+    final double eased = Curves.easeInOutCubic.transform(p);
+    final double enterT = Curves.easeOutCubic.transform((p / 0.34).clamp(0.0, 1.0));
+    final double exitT = p > 0.78
+        ? Curves.easeInCubic.transform(((p - 0.78) / 0.22).clamp(0.0, 1.0))
+        : 0.0;
     final double alpha = opacity.clamp(0.0, 1.0);
 
-    // Product Title (#1C1917)
+    double zoom = 1.0;
+    double panX = 0.0;
+    double panY = 0.0;
+    double cardAlpha = alpha;
+    double textSlideY = (1.0 - enterT) * 20.0;
+    double priceSlideX = 0.0;
+    double priceScale = 1.0;
+    double priceAlpha = alpha;
+    ui.Rect cardFrameRect = const ui.Rect.fromLTWH(74, 240, 932, 1140);
+    ui.Rect imageRect = const ui.Rect.fromLTWH(88, 254, 904, 1112);
+
+    canvas.save();
+
+    switch (template) {
+      case ShowcaseTemplate.editorialZoom:
+        final bool zoomIn = slideIndex.isEven;
+        zoom = zoomIn ? (1.0 + 0.12 * eased) : (1.12 - 0.10 * eased);
+        panX = (slideIndex.isEven ? 1.0 : -1.0) * (eased - 0.5) * 0.25;
+        panY = (eased - 0.5) * 0.14;
+        break;
+
+      case ShowcaseTemplate.luxuryWheel:
+        zoom = 0.94 + 0.10 * enterT;
+        final double wheelAngle = (1.0 - enterT) * 0.42 - exitT * 0.42;
+        final double wheelScale = 0.86 + 0.14 * enterT * (1.0 - 0.18 * exitT);
+        canvas.translate(540, 2240);
+        canvas.rotate(wheelAngle);
+        canvas.translate(-540, -2240);
+        canvas.translate(540, 810);
+        canvas.scale(wheelScale, wheelScale);
+        canvas.translate(-540, -810);
+        cardAlpha = alpha * enterT * (1.0 - 0.65 * exitT);
+        break;
+
+      case ShowcaseTemplate.runwaySlide:
+        zoom = 1.05;
+        panY = (0.5 - p) * 0.28;
+        final double cardSlideY = (1.0 - enterT) * 520.0 - exitT * 260.0;
+        canvas.translate(0, cardSlideY);
+        textSlideY = (1.0 - enterT) * 140.0;
+        priceSlideX = -(1.0 - enterT) * 240.0;
+        cardAlpha = alpha * enterT;
+        break;
+
+      case ShowcaseTemplate.boutiqueFlip:
+        zoom = 1.0 + 0.05 * eased;
+        double flipAngle = 0.0;
+        if (p < 0.34) {
+          flipAngle = -(math.pi * 0.48) * (1.0 - enterT);
+        } else if (p > 0.80) {
+          flipAngle = (math.pi * 0.48) * ((p - 0.80) / 0.20).clamp(0.0, 1.0);
+        }
+        final Matrix4 mat = Matrix4.identity()
+          ..setEntry(3, 2, 0.0011)
+          ..rotateY(flipAngle);
+        canvas.translate(540, 810);
+        canvas.transform(mat.storage);
+        canvas.translate(-540, -810);
+        cardAlpha = alpha * (p < 0.05 ? (p / 0.05) : 1.0);
+        break;
+
+      case ShowcaseTemplate.spotlightShowcase:
+        zoom = 1.26 - 0.26 * Curves.easeOutCubic.transform(p);
+        cardFrameRect = const ui.Rect.fromLTWH(94, 240, 892, 1140);
+        imageRect = const ui.Rect.fromLTWH(116, 262, 848, 1052);
+        final double pillReveal =
+            Curves.easeOutBack.transform(((p - 0.14) / 0.30).clamp(0.0, 1.0));
+        priceScale = 0.75 + 0.25 * pillReveal;
+        priceAlpha = alpha * ((p - 0.10) / 0.22).clamp(0.0, 1.0);
+        break;
+    }
+
+    // Card frame in #FFFFFF & #EFEAE2 border
+    canvas.drawRRect(
+      ui.RRect.fromRectAndRadius(cardFrameRect, const ui.Radius.circular(42)),
+      ui.Paint()..color = Color.fromRGBO(255, 255, 255, cardAlpha.clamp(0.0, 1.0)),
+    );
+    canvas.drawRRect(
+      ui.RRect.fromRectAndRadius(cardFrameRect, const ui.Radius.circular(42)),
+      ui.Paint()
+        ..style = ui.PaintingStyle.stroke
+        ..strokeWidth = 3.0
+        ..color = Color.fromRGBO(239, 234, 226, cardAlpha.clamp(0.0, 1.0)),
+    );
+
+    _drawCoverImage(
+      canvas,
+      slide.image,
+      imageRect,
+      zoom,
+      panX,
+      panY,
+      cardAlpha,
+    );
+
+    canvas.restore();
+
+    // Editorial bottom caption zone inside frame (y: 1425..1840)
+    final double textAlpha = alpha * (template == ShowcaseTemplate.editorialZoom ? 1.0 : enterT);
+
+    // Product Title (#1C1B1A)
     final ui.ParagraphBuilder titleBuilder = ui.ParagraphBuilder(
       ui.ParagraphStyle(
         textAlign: TextAlign.center,
@@ -385,7 +507,7 @@ class _ShowcaseVideoGeneratorViewState
     )
       ..pushStyle(
         ui.TextStyle(
-          color: Color.fromRGBO(28, 25, 23, alpha),
+          color: Color.fromRGBO(28, 27, 26, textAlpha.clamp(0.0, 1.0)),
         ),
       )
       ..addText(slide.product.title ?? '');
@@ -393,7 +515,7 @@ class _ShowcaseVideoGeneratorViewState
       ..layout(const ui.ParagraphConstraints(width: 900));
     canvas.drawParagraph(
       titleParagraph,
-      ui.Offset(90, 1438 + slideUp),
+      ui.Offset(90, 1438 + textSlideY),
     );
 
     // Bold Price Pill in #ED7768
@@ -407,7 +529,7 @@ class _ShowcaseVideoGeneratorViewState
     )
       ..pushStyle(
         ui.TextStyle(
-          color: Color.fromRGBO(255, 255, 255, alpha),
+          color: Color.fromRGBO(255, 255, 255, priceAlpha.clamp(0.0, 1.0)),
         ),
       )
       ..addText(slide.formattedPrice);
@@ -416,18 +538,28 @@ class _ShowcaseVideoGeneratorViewState
 
     final double pillWidth =
         math.max(290.0, priceParagraph.maxIntrinsicWidth + 96.0);
-    final double pillLeft = (_videoWidth - pillWidth) / 2.0;
+    final double pillLeft = (_videoWidth - pillWidth) / 2.0 + priceSlideX;
     final ui.Rect pillRect =
-        ui.Rect.fromLTWH(pillLeft, 1590 + slideUp, pillWidth, 92);
+        ui.Rect.fromLTWH(pillLeft, 1590 + textSlideY, pillWidth, 92);
 
+    canvas.save();
+    if (priceScale != 1.0) {
+      final double cx = pillRect.center.dx;
+      final double cy = pillRect.center.dy;
+      canvas.translate(cx, cy);
+      canvas.scale(priceScale, priceScale);
+      canvas.translate(-cx, -cy);
+    }
     canvas.drawRRect(
       ui.RRect.fromRectAndRadius(pillRect, const ui.Radius.circular(46)),
-      ui.Paint()..color = Color.fromRGBO(237, 119, 104, alpha),
+      ui.Paint()
+        ..color = Color.fromRGBO(237, 119, 104, priceAlpha.clamp(0.0, 1.0)),
     );
     canvas.drawParagraph(
       priceParagraph,
-      ui.Offset((_videoWidth - 460) / 2.0, 1590 + slideUp + 18),
+      ui.Offset((_videoWidth - 460) / 2.0 + priceSlideX, 1590 + textSlideY + 18),
     );
+    canvas.restore();
 
     // Progress indicator dots
     const double dotSpacing = 28.0;
@@ -451,6 +583,7 @@ class _ShowcaseVideoGeneratorViewState
     required List<_PreparedSlide> slides,
     required int currentIndex,
     required double localProgress,
+    required ShowcaseTemplate template,
     int? fadeOutFromIndex,
     double fadeOutOpacity = 0.0,
   }) async {
@@ -500,6 +633,7 @@ class _ShowcaseVideoGeneratorViewState
         slideIndex: fadeOutFromIndex,
         totalSlides: slides.length,
         opacity: fadeOutOpacity,
+        template: template,
       );
     }
 
@@ -510,6 +644,7 @@ class _ShowcaseVideoGeneratorViewState
       slideIndex: currentIndex,
       totalSlides: slides.length,
       opacity: fadeOutFromIndex != null ? (1.0 - fadeOutOpacity) : 1.0,
+      template: template,
     );
 
     // Editorial Footer Watermark
@@ -607,13 +742,13 @@ class _ShowcaseVideoGeneratorViewState
         'width': _videoWidth,
         'height': _videoHeight,
         'fps': _fps,
-        'bitrate': 6000000,
+        'bitrate': 8000000,
         'outputPath': outputPath,
       });
       encoderStarted = true;
 
       final int framesPerSlide = (_fps * _slideSeconds).round();
-      const int transitionFrames = 8;
+      const int transitionFrames = 10;
       final int totalFrames = slides.length * framesPerSlide;
       int encodedSoFar = 0;
 
@@ -623,7 +758,10 @@ class _ShowcaseVideoGeneratorViewState
             throw StateError('Cancelled');
           }
           final double progress = f / math.max(1, framesPerSlide - 1);
-          final bool inFade = s > 0 && f < transitionFrames;
+          final bool useCrossDissolve =
+              _selectedTemplate == ShowcaseTemplate.editorialZoom ||
+                  _selectedTemplate == ShowcaseTemplate.spotlightShowcase;
+          final bool inFade = useCrossDissolve && s > 0 && f < transitionFrames;
           final double fadeOutOpacity =
               inFade ? (1.0 - (f / transitionFrames)) : 0.0;
 
@@ -632,6 +770,7 @@ class _ShowcaseVideoGeneratorViewState
             slides: slides,
             currentIndex: s,
             localProgress: progress,
+            template: _selectedTemplate,
             fadeOutFromIndex: inFade ? (s - 1) : null,
             fadeOutOpacity: fadeOutOpacity,
           );
@@ -1111,6 +1250,85 @@ class _ShowcaseVideoGeneratorViewState
                     },
                   ),
                 ),
+
+              const SizedBox(height: 16),
+
+              // 5 Selectable Luxury Animation Templates
+              Text(
+                'video_showcase__template_title'.tr,
+                style: TextStyle(
+                  color: PsColors.text800,
+                  fontWeight: FontWeight.w700,
+                  fontSize: 15,
+                ),
+              ),
+              const SizedBox(height: 8),
+              SizedBox(
+                height: 88,
+                child: ListView.separated(
+                  scrollDirection: Axis.horizontal,
+                  itemCount: _templates.length,
+                  separatorBuilder: (_, __) => const SizedBox(width: 10),
+                  itemBuilder: (BuildContext context, int index) {
+                    final _TemplateMeta meta = _templates[index];
+                    final bool isSelected = _selectedTemplate == meta.template;
+                    return GestureDetector(
+                      onTap: _isGenerating
+                          ? null
+                          : () => setState(() {
+                                _selectedTemplate = meta.template;
+                              }),
+                      child: AnimatedContainer(
+                        duration: const Duration(milliseconds: 160),
+                        width: 134,
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 10, vertical: 10),
+                        decoration: BoxDecoration(
+                          color: isSelected
+                              ? PsColors.primarySoftTint
+                              : PsColors.surfaceColor,
+                          borderRadius: BorderRadius.circular(14),
+                          border: Border.all(
+                            color: isSelected
+                                ? PsColors.burgundy
+                                : PsColors.cardBorderColor,
+                            width: isSelected ? 1.5 : 1.0,
+                          ),
+                        ),
+                        child: Column(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: <Widget>[
+                            Icon(
+                              meta.icon,
+                              size: 22,
+                              color: isSelected
+                                  ? PsColors.burgundy
+                                  : PsColors.secondaryInk,
+                            ),
+                            const SizedBox(height: 6),
+                            Text(
+                              meta.labelKey.tr,
+                              maxLines: 2,
+                              textAlign: TextAlign.center,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(
+                                color: isSelected
+                                    ? PsColors.burgundy
+                                    : PsColors.primaryInk,
+                                fontWeight: isSelected
+                                    ? FontWeight.w700
+                                    : FontWeight.w600,
+                                fontSize: 11.5,
+                                height: 1.15,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    );
+                  },
+                ),
+              ),
 
               const SizedBox(height: 16),
 

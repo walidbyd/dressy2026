@@ -984,7 +984,7 @@
   "checkout__total_payable": "Total Payable",
   "chat_view__load_error": "Failed to load messages.",
   "chat_view__no_messages": "No messages yet. Start the conversation!",
-  "affiliation__menu_title": "Invite a Friend",
+  "affiliation__menu_title": "Convidar amigo e ganhar",
   "affiliation__hero_title": "Invite Friends & Earn Wallet Rewards",
   "affiliation__explain_prefix": "Friend gets",
   "affiliation__explain_suffix": "You earn in Wallet",
@@ -1171,5 +1171,17 @@
   "video_showcase__save_gallery": "Guardar na galeria",
   "video_showcase__saved_success": "Vídeo guardado na galeria",
   "video_showcase__share_video": "Partilhar",
-  "video_showcase__no_items": "Sem artigos disponíveis"
+  "video_showcase__no_items": "Sem artigos disponíveis",
+  "video_showcase__template_title": "Estilo de animação",
+  "video_showcase__tpl_editorial_zoom": "Zoom Editorial",
+  "video_showcase__tpl_luxury_wheel": "Roda de Estilo",
+  "video_showcase__tpl_runway_slide": "Desfile Vertical",
+  "video_showcase__tpl_boutique_flip": "Carta Boutique",
+  "video_showcase__tpl_spotlight": "Vitrine Spotlight",
+  "vendor__new_seller": "Novo vendedor",
+  "vendor__articles_count": "artigos",
+  "item_detail__sell_again_confirm_title": "Vender novamente?",
+  "item_detail__sell_again_confirm_body": "Este artigo será republicado imediatamente como disponível na sua loja.",
+  "item_detail__sell_again_success": "Artigo colocado novamente à venda!",
+  "dialog__confirm": "Confirmar"
 }

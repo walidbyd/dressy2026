@@ -17,11 +17,92 @@ import '../../../../../../../../core/vendor/viewobject/holder/intent_holder/item
 import '../../../../../../../../core/vendor/viewobject/holder/request_path_holder.dart';
 import '../../../../../../../../core/vendor/viewobject/product.dart';
 import '../../../../../common/dialog/error_dialog.dart';
-import '../../../../../common/dialog/success_dialog.dart';
 import '../../../../../../custom_ui/item/detail/component/sticky_bottom/owner_action/widgets/delete_widget.dart';
 
 class OwnerActionButtonsWidget extends StatelessWidget {
-  Future<void> _republishItem(BuildContext context, Product product) async {
+  Future<void> _confirmAndRepublishItem(
+    BuildContext context,
+    ItemDetailProvider provider,
+    Product product,
+  ) async {
+    final bool isLight = Utils.isLightMode(context);
+    final bool? confirmed = await showDialog<bool>(
+      context: context,
+      barrierDismissible: true,
+      builder: (BuildContext dialogContext) {
+        return AlertDialog(
+          backgroundColor:
+              isLight ? PsColors.surfaceColor : PsColors.achromatic800,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(18),
+            side: BorderSide(
+              color: isLight ? PsColors.cardBorderColor : PsColors.achromatic700,
+              width: 1,
+            ),
+          ),
+          title: Text(
+            'item_detail__sell_again_confirm_title'.tr,
+            style: TextStyle(
+              color: isLight ? PsColors.primaryInk : PsColors.text50,
+              fontWeight: FontWeight.w700,
+              fontSize: 17,
+            ),
+          ),
+          content: Text(
+            'item_detail__sell_again_confirm_body'.tr,
+            style: TextStyle(
+              color: isLight ? PsColors.secondaryInk : PsColors.text300,
+              fontSize: 14,
+              height: 1.4,
+            ),
+          ),
+          actionsPadding: const EdgeInsets.fromLTRB(16, 0, 16, 14),
+          actions: <Widget>[
+            TextButton(
+              onPressed: () => Navigator.of(dialogContext).pop(false),
+              child: Text(
+                'dialog__cancel'.tr,
+                style: TextStyle(
+                  color: isLight ? PsColors.secondaryInk : PsColors.text300,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            ),
+            ElevatedButton(
+              style: ElevatedButton.styleFrom(
+                backgroundColor: PsColors.burgundy,
+                foregroundColor: Colors.white,
+                elevation: 0,
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 18, vertical: 10),
+              ),
+              onPressed: () => Navigator.of(dialogContext).pop(true),
+              child: Text(
+                'dialog__confirm'.tr,
+                style: const TextStyle(
+                  color: Colors.white,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+            ),
+          ],
+        );
+      },
+    );
+
+    if (confirmed == true && context.mounted) {
+      await _republishItem(context, provider, product);
+    }
+  }
+
+  Future<void> _republishItem(
+    BuildContext context,
+    ItemDetailProvider provider,
+    Product product,
+  ) async {
     final PsValueHolder valueHolder =
         Provider.of<PsValueHolder>(context, listen: false);
     final String userId = Utils.checkUserLoginId(valueHolder);
@@ -56,16 +137,23 @@ class OwnerActionButtonsWidget extends StatelessWidget {
       }
 
       if (res.statusCode >= 200 && res.statusCode < 300) {
-        await showDialog<void>(
-          context: context,
-          barrierDismissible: false,
-          builder: (BuildContext ctx) => SuccessDialog(
-            message: 'item_detail__sell_again_pending_approval'.tr,
-            onPressed: () {
-              if (Navigator.canPop(context)) {
-                Navigator.pop(context, true);
-              }
-            },
+        // Immediately reflect available/published state in local UI
+        product.isSoldOut = PsConst.ZERO;
+        product.isAvailable = PsConst.ONE;
+        product.status = PsConst.ONE;
+        provider.updateProduct(product);
+        provider.loadData(
+          requestPathHolder: RequestPathHolder(
+            itemId: product.id,
+            loginUserId: userId,
+          ),
+        );
+
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('item_detail__sell_again_success'.tr),
+            backgroundColor: PsColors.burgundy,
+            behavior: SnackBarBehavior.floating,
           ),
         );
       } else {
@@ -171,7 +259,8 @@ class OwnerActionButtonsWidget extends StatelessWidget {
                 borderRadius: BorderRadius.circular(14),
               ),
             ),
-            onPressed: () => _republishItem(context, product),
+            onPressed: () =>
+                _confirmAndRepublishItem(context, provider, product),
             icon: const Icon(Icons.replay_rounded, size: 20),
             label: Text(
               'item_detail__sell_again'.tr,

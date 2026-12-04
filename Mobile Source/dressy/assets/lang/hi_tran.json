@@ -984,7 +984,7 @@
   "checkout__total_payable": "Total Payable",
   "chat_view__load_error": "Failed to load messages.",
   "chat_view__no_messages": "No messages yet. Start the conversation!",
-  "affiliation__menu_title": "Invite a Friend",
+  "affiliation__menu_title": "मित्र को आमंत्रित करें और कमाएं",
   "affiliation__hero_title": "Invite Friends & Earn Wallet Rewards",
   "affiliation__explain_prefix": "Friend gets",
   "affiliation__explain_suffix": "You earn in Wallet",
@@ -1171,5 +1171,17 @@
   "video_showcase__save_gallery": "गैलरी में सहेजें",
   "video_showcase__saved_success": "वीडियो गैलरी में सहेजा गया",
   "video_showcase__share_video": "साझा करें",
-  "video_showcase__no_items": "वीडियो के लिए कोई आइटम उपलब्ध नहीं है"
+  "video_showcase__no_items": "वीडियो के लिए कोई आइटम उपलब्ध नहीं है",
+  "video_showcase__template_title": "एनीमेशन शैली",
+  "video_showcase__tpl_editorial_zoom": "एडिटोरियल ज़ूम",
+  "video_showcase__tpl_luxury_wheel": "लक्ज़री व्हील",
+  "video_showcase__tpl_runway_slide": "रनवे स्लाइड",
+  "video_showcase__tpl_boutique_flip": "बुटीक फ्लिप",
+  "video_showcase__tpl_spotlight": "स्पॉटलाइट शोकेस",
+  "vendor__new_seller": "नया विक्रेता",
+  "vendor__articles_count": "आइटम",
+  "item_detail__sell_again_confirm_title": "फिर से बेचें?",
+  "item_detail__sell_again_confirm_body": "यह आइटम तुरंत पुनः प्रकाशित हो जाएगा और आपकी दुकान में उपलब्ध दिखेगा।",
+  "item_detail__sell_again_success": "आइटम सफलतापूर्वक फिर से बिक्री पर है!",
+  "dialog__confirm": "पुष्टि करें"
 }

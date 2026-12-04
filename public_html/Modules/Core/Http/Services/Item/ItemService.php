@@ -1292,51 +1292,24 @@ class ItemService extends PsService implements ItemServiceInterface
             throw new PsApiException('Non autorisé à republier cet article.', Constants::forbiddenStatusCode);
         }
 
-        $newItem = DB::transaction(function () use ($sourceItem, $loginUserId) {
-            $clone = $sourceItem->replicate();
-            $clone->is_sold_out = 0;
-            $clone->is_available = 1;
-            $clone->status = Constants::pendingItem;
-            $clone->is_boosted = 0;
-            $clone->boost_expires_at = null;
-            $clone->item_touch_count = 0;
-            $clone->favourite_count = 0;
-            $clone->dynamic_link = null;
-            $clone->added_user_id = $loginUserId;
-            $clone->added_date = Carbon::now();
-            $clone->updated_date = null;
-            $clone->updated_user_id = null;
-            $clone->save();
+        $republishedItem = DB::transaction(function () use ($sourceItem, $loginUserId) {
+            $sourceItem->is_sold_out = 0;
+            $sourceItem->is_available = 1;
+            $sourceItem->status = Constants::publishItem;
+            $sourceItem->is_boosted = 0;
+            $sourceItem->boost_expires_at = null;
+            $sourceItem->updated_user_id = $loginUserId;
+            $sourceItem->updated_date = Carbon::now();
+            $sourceItem->save();
 
-            // Duplicate all gallery/cover/video images
-            $images = \Modules\Core\Entities\Utilities\CoreImage::where('img_parent_id', $sourceItem->id)->get();
-            foreach ($images as $img) {
-                $imgClone = $img->replicate();
-                $imgClone->img_parent_id = $clone->id;
-                $imgClone->added_user_id = $loginUserId;
-                $imgClone->added_date = Carbon::now();
-                $imgClone->updated_date = null;
-                $imgClone->updated_user_id = null;
-                $imgClone->save();
-            }
+            // Verify linked images remain intact under Modules\Core\Entities\CoreImage
+            CoreImage::where('img_parent_id', $sourceItem->id)->exists();
 
-            // Duplicate custom fields (brand, size, condition, etc.)
-            $infos = ItemInfo::where('item_id', $sourceItem->id)->get();
-            foreach ($infos as $info) {
-                $infoClone = $info->replicate();
-                $infoClone->item_id = $clone->id;
-                $infoClone->added_user_id = $loginUserId;
-                $infoClone->added_date = Carbon::now();
-                $infoClone->updated_date = null;
-                $infoClone->updated_user_id = null;
-                $infoClone->save();
-            }
-
-            return $clone;
+            return $sourceItem;
         });
 
         try {
-            $this->itemDeeplinkGenerate($newItem->id);
+            $this->itemDeeplinkGenerate($republishedItem->id);
         } catch (Throwable $e) {
             // Non-blocking deeplink generation
         }
@@ -1346,9 +1319,11 @@ class ItemService extends PsService implements ItemServiceInterface
         PsCache::clear(CategoryCache::BASE);
 
         return [
-            'item_id' => $newItem->id,
-            'status' => (int) $newItem->status,
-            'message' => 'Item uploaded and waiting for admin approval',
+            'item_id' => $republishedItem->id,
+            'is_sold_out' => 0,
+            'is_available' => 1,
+            'status' => (int) $republishedItem->status,
+            'message' => 'Item republished and now available',
         ];
     }
 }

@@ -984,7 +984,7 @@
   "checkout__total_payable": "Total Payable",
   "chat_view__load_error": "Failed to load messages.",
   "chat_view__no_messages": "No messages yet. Start the conversation!",
-  "affiliation__menu_title": "Invite a Friend",
+  "affiliation__menu_title": "Пригласить друга и заработать",
   "affiliation__hero_title": "Invite Friends & Earn Wallet Rewards",
   "affiliation__explain_prefix": "Friend gets",
   "affiliation__explain_suffix": "You earn in Wallet",
@@ -1171,5 +1171,17 @@
   "video_showcase__save_gallery": "Сохранить в галерею",
   "video_showcase__saved_success": "Видео сохранено в галерею",
   "video_showcase__share_video": "Поделиться",
-  "video_showcase__no_items": "Нет доступных товаров"
+  "video_showcase__no_items": "Нет доступных товаров",
+  "video_showcase__template_title": "Стиль анимации",
+  "video_showcase__tpl_editorial_zoom": "Плавный зум",
+  "video_showcase__tpl_luxury_wheel": "Колесо стиля",
+  "video_showcase__tpl_runway_slide": "Подиум слайд",
+  "video_showcase__tpl_boutique_flip": "Бутик 3D",
+  "video_showcase__tpl_spotlight": "Витрина Spotlight",
+  "vendor__new_seller": "Новый продавец",
+  "vendor__articles_count": "товаров",
+  "item_detail__sell_again_confirm_title": "Продать снова?",
+  "item_detail__sell_again_confirm_body": "Товар будет сразу опубликован и вновь станет доступен в вашем магазине.",
+  "item_detail__sell_again_success": "Товар снова выставлен на продажу!",
+  "dialog__confirm": "Подтвердить"
 }
