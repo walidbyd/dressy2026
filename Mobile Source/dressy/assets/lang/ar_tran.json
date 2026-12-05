@@ -1404,5 +1404,7 @@
   "mobile_admin__noti_required": "يرجى إدخال العنوان والرسالة.",
   "mobile_admin__select_group_required": "يرجى اختيار مجموعة مخصصة.",
   "mobile_admin__send_noti_btn": "إرسال الإشعار",
-  "mobile_admin__noti_sent": "تم إرسال الإشعار"
+  "mobile_admin__noti_sent": "تم إرسال الإشعار",
+  "login__google_signin_failed": "فشل تسجيل الدخول عبر Google. يرجى المحاولة مرة أخرى.",
+  "login__phone_signin_failed": "تعذر إرسال رمز التحقق. يرجى التحقق من رقم هاتفك."
 }

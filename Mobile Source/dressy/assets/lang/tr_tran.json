@@ -1229,5 +1229,7 @@
   "mobile_admin__noti_required": "Please enter a title and message.",
   "mobile_admin__select_group_required": "Please select a custom group.",
   "mobile_admin__send_noti_btn": "Bildirim Gönder",
-  "mobile_admin__noti_sent": "Notification sent"
+  "mobile_admin__noti_sent": "Notification sent",
+  "login__google_signin_failed": "Google ile giriş başarısız oldu. Lütfen tekrar deneyin.",
+  "login__phone_signin_failed": "Doğrulama SMS’i gönderilemedi. Numaranızı kontrol edin."
 }

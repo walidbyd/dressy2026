@@ -1,5 +1,6 @@
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 
 import '../../../../../../../config/route/route_paths.dart';
@@ -71,14 +72,20 @@ class __SendButtonWidgetState extends State<PhoneSignInButton> {
      await PsProgressDialog.dismissDialog();
     };
     final PhoneVerificationFailed verifyFail =
-        (FirebaseAuthException exception)async{
+        (FirebaseAuthException exception) async {
       print('${exception.message}');
-     await PsProgressDialog.dismissDialog();
+      await PsProgressDialog.dismissDialog();
+      if (!context.mounted) {
+        return;
+      }
+      final String msg = (exception.message ?? '').trim();
       showDialog<dynamic>(
           context: context,
           builder: (BuildContext context) {
             return ErrorDialog(
-              message: '${exception.message}',
+              message: msg.isNotEmpty
+                  ? msg
+                  : 'login__phone_signin_failed'.tr,
             );
           });
     };
@@ -86,13 +93,39 @@ class __SendButtonWidgetState extends State<PhoneSignInButton> {
     if (sendPhone.startsWith('0')) {
       sendPhone = sendPhone.substring(1);
     }
-    await FirebaseAuth.instance.verifyPhoneNumber(
-        phoneNumber: '+213' + sendPhone,
-        codeAutoRetrievalTimeout: autoRetrieve,
-        codeSent: smsCodeSent,
-        timeout: const Duration(minutes: 2),
-        verificationCompleted: verifySuccess,
-        verificationFailed: verifyFail);
+    try {
+      await FirebaseAuth.instance.verifyPhoneNumber(
+          phoneNumber: '+213' + sendPhone,
+          codeAutoRetrievalTimeout: autoRetrieve,
+          codeSent: smsCodeSent,
+          timeout: const Duration(minutes: 2),
+          verificationCompleted: verifySuccess,
+          verificationFailed: verifyFail);
+    } on PlatformException catch (e) {
+      await PsProgressDialog.dismissDialog();
+      if (context.mounted) {
+        showDialog<dynamic>(
+            context: context,
+            builder: (BuildContext context) {
+              return ErrorDialog(
+                message: (e.message ?? '').trim().isNotEmpty
+                    ? e.message!
+                    : 'login__phone_signin_failed'.tr,
+              );
+            });
+      }
+    } catch (_) {
+      await PsProgressDialog.dismissDialog();
+      if (context.mounted) {
+        showDialog<dynamic>(
+            context: context,
+            builder: (BuildContext context) {
+              return ErrorDialog(
+                message: 'login__phone_signin_failed'.tr,
+              );
+            });
+      }
+    }
     print('phone no ::: ' +
         provider!.selectedCountryCode +
         widget.phoneController.text);

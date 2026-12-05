@@ -1228,5 +1228,7 @@
   "mobile_admin__noti_required": "Please enter a title and message.",
   "mobile_admin__select_group_required": "Please select a custom group.",
   "mobile_admin__send_noti_btn": "Benachrichtigung senden",
-  "mobile_admin__noti_sent": "Notification sent"
+  "mobile_admin__noti_sent": "Notification sent",
+  "login__google_signin_failed": "Google-Anmeldung fehlgeschlagen. Bitte erneut versuchen.",
+  "login__phone_signin_failed": "SMS-Code konnte nicht gesendet werden. Bitte Nummer prüfen."
 }

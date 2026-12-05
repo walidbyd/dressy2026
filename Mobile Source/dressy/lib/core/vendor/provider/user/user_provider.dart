@@ -1042,11 +1042,45 @@ class UserProvider extends PsProvider<User> {
         return;
       }
       if (context.mounted) {
+        final String detail = (e.description ?? e.code.name).trim();
         showDialog<dynamic>(
             context: context,
             builder: (BuildContext context) {
               return ErrorDialog(
-                message: 'Google Sign-In failed: ${e.description ?? e.code.name}',
+                message: detail.isNotEmpty
+                    ? '${'login__google_signin_failed'.tr} ($detail)'
+                    : 'login__google_signin_failed'.tr,
+              );
+            });
+      }
+    } on PlatformException catch (e) {
+      await PsProgressDialog.dismissDialog();
+      if (e.code == 'sign_in_canceled' || e.code == 'canceled') {
+        return;
+      }
+      if (context.mounted) {
+        final String detail = (e.message ?? e.code).trim();
+        showDialog<dynamic>(
+            context: context,
+            builder: (BuildContext context) {
+              return ErrorDialog(
+                message: detail.isNotEmpty
+                    ? '${'login__google_signin_failed'.tr} ($detail)'
+                    : 'login__google_signin_failed'.tr,
+              );
+            });
+      }
+    } on fb_auth.FirebaseAuthException catch (e) {
+      await PsProgressDialog.dismissDialog();
+      if (context.mounted) {
+        final String detail = (e.message ?? e.code).trim();
+        showDialog<dynamic>(
+            context: context,
+            builder: (BuildContext context) {
+              return ErrorDialog(
+                message: detail.isNotEmpty
+                    ? '${'login__google_signin_failed'.tr} ($detail)'
+                    : 'login__google_signin_failed'.tr,
               );
             });
       }
@@ -1057,7 +1091,7 @@ class UserProvider extends PsProvider<User> {
             context: context,
             builder: (BuildContext context) {
               return ErrorDialog(
-                message: 'Google Sign-In error: $e',
+                message: '${'login__google_signin_failed'.tr} ($e)',
               );
             });
       }

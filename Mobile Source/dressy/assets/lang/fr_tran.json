@@ -1404,5 +1404,7 @@
   "mobile_admin__noti_required": "Veuillez saisir un titre et un message.",
   "mobile_admin__select_group_required": "Veuillez sélectionner un groupe personnalisé.",
   "mobile_admin__send_noti_btn": "Envoyer la notification",
-  "mobile_admin__noti_sent": "Notification envoyée"
+  "mobile_admin__noti_sent": "Notification envoyée",
+  "login__google_signin_failed": "La connexion avec Google a échoué. Veuillez réessayer.",
+  "login__phone_signin_failed": "Impossible d'envoyer le code SMS. Vérifiez votre numéro."
 }

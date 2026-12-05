@@ -1229,5 +1229,7 @@
   "mobile_admin__noti_required": "Please enter a title and message.",
   "mobile_admin__select_group_required": "Please select a custom group.",
   "mobile_admin__send_noti_btn": "Invia notifica",
-  "mobile_admin__noti_sent": "Notification sent"
+  "mobile_admin__noti_sent": "Notification sent",
+  "login__google_signin_failed": "Accesso con Google non riuscito. Riprova.",
+  "login__phone_signin_failed": "Impossibile inviare il codice SMS. Controlla il numero."
 }
