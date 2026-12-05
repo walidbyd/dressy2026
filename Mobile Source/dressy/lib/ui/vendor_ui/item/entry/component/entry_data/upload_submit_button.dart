@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:fluttertoast/fluttertoast.dart';
 import 'package:provider/provider.dart';
+import 'package:psxmpc/core/services/dressy_analytics_service.dart';
 import '../../../../../../config/ps_colors.dart';
 import '../../../../../../core/vendor/api/common/ps_resource.dart';
 import '../../../../../../core/vendor/api/common/ps_status.dart';
@@ -362,6 +363,10 @@ class UploadSubmitButtonState extends State<UploadSubmitButton> {
         log('Entry Resource => ${itemData.data}');
         if (itemData.status == PsStatus.SUCCESS) {
           itemEntryProvider.itemId = itemData.data!.id;
+          DressyAnalyticsService.instance.logPublishListing(
+            action: widget.flag == PsConst.ADD_NEW_ITEM ? 'create' : 'edit',
+            itemId: itemData.data?.id,
+          );
           if (itemData.data != null) {
             if (widget.flag == PsConst.EDIT_ITEM) {
               Fluttertoast.showToast(

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:fluttertoast/fluttertoast.dart';
 import 'package:nested/nested.dart';
 import 'package:provider/provider.dart';
+import 'package:psxmpc/core/services/dressy_analytics_service.dart';
 import 'package:share_plus/share_plus.dart';
 
 import '../../../../../config/ps_colors.dart';
@@ -77,6 +78,7 @@ class ProductDetailState<T extends ProductDetailView>
   AddToCartProvider? addToCartProvider;
 
   bool isFirstTime = true;
+  String? _loggedViewItemId;
   WidgetProviderDynamic? widgetProviderDynamic = WidgetProviderDynamic(
       providerList: <String>[''], widgetList: <String>['']);
 
@@ -229,6 +231,12 @@ class ProductDetailState<T extends ProductDetailView>
           subTotal: subTotal,
         )
       ];
+
+      DressyAnalyticsService.instance.logBeginCheckout(
+        itemId: product.id ?? '',
+        itemName: product.title ?? '',
+        value: double.tryParse(subTotal) ?? 0.0,
+      );
 
       Navigator.pushNamed(context, RoutePaths.checkout, arguments: <String, dynamic>{
         'vendorId': product.vendorId,
@@ -690,6 +698,19 @@ class ProductDetailState<T extends ProductDetailView>
               }
 
               final Product product = effectiveProduct;
+              if (provider.hasData &&
+                  (product.id ?? '').isNotEmpty &&
+                  _loggedViewItemId != product.id) {
+                _loggedViewItemId = product.id;
+                DressyAnalyticsService.instance.logViewItem(
+                  itemId: product.id!,
+                  itemName: product.title ?? '',
+                  category: product.category?.catName,
+                  price: double.tryParse(
+                    product.currentPrice ?? product.originalPrice ?? '',
+                  ),
+                );
+              }
               final bool isFav = product.isFavorite;
               final String activeHeroTag = (widget.heroTagImage != null &&
                       widget.heroTagImage!.trim().isNotEmpty)

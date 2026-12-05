@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import 'package:psxmpc/core/services/dressy_analytics_service.dart';
 
 import '../../../../../../../config/ps_colors.dart';
 import '../../../../../../../config/ps_theme_data.dart';
@@ -124,6 +125,12 @@ class _FilterNavItemsState extends State<FilterNavItems> {
                       searchProductProvider
                               .productParameterHolder.productRelation =
                           <EntryProductRelation>[];
+                      DressyAnalyticsService.instance.logFilterItems(
+                        filterType: 'category',
+                        filterValue: result[PsConst.CATEGORY_NAME] ??
+                            result[PsConst.CATEGORY_ID] ??
+                            'selected',
+                      );
                       searchProductProvider.loadDataList(reset: true);
                     }
                   },
@@ -140,6 +147,10 @@ class _FilterNavItemsState extends State<FilterNavItems> {
                           searchProductProvider
                                   .productParameterHolder.productRelation =
                               <EntryProductRelation>[];
+                          DressyAnalyticsService.instance.logFilterItems(
+                            filterType: 'category',
+                            filterValue: 'all',
+                          );
                           searchProductProvider.loadDataList(reset: true);
                         }
                       : null,
@@ -165,6 +176,10 @@ class _FilterNavItemsState extends State<FilterNavItems> {
                           setState(() {
                             _selectedSize = null;
                           });
+                          DressyAnalyticsService.instance.logFilterItems(
+                            filterType: 'size',
+                            filterValue: 'all',
+                          );
                           _applyFilters(searchProductProvider);
                         }
                       : null,
@@ -190,6 +205,10 @@ class _FilterNavItemsState extends State<FilterNavItems> {
                           setState(() {
                             _selectedBrand = null;
                           });
+                          DressyAnalyticsService.instance.logFilterItems(
+                            filterType: 'brand',
+                            filterValue: 'all',
+                          );
                           _applyFilters(searchProductProvider);
                         }
                       : null,
@@ -504,6 +523,10 @@ class _FilterNavItemsState extends State<FilterNavItems> {
     setState(() {
       _selectedSize = size;
     });
+    DressyAnalyticsService.instance.logFilterItems(
+      filterType: 'size',
+      filterValue: size,
+    );
     _applyFilters(searchProductProvider);
     Navigator.pop(ctx);
   }
@@ -513,6 +536,10 @@ class _FilterNavItemsState extends State<FilterNavItems> {
     setState(() {
       _selectedBrand = brand;
     });
+    DressyAnalyticsService.instance.logFilterItems(
+      filterType: 'brand',
+      filterValue: brand,
+    );
     _applyFilters(searchProductProvider);
     Navigator.pop(ctx);
   }
@@ -737,6 +764,10 @@ class _FilterNavItemsState extends State<FilterNavItems> {
                       PsConst.FILTERING_PRICE;
                   searchProductProvider.productParameterHolder.orderType =
                       PsConst.FILTERING__ASC;
+                  DressyAnalyticsService.instance.logFilterItems(
+                    filterType: 'price',
+                    filterValue: 'price_asc',
+                  );
                   searchProductProvider.loadDataList(reset: true);
                   setState(() {});
                   Navigator.pop(ctx);
@@ -751,6 +782,10 @@ class _FilterNavItemsState extends State<FilterNavItems> {
                       PsConst.FILTERING_PRICE;
                   searchProductProvider.productParameterHolder.orderType =
                       PsConst.FILTERING__DESC;
+                  DressyAnalyticsService.instance.logFilterItems(
+                    filterType: 'price',
+                    filterValue: 'price_desc',
+                  );
                   searchProductProvider.loadDataList(reset: true);
                   setState(() {});
                   Navigator.pop(ctx);
@@ -764,6 +799,10 @@ class _FilterNavItemsState extends State<FilterNavItems> {
                       PsConst.FILTERING__ADDED_DATE;
                   searchProductProvider.productParameterHolder.orderType =
                       PsConst.FILTERING__DESC;
+                  DressyAnalyticsService.instance.logFilterItems(
+                    filterType: 'price',
+                    filterValue: 'newest',
+                  );
                   searchProductProvider.loadDataList(reset: true);
                   setState(() {});
                   Navigator.pop(ctx);
@@ -780,6 +819,10 @@ class _FilterNavItemsState extends State<FilterNavItems> {
                       PsConst.FILTERING__ADDED_DATE;
                   searchProductProvider.productParameterHolder.orderType =
                       PsConst.FILTERING__DESC;
+                  DressyAnalyticsService.instance.logFilterItems(
+                    filterType: 'price',
+                    filterValue: 'reset',
+                  );
                   searchProductProvider.loadDataList(reset: true);
                   setState(() {});
                   Navigator.pop(ctx);

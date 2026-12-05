@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:nested/nested.dart';
 import 'package:provider/provider.dart';
+import 'package:psxmpc/core/services/dressy_analytics_service.dart';
 
 import '../../../../../../config/ps_config.dart';
 import '../../../../../../config/route/route_paths.dart';
@@ -590,6 +591,11 @@ class _PlaceOrderButtonState extends State<PlaceOrderButton> {
         } catch (_) {}
 
         if (mounted) {
+          DressyAnalyticsService.instance.logPurchase(
+            transactionId: orderId ?? '',
+            value: grossVal,
+            currency: widget.currencySymbol ?? 'DZD',
+          );
           Navigator.of(context).pushReplacementNamed(RoutePaths.orderSuccessful,
               arguments: <String, dynamic>{
                 'orderId': orderId,

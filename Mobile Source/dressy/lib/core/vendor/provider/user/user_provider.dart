@@ -11,6 +11,7 @@ import 'package:google_sign_in/google_sign_in.dart';
 import 'package:http/http.dart' as http;
 import 'package:provider/provider.dart';
 import 'package:provider/single_child_widget.dart';
+import 'package:psxmpc/core/services/dressy_analytics_service.dart';
 import 'package:sign_in_with_apple/sign_in_with_apple.dart';
 
 import '../../../../config/route/route_paths.dart';
@@ -802,6 +803,8 @@ class UserProvider extends PsProvider<User> {
         await replaceIsToShowIntroSlider(false);
         await replaceShowOnboardLanguage(false);
         await replaceCurrentLoginMethod(PsConst.APPLE_LOGIN);
+        DressyAnalyticsService.instance.setUserId(user.userId);
+        DressyAnalyticsService.instance.logLogin('apple');
 
         if (psValueHolder != null) {
           psValueHolder!.loginUserId = user.userId;
@@ -1073,6 +1076,8 @@ class UserProvider extends PsProvider<User> {
       await replaceIsToShowIntroSlider(false);
       await replaceShowOnboardLanguage(false);
       await replaceCurrentLoginMethod(PsConst.GOOGLE_LOGIN);
+      DressyAnalyticsService.instance.setUserId(user.userId);
+      DressyAnalyticsService.instance.logLogin('google');
 
       if (psValueHolder != null) {
         psValueHolder!.loginUserId = user.userId;
@@ -1289,6 +1294,8 @@ class UserProvider extends PsProvider<User> {
         await replaceIsToShowIntroSlider(false);
         await replaceShowOnboardLanguage(false);
         await replaceCurrentLoginMethod(PsConst.FACEBOOK_LOGIN);
+        DressyAnalyticsService.instance.setUserId(user.userId);
+        DressyAnalyticsService.instance.logLogin('facebook');
 
         if (psValueHolder != null) {
           psValueHolder!.loginUserId = user.userId;
@@ -1396,6 +1403,8 @@ class UserProvider extends PsProvider<User> {
             await replaceIsToShowIntroSlider(false);
             await replaceShowOnboardLanguage(false);
             await replaceCurrentLoginMethod(PsConst.NORMAL_LOGIN);
+            DressyAnalyticsService.instance.setUserId(user.userId);
+            DressyAnalyticsService.instance.logLogin('email');
 
             try {
               final PsValueHolder liveHolder =
@@ -1600,6 +1609,8 @@ class UserProvider extends PsProvider<User> {
         await replaceIsToShowIntroSlider(false);
         await replaceShowOnboardLanguage(false);
         await replaceCurrentLoginMethod(PsConst.NORMAL_LOGIN);
+        DressyAnalyticsService.instance.setUserId(user.userId);
+        DressyAnalyticsService.instance.logLogin('email');
 
         if (psValueHolder != null) {
           psValueHolder!.loginUserId = user.userId;
@@ -1667,6 +1678,7 @@ class UserProvider extends PsProvider<User> {
               }
               await replaceIsToShowIntroSlider(false);
               await replaceShowOnboardLanguage(false);
+              DressyAnalyticsService.instance.setUserId(user.userId);
 
               if (psValueHolder != null) {
                 psValueHolder!.loginUserId = user.userId;
@@ -1917,6 +1929,8 @@ class UserProvider extends PsProvider<User> {
 
     if (_apiStatus.data != null) {
       final User user = _apiStatus.data!;
+      DressyAnalyticsService.instance.setUserId(user.userId);
+      DressyAnalyticsService.instance.logSignUp('email');
 
       //for change email
       await replaceVerifyUserData(_apiStatus.data!.userId!,

@@ -7,6 +7,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:path_provider/path_provider.dart';
+import 'package:psxmpc/core/services/dressy_analytics_service.dart';
 import 'package:share_plus/share_plus.dart';
 
 import '../../../../core/vendor/provider/language/app_localization_provider.dart';
@@ -497,6 +498,10 @@ class StorySocialShareHelper {
           ),
         );
       }
+      DressyAnalyticsService.instance.logShareStory(
+        platform: platform.name,
+        hasTaggedProduct: taggedProduct != null,
+      );
       return true;
     } catch (_) {
       overlayEntry?.remove();

@@ -12,6 +12,7 @@ import 'package:http/http.dart' as http;
 import 'package:provider/provider.dart';
 import '../../coupon/widgets/spin_roulette_dialog.dart';
 import 'package:provider/single_child_widget.dart';
+import 'package:psxmpc/core/services/dressy_analytics_service.dart';
 import 'package:psxmpc/core/vendor/provider/common/subscribe_topic_provider.dart';
 import 'package:psxmpc/core/vendor/repository/Common/subscribe_topic_repository.dart';
 import '../../../../config/ps_config.dart';
@@ -414,6 +415,7 @@ class _HomeViewState extends State<DashboardView>
       }
       // Always sync active FCM token when authenticated and listen for token refresh
       if (!Utils.isLoginUserEmpty(psValueHolder)) {
+        DressyAnalyticsService.instance.setUserId(psValueHolder?.loginUserId);
         final NotificationProvider syncNotiProvider = NotificationProvider(
             repo: Provider.of<NotificationRepository>(context, listen: false),
             psValueHolder: psValueHolder);
@@ -477,6 +479,7 @@ class _HomeViewState extends State<DashboardView>
       try {
         await fb_auth.FirebaseAuth.instance.signOut();
       } catch (_) {}
+      DressyAnalyticsService.instance.setUserId(null);
       buyerListProvider = null;
       sellerListProvider = null;
       appBarTitle = 'app_name'.tr;

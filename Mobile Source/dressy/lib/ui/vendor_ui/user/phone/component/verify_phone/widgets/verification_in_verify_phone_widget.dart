@@ -1,6 +1,7 @@
 import 'package:firebase_auth/firebase_auth.dart' as fb_auth;
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import 'package:psxmpc/core/services/dressy_analytics_service.dart';
 
 import '../../../../../../../core/vendor/api/common/ps_resource.dart';
 import '../../../../../../../core/vendor/constant/ps_constants.dart';
@@ -181,6 +182,8 @@ class __TextFieldAndButtonWidgetState
         await provider.replaceItemLocationData('', 'Toute l’Algérie', '0', '0');
         await provider.replaceItemLocationTownshipData(
             '', '', 'Toute l’Algérie', '0', '0');
+        DressyAnalyticsService.instance.setUserId(user.userId);
+        DressyAnalyticsService.instance.logLogin('phone');
 
         try {
           psValueHolder.loginUserId = user.userId;

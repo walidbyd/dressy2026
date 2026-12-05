@@ -22,6 +22,7 @@ import 'core/vendor/db/common/ps_shared_preferences.dart';
 import 'core/vendor/provider/language/app_localization_provider.dart';
 import 'core/vendor/provider/order_id/order_id_provider.dart';
 import 'core/vendor/provider/ps_provider_dependencies.dart';
+import 'core/services/dressy_analytics_service.dart';
 import 'core/vendor/utils/utils.dart';
 import 'core/vendor/viewobject/common/language.dart';
 import 'firebase_options.dart';
@@ -188,6 +189,9 @@ class _PSAppState extends State<PSApp> {
             themedBuilder: (BuildContext context, ThemeState theme) {
               return MaterialApp(
                 navigatorKey: Utils.navigatorKey,
+                navigatorObservers: <NavigatorObserver>[
+                  DressyAnalyticsService.instance.observer,
+                ],
                 debugShowCheckedModeBanner: false,
                 title: 'Dressy',
                 theme: theme.themeData,

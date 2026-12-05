@@ -9,6 +9,7 @@
 key.properties
 **/key.properties
 **/google-services.json
+**/GoogleService-Info.plist
 
 # Composer & Vendor
 /vendor/

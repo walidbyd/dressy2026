@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
 import 'package:provider/provider.dart';
+import 'package:psxmpc/core/services/dressy_analytics_service.dart';
 
 import '../../../../../../../../config/ps_colors.dart';
 import '../../../../../../../../config/ps_config.dart';
@@ -137,6 +138,11 @@ class OwnerActionButtonsWidget extends StatelessWidget {
       }
 
       if (res.statusCode >= 200 && res.statusCode < 300) {
+        DressyAnalyticsService.instance.logPublishListing(
+          action: 'sell_again',
+          itemId: product.id,
+          category: product.category?.catName,
+        );
         // Immediately reflect available/published state in local UI
         product.isSoldOut = PsConst.ZERO;
         product.isAvailable = PsConst.ONE;
