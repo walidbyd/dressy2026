@@ -38,6 +38,16 @@ class SilkpayService
 
     public function initiateTopup(int $userId, int $packId): array
     {
+        try {
+            if (\Illuminate\Support\Facades\Schema::hasColumn('psx_mobile_settings', 'seller_wallet_topup_enabled')) {
+                $val = DB::table('psx_mobile_settings')->value('seller_wallet_topup_enabled');
+                if ($val !== null && (int) $val === 0) {
+                    return ['success' => false, 'status_code' => 422, 'message' => 'Le rechargement du portefeuille vendeur est désactivé par l’administrateur.'];
+                }
+            }
+        } catch (\Throwable $e) {
+        }
+
         $settings = $this->getSettings();
         if (!$settings->is_active) {
             return ['success' => false, 'status_code' => 422, 'message' => 'Le rechargement Silk Pay est temporairement désactivé.'];

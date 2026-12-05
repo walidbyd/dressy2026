@@ -31,6 +31,7 @@ class MobileSettingApiResource extends JsonResource
             'is_razor_support_multi_currency' => checkAndGetValue($this, 'is_razor_support_multi_currency'),
             'is_show_subcategory' => checkAndGetValue($this, 'is_show_subcategory'),
             'is_show_discount' => checkAndGetValue($this, 'is_show_discount'),
+            'seller_wallet_topup_enabled' => (bool) ((int) checkAndGetValue($this, 'seller_wallet_topup_enabled', 1) === 1),
             'show_phone_login' => checkAndGetValue($this, 'show_phone_login'),
             'show_google_login' => checkAndGetValue($this, 'show_google_login'),
             'show_apple_login' => checkAndGetValue($this, 'show_apple_login'),

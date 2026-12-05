@@ -168,6 +168,7 @@ class AppInfoApiResource extends JsonResource
             'in_app_purchased_prd_id_android' => (string) $in_app_purchased_prd_id_android,
             'package_in_app_purchased_ios' => (string) $package_in_app_purchased_ios,
             'package_in_app_purchased_android' => (string) $package_in_app_purchased_android,
+            'seller_wallet_topup_enabled' => (bool) ((int) ($mobileSetting?->seller_wallet_topup_enabled ?? 1) === 1),
         ];
     }
 }

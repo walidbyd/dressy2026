@@ -36,6 +36,7 @@ class _WalletViewState extends State<WalletView> with WidgetsBindingObserver {
   Wallet? _wallet;
   List<WalletTransaction> _transactions = <WalletTransaction>[];
   List<Map<String, dynamic>> _topupPacks = <Map<String, dynamic>>[];
+  bool _topupEnabled = true;
   bool _loadingPacks = false;
   int? _initiatingPackId;
   bool _pendingTopupRedirect = false;
@@ -85,16 +86,28 @@ class _WalletViewState extends State<WalletView> with WidgetsBindingObserver {
       if (res.statusCode == 200 && mounted) {
         final dynamic decoded = json.decode(res.body);
         if (decoded is Map<String, dynamic>) {
-          final bool isActive = decoded['is_active'] != false;
+          final dynamic rawSetting = decoded['seller_wallet_topup_enabled'];
+          final bool settingEnabled = rawSetting == null
+              ? true
+              : (rawSetting == true ||
+                  rawSetting == 1 ||
+                  rawSetting.toString() == '1' ||
+                  rawSetting.toString().toLowerCase() == 'true');
+          final bool isActive =
+              settingEnabled && (decoded['is_active'] != false);
           final dynamic rawPacks = decoded['packs'] ?? decoded['data'];
           if (isActive && rawPacks is List<dynamic>) {
             setState(() {
+              _topupEnabled = true;
               _topupPacks = rawPacks
                   .whereType<Map<String, dynamic>>()
                   .toList();
             });
           } else {
-            setState(() => _topupPacks = <Map<String, dynamic>>[]);
+            setState(() {
+              _topupEnabled = isActive;
+              _topupPacks = <Map<String, dynamic>>[];
+            });
           }
         }
       }
@@ -210,6 +223,9 @@ class _WalletViewState extends State<WalletView> with WidgetsBindingObserver {
 
       setState(() {
         _wallet = balanceRes.data;
+        if (balanceRes.data?.sellerWalletTopupEnabled != null) {
+          _topupEnabled = balanceRes.data!.sellerWalletTopupEnabled!;
+        }
         _transactions = txList;
         _isLoading = false;
       });
@@ -725,6 +741,9 @@ class _WalletViewState extends State<WalletView> with WidgetsBindingObserver {
   }
 
   Widget _buildTopupSection() {
+    if (!_topupEnabled) {
+      return const SizedBox.shrink();
+    }
     if (_loadingPacks && _topupPacks.isEmpty) {
       return const Padding(
         padding: EdgeInsets.symmetric(vertical: PsDimens.space12),

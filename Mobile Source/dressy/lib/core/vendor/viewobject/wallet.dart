@@ -9,6 +9,7 @@ class Wallet extends PsObject<Wallet> {
     this.totalEarned,
     this.totalWithdrawn,
     this.pendingWithdraw,
+    this.sellerWalletTopupEnabled,
   });
 
   String? balance;
@@ -17,6 +18,7 @@ class Wallet extends PsObject<Wallet> {
   String? totalEarned;
   String? totalWithdrawn;
   String? pendingWithdraw;
+  bool? sellerWalletTopupEnabled;
 
   @override
   bool operator ==(dynamic other) => other is Wallet && balance == other.balance;
@@ -39,6 +41,17 @@ class Wallet extends PsObject<Wallet> {
         totalEarned: dynamicData['total_earned']?.toString(),
         totalWithdrawn: dynamicData['total_withdrawn']?.toString(),
         pendingWithdraw: dynamicData['pending_withdraw']?.toString(),
+        sellerWalletTopupEnabled:
+            dynamicData['seller_wallet_topup_enabled'] == null
+                ? null
+                : (dynamicData['seller_wallet_topup_enabled'] == true ||
+                    dynamicData['seller_wallet_topup_enabled'] == 1 ||
+                    dynamicData['seller_wallet_topup_enabled'].toString() ==
+                        '1' ||
+                    dynamicData['seller_wallet_topup_enabled']
+                            .toString()
+                            .toLowerCase() ==
+                        'true'),
       );
     }
     return Wallet();
@@ -54,6 +67,7 @@ class Wallet extends PsObject<Wallet> {
       data['total_earned'] = object.totalEarned;
       data['total_withdrawn'] = object.totalWithdrawn;
       data['pending_withdraw'] = object.pendingWithdraw;
+      data['seller_wallet_topup_enabled'] = object.sellerWalletTopupEnabled;
       return data;
     }
     return null;

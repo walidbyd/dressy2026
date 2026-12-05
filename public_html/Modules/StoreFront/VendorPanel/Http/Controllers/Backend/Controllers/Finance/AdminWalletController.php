@@ -7,6 +7,7 @@ use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 use Modules\Core\Constants\Constants;
 use Modules\StoreFront\VendorPanel\Entities\Wallet;
 use Modules\StoreFront\VendorPanel\Entities\WalletTransaction;
@@ -20,8 +21,19 @@ class AdminWalletController extends PsController
         parent::__construct();
     }
 
+    protected function ensureTopupColumn(): void
+    {
+        if (! Schema::hasColumn('psx_mobile_settings', 'seller_wallet_topup_enabled')) {
+            DB::statement('ALTER TABLE `psx_mobile_settings` ADD COLUMN `seller_wallet_topup_enabled` TINYINT(1) NOT NULL DEFAULT 1');
+        }
+    }
+
     public function index(Request $request)
     {
+        $this->ensureTopupColumn();
+        $topupEnabledVal = DB::table('psx_mobile_settings')->value('seller_wallet_topup_enabled');
+        $sellerWalletTopupEnabled = $topupEnabledVal === null ? true : ((int) $topupEnabledVal === 1);
+
         $search = $request->input('search', '');
 
         $query = User::with(['wallet', 'vendor'])->where('status', 1)->latest('id');
@@ -70,6 +82,7 @@ class AdminWalletController extends PsController
 
         return renderView('admin/wallets/Index', [
             'users' => $users,
+            'sellerWalletTopupEnabled' => $sellerWalletTopupEnabled,
             'filters' => [
                 'search' => $search,
             ],
@@ -79,6 +92,23 @@ class AdminWalletController extends PsController
                 'total_withdrawn' => $totalWithdrawnAll,
             ],
         ]);
+    }
+
+    public function toggleTopup(Request $request)
+    {
+        $this->ensureTopupColumn();
+        $validated = $request->validate([
+            'enabled' => 'required|boolean',
+        ]);
+
+        $enabled = $validated['enabled'] ? 1 : 0;
+        DB::table('psx_mobile_settings')->update([
+            'seller_wallet_topup_enabled' => $enabled,
+        ]);
+
+        return redirect()->back()->with('status', $enabled === 1
+            ? 'Rechargement du portefeuille vendeur activé.'
+            : 'Rechargement du portefeuille vendeur désactivé.');
     }
 
     public function adjust(Request $request)

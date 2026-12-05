@@ -24,6 +24,28 @@
             {{ $page.props.status }}
         </ps-banner-icon>
 
+        <!-- Enable Seller Wallet Top-Up Setting -->
+        <div class="bg-white dark:bg-secondary-800 rounded-xl p-5 border border-gray-100 dark:border-secondary-700 shadow-sm mb-6 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+            <div>
+                <h2 class="text-base font-bold text-secondary-800 dark:text-white">
+                    Enable Seller Wallet Top-Up (Activer le rechargement du portefeuille vendeur)
+                </h2>
+                <p class="text-xs text-secondary-500 dark:text-secondary-400 mt-1">
+                    When disabled, the entire Top-Up / Recharge section in the mobile Seller Wallet screen is hidden while balances and withdrawals remain active.
+                </p>
+            </div>
+            <div class="flex items-center gap-3 shrink-0">
+                <span class="text-xs font-semibold px-2.5 py-1 rounded-full"
+                    :class="topupEnabled ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-300' : 'bg-gray-100 text-gray-600 dark:bg-secondary-700 dark:text-gray-300'">
+                    {{ topupEnabled ? 'ON — Activé' : 'OFF — Désactivé' }}
+                </span>
+                <ps-toggle
+                    :selectedValue="topupEnabled"
+                    @click="handleToggleTopup"
+                    toggleOnTheme="bg-primary-500 border-primary-500" />
+            </div>
+        </div>
+
         <!-- Stats Overview Cards -->
         <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-6">
             <div class="bg-white dark:bg-secondary-800 rounded-xl p-5 border border-gray-100 dark:border-secondary-700 shadow-sm">
@@ -264,6 +286,7 @@ import PsLayout from "@/Components/PsLayout.vue";
 import PsLabel from "@/Components/Core/Label/PsLabel.vue";
 import PsIcon from "@/Components/Core/Icons/PsIcon.vue";
 import PsBannerIcon from "@/Components/Core/Banners/PsBannerIcon.vue";
+import PsToggle from "@/Components/Core/Toggle/PsToggle.vue";
 import JetDialogModal from '@/Jetstream/DialogModal.vue';
 
 export default defineComponent({
@@ -275,16 +298,23 @@ export default defineComponent({
         PsLabel,
         PsIcon,
         PsBannerIcon,
+        PsToggle,
         JetDialogModal,
     },
     layout: PsLayout,
     props: {
         users: Object,
+        sellerWalletTopupEnabled: {
+            type: Boolean,
+            default: true,
+        },
         filters: Object,
         stats: Object,
     },
     setup(props) {
         const searchQuery = ref(props.filters.search || '');
+        const topupEnabled = ref(props.sellerWalletTopupEnabled !== false);
+        const togglingTopup = ref(false);
         const showAdjustModal = ref(false);
         const selectedUser = ref(null);
         const submitting = ref(false);
@@ -304,6 +334,23 @@ export default defineComponent({
             router.get(route('admin.wallets.index'), {
                 search: searchQuery.value,
             }, { preserveState: true, replace: true });
+        };
+
+        const handleToggleTopup = () => {
+            if (togglingTopup.value) return;
+            const nextState = !topupEnabled.value;
+            togglingTopup.value = true;
+            router.post(route('admin.wallets.toggleTopup'), {
+                enabled: nextState ? 1 : 0,
+            }, {
+                preserveScroll: true,
+                onSuccess: () => {
+                    topupEnabled.value = nextState;
+                },
+                onFinish: () => {
+                    togglingTopup.value = false;
+                },
+            });
         };
 
         const openAdjustModal = (user) => {
@@ -344,12 +391,14 @@ export default defineComponent({
 
         return {
             searchQuery,
+            topupEnabled,
             showAdjustModal,
             selectedUser,
             adjustForm,
             submitting,
             formatCurrency,
             handleSearch,
+            handleToggleTopup,
             openAdjustModal,
             submitAdjust,
         };

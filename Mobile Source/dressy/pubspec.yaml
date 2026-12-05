@@ -12,7 +12,7 @@ description: Dressy - La mode seconde main en Algérie
 # Read more about iOS versioning at
 # https://developer.apple.com/library/archive/documentation/General/Reference/InfoPlistKeyReference/Articles/CoreFoundationKeys.html
 
-version: 1.5.7+44
+version: 1.5.8+45
 publish_to: none
 
 environment:

@@ -15,18 +15,32 @@ class SilkpayApiController extends Controller
 
     public function topupPacks(): JsonResponse
     {
+        $topupEnabled = true;
+        try {
+            if (\Illuminate\Support\Facades\Schema::hasColumn('psx_mobile_settings', 'seller_wallet_topup_enabled')) {
+                $val = \Illuminate\Support\Facades\DB::table('psx_mobile_settings')->value('seller_wallet_topup_enabled');
+                if ($val !== null) {
+                    $topupEnabled = ((int) $val === 1);
+                }
+            }
+        } catch (\Throwable $e) {
+        }
+
         $settings = $this->silkpayService->getSettings();
-        $packs = $this->silkpayService->getActivePacks()->map(fn ($p) => [
-            'id' => $p->id,
-            'amount_dzd' => (float) $p->amount_dzd,
-            'title' => $p->title,
-            'payment_url' => $p->payment_url ?? '',
-            'is_active' => (bool) $p->is_active,
-        ])->values()->all();
+        $packs = $topupEnabled
+            ? $this->silkpayService->getActivePacks()->map(fn ($p) => [
+                'id' => $p->id,
+                'amount_dzd' => (float) $p->amount_dzd,
+                'title' => $p->title,
+                'payment_url' => $p->payment_url ?? '',
+                'is_active' => (bool) $p->is_active,
+            ])->values()->all()
+            : [];
 
         return response()->json([
             'status' => 'success',
-            'is_active' => (bool) $settings->is_active,
+            'seller_wallet_topup_enabled' => $topupEnabled,
+            'is_active' => $topupEnabled && (bool) $settings->is_active,
             'packs' => $packs,
         ]);
     }

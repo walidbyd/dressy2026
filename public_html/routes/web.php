@@ -1142,6 +1142,7 @@ Route::middleware(['isInstall'])->group(function () {
         Route::prefix('wallets')->controller(\Modules\StoreFront\VendorPanel\Http\Controllers\Backend\Controllers\Finance\AdminWalletController::class)->group(function () {
             Route::get('/', 'index')->name('admin.wallets.index');
             Route::post('/adjust', 'adjust')->name('admin.wallets.adjust');
+            Route::post('/toggle-topup', 'toggleTopup')->name('admin.wallets.toggleTopup');
             Route::get('/{userId}/history', 'history')->name('admin.wallets.history');
         });
 

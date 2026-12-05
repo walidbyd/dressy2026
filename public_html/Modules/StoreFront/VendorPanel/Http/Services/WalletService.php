@@ -405,6 +405,17 @@ class WalletService
             ->where('status', 'pending')
             ->sum('amount');
 
+        $topupEnabled = true;
+        try {
+            if (\Illuminate\Support\Facades\Schema::hasColumn('psx_mobile_settings', 'seller_wallet_topup_enabled')) {
+                $val = DB::table('psx_mobile_settings')->value('seller_wallet_topup_enabled');
+                if ($val !== null) {
+                    $topupEnabled = ((int) $val === 1);
+                }
+            }
+        } catch (\Throwable $e) {
+        }
+
         return [
             'balance' => number_format($wallet->balance, 2, '.', ''),
             'currency' => $wallet->currency_code ?? 'DZD',
@@ -412,6 +423,7 @@ class WalletService
             'total_earned' => number_format($netEarned, 2, '.', ''),
             'total_withdrawn' => number_format($totalWithdrawn, 2, '.', ''),
             'pending_withdraw' => number_format($pendingWithdraw, 2, '.', ''),
+            'seller_wallet_topup_enabled' => $topupEnabled,
         ];
     }
 
