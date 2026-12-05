@@ -142,6 +142,7 @@ import '../../ui/vendor_ui/coupon/view/my_coupons_view.dart';
 import '../../ui/vendor_ui/affiliation/view/invite_friend_view.dart';
 import '../../ui/vendor_ui/admin_video/showcase_video_generator_view.dart';
 import '../../ui/vendor_ui/ads/view/publicite_view.dart';
+import '../../ui/vendor_ui/mobile_admin/mobile_admin_dashboard_view.dart';
 import '../../ui/custom_ui/user/search_user/view/search_user_container_view.dart';
 import '../../ui/custom_ui/user/top_seller/view/top_seller_vertical_list_view.dart';
 import '../../ui/custom_ui/user/user_detail/view/user_detail_view.dart';
@@ -623,6 +624,17 @@ Route<dynamic> generateRoute(RouteSettings settings) {
         return ShowcaseVideoGeneratorView(
           authorizedEmail: authorizedEmail,
         );
+      });
+
+    case '${RoutePaths.mobileAdminDashboard}':
+      return MaterialPageRoute<dynamic>(builder: (BuildContext context) {
+        int initialTab = 0;
+        if (settings.arguments is Map<String, dynamic>) {
+          initialTab = ((settings.arguments
+                      as Map<String, dynamic>)['initialTab'] as int?) ??
+              0;
+        }
+        return MobileAdminDashboardView(initialTab: initialTab);
       });
 
     // case '${RoutePaths.orderDetail}':

@@ -148,7 +148,9 @@ class PsValueHolder {
       required this.hidePriceSetting,
       required this.flutterwaveEnabled,
       required this.flutterwavePublicKey,
-      required this.themeComponentAttrChangeCode
+      required this.themeComponentAttrChangeCode,
+      this.canGenerateVideos = '0',
+      this.isMobileAdmin = '0'
       // required this.orderId,
       // required this.profileDetailsWidgetList
       });
@@ -323,4 +325,6 @@ class PsValueHolder {
   String? flutterwaveEnabled;
   String? flutterwavePublicKey;
   String? themeComponentAttrChangeCode;
+  String canGenerateVideos;
+  String isMobileAdmin;
 }

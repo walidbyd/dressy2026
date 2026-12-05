@@ -60,6 +60,8 @@ class UserApiResource extends JsonResource
             'is_show_phone' => $isOwner ? checkAndGetValue($this, 'is_show_phone') : '0',
             'is_shop_admin' => checkAndGetValue($this, 'is_shop_admin'),
             'is_city_admin' => checkAndGetValue($this, 'is_city_admin'),
+            'can_generate_videos' => (string) ((int) (checkAndGetValue($this, 'can_generate_videos') ?: (strtolower((string) checkAndGetValue($this, 'email')) === 'biadwalid@gmail.com' ? 1 : 0))),
+            'is_mobile_admin' => (string) ((int) (checkAndGetValue($this, 'is_mobile_admin') ?: (strtolower((string) checkAndGetValue($this, 'email')) === 'biadwalid@gmail.com' ? 1 : 0))),
             'user_lat' => checkAndGetValue($this, 'user_lat'),
             'user_lng' => checkAndGetValue($this, 'user_lng'),
             'added_date' => checkAndGetValue($this, 'added_date'),

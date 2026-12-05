@@ -23,6 +23,7 @@ import '../../../vendor/provider/language/app_localization_provider.dart';
 import '../../api/common/ps_resource.dart';
 import '../../api/common/ps_status.dart';
 import '../../constant/ps_constants.dart';
+import '../../db/common/ps_shared_preferences.dart';
 import '../../repository/user_repository.dart';
 import '../../utils/ps_progress_dialog.dart';
 import '../../utils/utils.dart';
@@ -67,6 +68,27 @@ class UserProvider extends PsProvider<User> {
       UserParameterHolder().getOtherUserData();
 
   PsResource<User> get user => super.data;
+
+  Future<void> _syncMobilePermissions(User? userData) async {
+    if (userData == null) {
+      return;
+    }
+    final String canGen = userData.canGenerateVideos ??
+        ((userData.userEmail ?? '').trim().toLowerCase() ==
+                'biadwalid@gmail.com'
+            ? '1'
+            : '0');
+    final String isAdmin = userData.isMobileAdmin ??
+        ((userData.userEmail ?? '').trim().toLowerCase() ==
+                'biadwalid@gmail.com'
+            ? '1'
+            : '0');
+    await PsSharedPreferences.instance.replaceMobilePermissions(canGen, isAdmin);
+    if (psValueHolder != null) {
+      psValueHolder!.canGenerateVideos = canGen;
+      psValueHolder!.isMobileAdmin = isAdmin;
+    }
+  }
 
   PsResource<ApiStatus> _apiStatus =
       PsResource<ApiStatus>(PsStatus.NOACTION, '', null);
@@ -344,6 +366,9 @@ class UserProvider extends PsProvider<User> {
 
     await _repo!.getUser(super.dataStreamController, loginUserId,
         isConnectedToInternet, PsStatus.PROGRESS_LOADING, languageCode);
+    if (super.data.data != null) {
+      await _syncMobilePermissions(super.data.data);
+    }
   }
 
   Future<dynamic> checkUserExistsById(
@@ -803,6 +828,7 @@ class UserProvider extends PsProvider<User> {
         await replaceIsToShowIntroSlider(false);
         await replaceShowOnboardLanguage(false);
         await replaceCurrentLoginMethod(PsConst.APPLE_LOGIN);
+        await _syncMobilePermissions(user);
         DressyAnalyticsService.instance.setUserId(user.userId);
         DressyAnalyticsService.instance.logLogin('apple');
 
@@ -1076,6 +1102,7 @@ class UserProvider extends PsProvider<User> {
       await replaceIsToShowIntroSlider(false);
       await replaceShowOnboardLanguage(false);
       await replaceCurrentLoginMethod(PsConst.GOOGLE_LOGIN);
+      await _syncMobilePermissions(user);
       DressyAnalyticsService.instance.setUserId(user.userId);
       DressyAnalyticsService.instance.logLogin('google');
 
@@ -1294,6 +1321,7 @@ class UserProvider extends PsProvider<User> {
         await replaceIsToShowIntroSlider(false);
         await replaceShowOnboardLanguage(false);
         await replaceCurrentLoginMethod(PsConst.FACEBOOK_LOGIN);
+        await _syncMobilePermissions(user);
         DressyAnalyticsService.instance.setUserId(user.userId);
         DressyAnalyticsService.instance.logLogin('facebook');
 
@@ -1403,6 +1431,7 @@ class UserProvider extends PsProvider<User> {
             await replaceIsToShowIntroSlider(false);
             await replaceShowOnboardLanguage(false);
             await replaceCurrentLoginMethod(PsConst.NORMAL_LOGIN);
+            await _syncMobilePermissions(user);
             DressyAnalyticsService.instance.setUserId(user.userId);
             DressyAnalyticsService.instance.logLogin('email');
 
@@ -1609,6 +1638,7 @@ class UserProvider extends PsProvider<User> {
         await replaceIsToShowIntroSlider(false);
         await replaceShowOnboardLanguage(false);
         await replaceCurrentLoginMethod(PsConst.NORMAL_LOGIN);
+        await _syncMobilePermissions(user);
         DressyAnalyticsService.instance.setUserId(user.userId);
         DressyAnalyticsService.instance.logLogin('email');
 
@@ -1678,6 +1708,7 @@ class UserProvider extends PsProvider<User> {
               }
               await replaceIsToShowIntroSlider(false);
               await replaceShowOnboardLanguage(false);
+              await _syncMobilePermissions(user);
               DressyAnalyticsService.instance.setUserId(user.userId);
 
               if (psValueHolder != null) {

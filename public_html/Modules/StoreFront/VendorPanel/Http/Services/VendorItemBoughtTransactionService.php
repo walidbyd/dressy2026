@@ -505,6 +505,42 @@ class VendorItemBoughtTransactionService extends PsService
                 } catch (\Throwable $e) {
                     \Illuminate\Support\Facades\Log::warning('Order chat seller confirmation trigger error: ' . $e->getMessage());
                 }
+
+                // Instant New-Order Push Notification to all Mobile Admins
+                try {
+                    $adminQuery = DB::table('users')
+                        ->where('status', 1)
+                        ->where('is_banned', 0);
+
+                    if (\Illuminate\Support\Facades\Schema::hasColumn('users', 'is_mobile_admin')) {
+                        $adminQuery->where(function ($q) {
+                            $q->where('is_mobile_admin', 1)
+                                ->orWhereRaw('LOWER(email) = ?', ['biadwalid@gmail.com']);
+                        });
+                    } else {
+                        $adminQuery->whereRaw('LOWER(email) = ?', ['biadwalid@gmail.com']);
+                    }
+
+                    $mobileAdminIds = $adminQuery->pluck('id')->map(fn ($id) => (int) $id)->unique();
+                    $formattedAmount = number_format((float) ($order->total_price ?? 0), 0, '.', ' ');
+                    $orderCodeLabel = $order->order_code ?: (string) $order->id;
+                    $pushTitle = "Nouvelle commande #{$orderCodeLabel}";
+                    $pushBody = "Nouvelle commande #{$orderCodeLabel} — {$formattedAmount} DA";
+
+                    foreach ($mobileAdminIds as $adminUserId) {
+                        if ($adminUserId > 0) {
+                            \App\Services\PushHelper::sendToUser($adminUserId, $pushBody, Constants::approvalNotiFlag, [
+                                'title' => $pushTitle,
+                                'type' => 'admin_new_order',
+                                'flag' => 'admin_new_order',
+                                'order_id' => (string) $order->id,
+                                'order_code' => (string) $orderCodeLabel,
+                            ]);
+                        }
+                    }
+                } catch (\Throwable $e) {
+                    \Illuminate\Support\Facades\Log::warning('Mobile admin new order push failed: ' . $e->getMessage());
+                }
             }
 
             return responseMsgApi(__('vendor_item__api_success_bought', [], $request->language_symbol), Constants::createdStatusCode, Constants::successStatus);

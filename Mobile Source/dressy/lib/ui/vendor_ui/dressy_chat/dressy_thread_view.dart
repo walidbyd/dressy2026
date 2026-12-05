@@ -20,10 +20,14 @@ import '../../../core/vendor/viewobject/common/ps_value_holder.dart';
 import 'dressy_chat_models.dart';
 
 class DressyThreadView extends StatefulWidget {
-  const DressyThreadView({Key? key, required this.conversationId})
-      : super(key: key);
+  const DressyThreadView({
+    Key? key,
+    required this.conversationId,
+    this.actingAsDressy = false,
+  }) : super(key: key);
 
   final int conversationId;
+  final bool actingAsDressy;
 
   @override
   State<DressyThreadView> createState() => _DressyThreadViewState();
@@ -103,7 +107,7 @@ class _DressyThreadViewState extends State<DressyThreadView> {
 
     try {
       final Uri uri = Uri.parse(
-        '${PsConfig.ps_app_url}dressy/conversations/${widget.conversationId}/messages?login_user_id=$userId',
+        '${PsConfig.ps_app_url}dressy/conversations/${widget.conversationId}/messages?login_user_id=$userId${widget.actingAsDressy ? '&as_dressy_support=1' : ''}',
       );
       final http.Response res = await http.get(
         uri,
@@ -193,7 +197,7 @@ class _DressyThreadViewState extends State<DressyThreadView> {
 
     try {
       final Uri uri = Uri.parse(
-        '${PsConfig.ps_app_url}dressy/conversations/${widget.conversationId}/messages?login_user_id=$userId',
+        '${PsConfig.ps_app_url}dressy/conversations/${widget.conversationId}/messages?login_user_id=$userId${widget.actingAsDressy ? '&as_dressy_support=1' : ''}',
       );
       await http
           .post(
@@ -207,6 +211,7 @@ class _DressyThreadViewState extends State<DressyThreadView> {
             body: json.encode(<String, dynamic>{
               'login_user_id': userId,
               'message': txt,
+              if (widget.actingAsDressy) 'as_dressy_support': '1',
             }),
           )
           .timeout(const Duration(seconds: 15));
@@ -235,7 +240,7 @@ class _DressyThreadViewState extends State<DressyThreadView> {
 
     try {
       final Uri uri = Uri.parse(
-        '${PsConfig.ps_app_url}dressy/conversations/${widget.conversationId}/messages?login_user_id=$userId',
+        '${PsConfig.ps_app_url}dressy/conversations/${widget.conversationId}/messages?login_user_id=$userId${widget.actingAsDressy ? '&as_dressy_support=1' : ''}',
       );
       final http.MultipartRequest req = http.MultipartRequest('POST', uri)
         ..headers.addAll(<String, String>{
@@ -244,6 +249,7 @@ class _DressyThreadViewState extends State<DressyThreadView> {
           'header-token': vh.headerToken ?? '',
         })
         ..fields['login_user_id'] = userId
+        ..fields['as_dressy_support'] = widget.actingAsDressy ? '1' : '0'
         ..files.add(await http.MultipartFile.fromPath(
           'image',
           File(picked.path).path,
@@ -984,7 +990,9 @@ class _DressyThreadViewState extends State<DressyThreadView> {
       return _buildOrderEventCard(m, isLatestForOrder: isLatestForOrder);
     }
 
-    final bool isMine = m.senderUserId.toString() == currentUserId;
+    final bool isMine = widget.actingAsDressy
+        ? (m.senderRole == 'vendor')
+        : (m.senderUserId.toString() == currentUserId);
     final bool isLight = Utils.isLightMode(context);
     final String imgUrl = _resolveImg(m.imageUrl);
     final String timeStr = m.createdAt != null
@@ -1088,11 +1096,13 @@ class _DressyThreadViewState extends State<DressyThreadView> {
           color: isLight ? PsColors.primaryInk : PsColors.achromatic50,
         ),
         title: Text(
-          _conv?.otherUserName.isNotEmpty == true
-              ? _conv!.otherUserName
-              : (_conv?.itemTitle.isNotEmpty == true
-                  ? _conv!.itemTitle
-                  : 'dashboard__bottom_navigation_message'.tr),
+          widget.actingAsDressy && (_conv?.otherUserName.isNotEmpty == true)
+              ? 'Dressy → ${_conv!.otherUserName}'
+              : (_conv?.otherUserName.isNotEmpty == true
+                  ? _conv!.otherUserName
+                  : (_conv?.itemTitle.isNotEmpty == true
+                      ? _conv!.itemTitle
+                      : 'dashboard__bottom_navigation_message'.tr)),
           style: editorialSerifStyle(
             fontSize: 19,
             fontWeight: FontWeight.w600,

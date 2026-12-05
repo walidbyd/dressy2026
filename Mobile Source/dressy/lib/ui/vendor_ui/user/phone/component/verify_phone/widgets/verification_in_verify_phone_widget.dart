@@ -6,6 +6,7 @@ import 'package:psxmpc/core/services/dressy_analytics_service.dart';
 import '../../../../../../../core/vendor/api/common/ps_resource.dart';
 import '../../../../../../../core/vendor/constant/ps_constants.dart';
 import '../../../../../../../core/vendor/constant/ps_dimens.dart';
+import '../../../../../../../core/vendor/db/common/ps_shared_preferences.dart';
 import '../../../../../../../core/vendor/provider/language/app_localization_provider.dart';
 import '../../../../../../../core/vendor/provider/user/user_provider.dart';
 import '../../../../../../../core/vendor/utils/utils.dart';
@@ -182,6 +183,12 @@ class __TextFieldAndButtonWidgetState
         await provider.replaceItemLocationData('', 'Toute l’Algérie', '0', '0');
         await provider.replaceItemLocationTownshipData(
             '', '', 'Toute l’Algérie', '0', '0');
+        await PsSharedPreferences.instance.replaceMobilePermissions(
+          user.canGenerateVideos ?? '0',
+          user.isMobileAdmin ?? '0',
+        );
+        psValueHolder.canGenerateVideos = user.canGenerateVideos ?? '0';
+        psValueHolder.isMobileAdmin = user.isMobileAdmin ?? '0';
         DressyAnalyticsService.instance.setUserId(user.userId);
         DressyAnalyticsService.instance.logLogin('phone');
 

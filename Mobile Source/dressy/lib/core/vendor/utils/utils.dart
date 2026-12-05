@@ -1177,12 +1177,28 @@ mixin Utils {
     final bool isChatPayload = payloadType == 'chat_message' ||
         msgType == 'text' ||
         msgType == 'image';
+    if (payloadType == 'admin_new_order' ||
+        effectiveFlag == 'admin_new_order') {
+      await Navigator.pushNamed(
+        navContext,
+        RoutePaths.mobileAdminDashboard,
+        arguments: <String, dynamic>{'initialTab': 0},
+      );
+      return;
+    }
     if (isChatPayload) {
       if (convId != null && convId > 0) {
+        final bool asDressySupport =
+            (message['as_dressy_support'] ?? data['as_dressy_support'])
+                    ?.toString() ==
+                '1';
         await Navigator.push<void>(
           navContext,
           MaterialPageRoute<void>(
-            builder: (_) => DressyThreadView(conversationId: convId),
+            builder: (_) => DressyThreadView(
+              conversationId: convId,
+              actingAsDressy: asDressySupport,
+            ),
           ),
         );
         return;

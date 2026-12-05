@@ -78,6 +78,35 @@ class ShowcaseAdminGuard {
     } else if ((fallbackEmail ?? '').trim().isEmpty) {
       return false;
     }
+    if (userProvider?.user.data?.canGenerateVideos == '1' ||
+        valueHolder?.canGenerateVideos == '1') {
+      return true;
+    }
+    final String effectiveEmail = resolveEmail(
+      valueHolder,
+      userProvider,
+      fallbackEmail: fallbackEmail,
+    );
+    return effectiveEmail == _adminEmail;
+  }
+
+  static bool isMobileAdmin(
+    PsValueHolder? valueHolder,
+    UserProvider? userProvider, {
+    String? fallbackEmail,
+  }) {
+    if (valueHolder != null) {
+      final String loginId = Utils.checkUserLoginId(valueHolder);
+      if (loginId.isEmpty || loginId == 'nologinuser') {
+        return false;
+      }
+    } else if ((fallbackEmail ?? '').trim().isEmpty) {
+      return false;
+    }
+    if (userProvider?.user.data?.isMobileAdmin == '1' ||
+        valueHolder?.isMobileAdmin == '1') {
+      return true;
+    }
     final String effectiveEmail = resolveEmail(
       valueHolder,
       userProvider,

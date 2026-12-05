@@ -6,7 +6,10 @@ use App\Models\DressyConversation;
 use App\Models\DressyMessage;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\File;
+use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Schema;
+use Illuminate\Support\Str;
 use Modules\Core\Constants\Constants;
 use Modules\Core\Entities\Item\Item;
 use Modules\Core\Entities\Notification\ChatNoti;
@@ -16,6 +19,77 @@ use Modules\StoreFront\VendorPanel\Transformers\Api\App\V1_0\Order\OrderHistoryA
 
 class DressyMessagingService
 {
+    public function isAuthorizedMobileAdmin(int $userId): bool
+    {
+        if ($userId <= 0) {
+            return false;
+        }
+        $user = DB::table('users')
+            ->select('email', 'is_mobile_admin', 'is_banned')
+            ->where('id', $userId)
+            ->first();
+        if (! $user || (int) ($user->is_banned ?? 0) === 1) {
+            return false;
+        }
+        return (int) ($user->is_mobile_admin ?? 0) === 1
+            || strtolower((string) ($user->email ?? '')) === 'biadwalid@gmail.com';
+    }
+
+    public function ensureDressySupportAccount(): array
+    {
+        $srcLogo = public_path('images/dressy_support_avatar.png');
+        $dstDir = public_path(trim(Constants::originPath, '/'));
+        $dstLogo = $dstDir . DIRECTORY_SEPARATOR . 'dressy_support_avatar.png';
+        if (File::exists($srcLogo) && ! File::exists($dstLogo)) {
+            if (! File::isDirectory($dstDir)) {
+                File::makeDirectory($dstDir, 0755, true);
+            }
+            File::copy($srcLogo, $dstLogo);
+        }
+
+        $user = DB::table('users')->whereRaw('LOWER(email) = ?', ['support@dressy.dz'])->first();
+        if (! $user) {
+            $userId = (int) DB::table('users')->insertGetId([
+                'name' => 'Dressy',
+                'username' => 'dressy',
+                'email' => 'support@dressy.dz',
+                'email_verified_at' => Carbon::now(),
+                'password' => Hash::make(Str::random(40)),
+                'user_is_sys_admin' => 0,
+                'user_cover_photo' => 'dressy_support_avatar.png',
+                'role_id' => '1',
+                'status' => 1,
+                'is_banned' => 0,
+                'verify_types' => '1',
+                'added_date_timestamp' => (string) time(),
+                'added_date' => Carbon::now(),
+                'added_user_id' => 1,
+            ]);
+        } else {
+            $userId = (int) $user->id;
+        }
+
+        $vendor = DB::table('psx_vendors')->where('owner_user_id', $userId)->first();
+        if (! $vendor) {
+            $vendorId = (int) DB::table('psx_vendors')->insertGetId([
+                'owner_user_id' => $userId,
+                'name' => 'Dressy',
+                'email' => 'support@dressy.dz',
+                'phone' => '',
+                'address' => 'Alger, Algérie',
+                'description' => 'Service client officiel Dressy',
+                'status' => 2,
+                'currency_id' => 16,
+                'added_user_id' => $userId,
+                'added_date' => Carbon::now(),
+            ]);
+        } else {
+            $vendorId = (int) $vendor->id;
+        }
+
+        return ['user_id' => $userId, 'vendor_id' => $vendorId];
+    }
+
     public function findOrCreateConversation(
         int $itemId,
         int $buyerUserId,
@@ -229,16 +303,27 @@ class DressyMessagingService
         int $conversationId,
         int $senderUserId,
         ?string $message = null,
-        ?string $imageUrl = null
+        ?string $imageUrl = null,
+        bool $asDressySupport = false
     ): DressyMessage {
         $conv = DressyConversation::findOrFail($conversationId);
         $vendorOwnerId = VendorResolver::resolveOwnerUserId((int) $conv->vendor_id);
+        $support = $this->ensureDressySupportAccount();
+        $isSupportConv = ((int) $conv->vendor_id === (int) $support['vendor_id']);
+        $isAdminSender = $isSupportConv && $this->isAuthorizedMobileAdmin($senderUserId)
+            && ($asDressySupport || $senderUserId !== (int) $conv->buyer_user_id);
 
-        if ($senderUserId === (int) $conv->buyer_user_id) {
+        if ($isAdminSender) {
+            $senderRole = 'vendor';
+            $effectiveSenderUserId = (int) $support['user_id'];
+            $recipientUserId = (int) $conv->buyer_user_id;
+        } elseif ($senderUserId === (int) $conv->buyer_user_id) {
             $senderRole = 'buyer';
+            $effectiveSenderUserId = $senderUserId;
             $recipientUserId = $vendorOwnerId;
         } elseif ($vendorOwnerId && $senderUserId === (int) $vendorOwnerId) {
             $senderRole = 'vendor';
+            $effectiveSenderUserId = $senderUserId;
             $recipientUserId = (int) $conv->buyer_user_id;
         } else {
             abort(403, 'Non autorisé pour cette conversation.');
@@ -254,7 +339,7 @@ class DressyMessagingService
 
         $msg = DressyMessage::create([
             'conversation_id' => $conv->id,
-            'sender_user_id' => $senderUserId,
+            'sender_user_id' => $effectiveSenderUserId,
             'sender_role' => $senderRole,
             'message_type' => $msgType,
             'message' => $cleanText,
@@ -270,13 +355,43 @@ class DressyMessagingService
         }
         $conv->save();
 
-        if ($recipientUserId && (int) $recipientUserId !== $senderUserId) {
-            $senderRow = DB::table('users')->select('name', 'user_cover_photo')->where('id', $senderUserId)->first();
-            $senderName = trim((string) ($senderRow?->name ?? '')) ?: 'Dressy';
-            $senderAvatar = (string) ($senderRow?->user_cover_photo ?? '');
-            $preview = $cleanText !== '' ? mb_substr($cleanText, 0, 80) : '📷 Photo';
-            $formattedPreview = "{$senderName}: {$preview}";
+        $senderRow = DB::table('users')->select('name', 'user_cover_photo')->where('id', $effectiveSenderUserId)->first();
+        $senderName = $isSupportConv && $senderRole === 'vendor'
+            ? 'Dressy'
+            : (trim((string) ($senderRow?->name ?? '')) ?: 'Dressy');
+        $senderAvatar = $isSupportConv && $senderRole === 'vendor'
+            ? 'dressy_support_avatar.png'
+            : (string) ($senderRow?->user_cover_photo ?? '');
+        $preview = $cleanText !== '' ? mb_substr($cleanText, 0, 80) : '📷 Photo';
+        $formattedPreview = "{$senderName}: {$preview}";
 
+        if ($isSupportConv && $senderRole === 'buyer') {
+            $adminIds = DB::table('users')
+                ->where('status', 1)
+                ->where('is_banned', 0)
+                ->where(function ($q) {
+                    $q->where('is_mobile_admin', 1)
+                        ->orWhereRaw('LOWER(email) = ?', ['biadwalid@gmail.com']);
+                })
+                ->pluck('id');
+            foreach ($adminIds as $aid) {
+                $aid = (int) $aid;
+                if ($aid > 0 && $aid !== $senderUserId) {
+                    PushHelper::sendToUser($aid, $formattedPreview, Constants::chatNotiFlag, [
+                        'title' => $senderName,
+                        'sender_name' => $senderName,
+                        'sender_profile_photo' => $senderAvatar,
+                        'type' => 'chat_message',
+                        'as_dressy_support' => '1',
+                        'conversation_id' => (string) $conv->id,
+                        'item_id' => (string) $conv->item_id,
+                        'order_id' => (string) ($conv->last_order_id ?? ''),
+                        'buyer_user_id' => (string) $conv->buyer_user_id,
+                        'seller_user_id' => (string) ($vendorOwnerId ?? ''),
+                    ]);
+                }
+            }
+        } elseif ($recipientUserId && (int) $recipientUserId !== $effectiveSenderUserId) {
             if ($vendorOwnerId) {
                 $this->recordInAppNotification(
                     itemId: (int) $conv->item_id,
@@ -286,7 +401,7 @@ class DressyMessagingService
                     type: Constants::chatMessageType,
                     messageText: $formattedPreview,
                     title: $senderName,
-                    addedByUserId: $senderUserId,
+                    addedByUserId: $effectiveSenderUserId,
                     orderId: $conv->last_order_id ? (int) $conv->last_order_id : null,
                     orderCode: $conv->lastOrder?->order_code,
                     conversationId: (int) $conv->id,
@@ -305,7 +420,7 @@ class DressyMessagingService
                 'order_id' => (string) ($conv->last_order_id ?? ''),
                 'buyer_user_id' => (string) $conv->buyer_user_id,
                 'seller_user_id' => (string) ($vendorOwnerId ?? ''),
-                'sender_id' => (string) $senderUserId,
+                'sender_id' => (string) $effectiveSenderUserId,
                 'receiver_id' => (string) $recipientUserId,
             ]);
         }
@@ -425,13 +540,24 @@ class DressyMessagingService
         })->values()->all();
     }
 
-    public function getMessages(int $conversationId, int $currentUserId): array
+    public function getMessages(int $conversationId, int $currentUserId, bool $asDressySupport = false): array
     {
         $conv = DressyConversation::with(['item.cover', 'buyer', 'vendor.owner', 'lastOrder'])
             ->findOrFail($conversationId);
 
         $vendorOwnerId = (int) ($conv->vendor?->owner_user_id ?? VendorResolver::resolveOwnerUserId((int) $conv->vendor_id) ?? 0);
-        if ($currentUserId === (int) $conv->buyer_user_id) {
+        $support = $this->ensureDressySupportAccount();
+        $isSupportConv = ((int) $conv->vendor_id === (int) $support['vendor_id']);
+        $isAdminViewer = $isSupportConv && $this->isAuthorizedMobileAdmin($currentUserId)
+            && ($asDressySupport || $currentUserId !== (int) $conv->buyer_user_id);
+
+        if ($isAdminViewer) {
+            $myRole = 'vendor';
+            if ($conv->vendor_unread_count > 0) {
+                $conv->vendor_unread_count = 0;
+                $conv->save();
+            }
+        } elseif ($currentUserId === (int) $conv->buyer_user_id) {
             $myRole = 'buyer';
             if ($conv->buyer_unread_count > 0) {
                 $conv->buyer_unread_count = 0;

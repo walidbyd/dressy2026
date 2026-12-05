@@ -329,6 +329,18 @@ Route::middleware(['auth:sanctum', 'isUserMobileToken', 'checkAuthUserForApi'])-
         Route::get('conversations/{id}/messages', 'messages');
         Route::post('conversations/{id}/messages', 'sendMessage');
     });
+
+    // Dressy Mobile Mini-Admin API
+    Route::prefix('mobile_admin')->controller(\App\Http\Controllers\Api\V1_0\MobileAdminApiController::class)->group(function () {
+        Route::get('dashboard', 'dashboard');
+        Route::post('orders/{id}/status', 'updateOrderStatus');
+        Route::post('orders/{id}/open_chat', 'openSupportChat');
+        Route::get('users', 'users');
+        Route::get('notification_groups', 'notificationGroups');
+        Route::post('notification_groups', 'saveNotificationGroup');
+        Route::delete('notification_groups/{id}', 'deleteNotificationGroup');
+        Route::post('notifications/send', 'sendBroadcastNotification');
+    });
     Route::get('orders/my-purchases', [\App\Http\Controllers\Api\V1_0\DressyMessagingApiController::class, 'myPurchases']);
     Route::get('orders/my-sales', [\App\Http\Controllers\Api\V1_0\DressyMessagingApiController::class, 'mySales']);
 

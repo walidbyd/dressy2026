@@ -87,6 +87,8 @@ class User extends Authenticatable implements MustVerifyEmail
         'is_show_phone',
         'is_shop_admin',
         'is_city_admin',
+        'can_generate_videos',
+        'is_mobile_admin',
         'user_lat',
         'user_lng',
         'verify_types',

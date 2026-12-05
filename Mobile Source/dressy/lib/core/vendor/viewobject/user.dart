@@ -30,6 +30,8 @@ class User extends PsObject<User> {
       this.isShowPhone,
       this.isShopAdmin,
       this.isCityAdmin,
+      this.canGenerateVideos,
+      this.isMobileAdmin,
       this.userLat,
       this.userLng,
       this.addedDate,
@@ -73,6 +75,8 @@ class User extends PsObject<User> {
   String? isShowPhone;
   String? isShopAdmin;
   String? isCityAdmin;
+  String? canGenerateVideos;
+  String? isMobileAdmin;
   String? userLat;
   String? userLng;
   String? addedDate;
@@ -133,6 +137,8 @@ class User extends PsObject<User> {
         isShowEmail: dynamicData['is_show_email'],
         isShowPhone: dynamicData['is_show_phone'],
         isCityAdmin: dynamicData['is_city_admin'],
+        canGenerateVideos: dynamicData['can_generate_videos']?.toString(),
+        isMobileAdmin: dynamicData['is_mobile_admin']?.toString(),
         userLat: dynamicData['user_lat'],
         userLng: dynamicData['user_lng'],
         addedDate: dynamicData['added_date'],
@@ -182,6 +188,8 @@ class User extends PsObject<User> {
     data['is_show_email'] = object.isShowEmail;
     data['is_show_phone'] = object.isShowPhone;
     data['is_city_admin'] = object.isCityAdmin;
+    data['can_generate_videos'] = object.canGenerateVideos;
+    data['is_mobile_admin'] = object.isMobileAdmin;
     data['user_lat'] = object.userLat;
     data['user_lng'] = object.userLng;
     data['added_date'] = object.addedDate;

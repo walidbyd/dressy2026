@@ -83,7 +83,8 @@ class DressyMessagingApiController extends Controller
             return response()->json(['status' => 'error', 'message' => 'Unauthenticated'], 401);
         }
 
-        $payload = $this->messagingService->getMessages($id, $userId);
+        $asDressySupport = filter_var($request->input('as_dressy_support', $request->query('as_dressy_support', false)), FILTER_VALIDATE_BOOLEAN);
+        $payload = $this->messagingService->getMessages($id, $userId, $asDressySupport);
 
         return response()->json(array_merge(['status' => 'success'], $payload));
     }
@@ -103,11 +104,14 @@ class DressyMessagingApiController extends Controller
             $imageUrl = $filename;
         }
 
+        $asDressySupport = filter_var($request->input('as_dressy_support', $request->query('as_dressy_support', false)), FILTER_VALIDATE_BOOLEAN);
+
         $msg = $this->messagingService->sendChatMessage(
             $id,
             $userId,
             $request->input('message'),
-            $imageUrl ? (string) $imageUrl : null
+            $imageUrl ? (string) $imageUrl : null,
+            $asDressySupport
         );
 
         return response()->json([

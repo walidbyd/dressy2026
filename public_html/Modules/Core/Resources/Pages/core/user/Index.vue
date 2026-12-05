@@ -86,6 +86,20 @@
                     <ps-toggle v-if="rowProps.row.user_is_sys_admin == 1" :disabled="true" :selectedValue="rowProps.row.status == 1 ? true : false"></ps-toggle>
                 </div>
 
+                <div v-if="rowProps.field == 'can_generate_videos'">
+                    <ps-toggle
+                        :selectedValue="rowProps.row.can_generate_videos == 1 || rowProps.row.can_generate_videos === true"
+                        @click="handleMobilePermission(rowProps.row.id, 'can_generate_videos', !(rowProps.row.can_generate_videos == 1 || rowProps.row.can_generate_videos === true))"
+                        toggleOnTheme="bg-primary-500 border-primary-500" />
+                </div>
+
+                <div v-if="rowProps.field == 'is_mobile_admin'">
+                    <ps-toggle
+                        :selectedValue="rowProps.row.is_mobile_admin == 1 || rowProps.row.is_mobile_admin === true"
+                        @click="handleMobilePermission(rowProps.row.id, 'is_mobile_admin', !(rowProps.row.is_mobile_admin == 1 || rowProps.row.is_mobile_admin === true))"
+                        toggleOnTheme="bg-primary-500 border-primary-500" />
+                </div>
+
                 <span  v-if="rowProps.field == 'is_banned'" class="">
                     <ps-button :disabled="!rowProps.row.authorizations.update || rowProps.row.user_is_sys_admin == 1" @click="handleBanUser(rowProps.row.id)" v-if="rowProps.row.is_banned != 1" class="w-16" border="border border-red-500" rounded="rounded" colors="bg-white text-red-500" padding="px-10 py-1" hover="hover:bg-red-500 hover:text-white" focus=""> {{$t('core__be_user_ban')}} </ps-button>
                     <ps-button :disabled="!rowProps.row.authorizations.update || rowProps.row.user_is_sys_admin == 1" v-else class="w-16" border="border border-red-400" rounded="rounded" colors="bg-red-400 text-white" padding="px-10 py-1" hover="" focus="" cursor="cursor-not-allowed"> {{$t('core__be_unban_lbl')}} </ps-button>
@@ -218,6 +232,20 @@ export default defineComponent({
             }
 
         },
+        handleMobilePermission(id, permission, nextValue) {
+            this.$inertia.post(route('admin.mobile_staff.toggle', id), {
+                permission,
+                value: nextValue ? 1 : 0,
+            }, {
+                preserveScroll: true,
+                onSuccess: () => {
+                    this.visible = true;
+                    setTimeout(() => {
+                        this.visible = false;
+                    }, 3000);
+                },
+            });
+        },
         FilterOptionshandle(value) {
             router.post(route('user.screenDisplayUiSetting.store'),
                 {
@@ -235,15 +263,31 @@ export default defineComponent({
         },
     },
     created(){
-        this.columns = this.showCoreAndCustomFieldArr.map(column => {
-            return {
-                action: column.action,
-                field: column.field,
-                label: trans(column.label),
-                sort: column.sort,
-                type: column.type,
-            };
-        });
+        this.columns = [
+            ...this.showCoreAndCustomFieldArr.map(column => {
+                return {
+                    action: column.action,
+                    field: column.field,
+                    label: trans(column.label),
+                    sort: column.sort,
+                    type: column.type,
+                };
+            }),
+            {
+                action: 'Action',
+                field: 'can_generate_videos',
+                label: 'Video Gen',
+                sort: false,
+                type: 'Boolean',
+            },
+            {
+                action: 'Action',
+                field: 'is_mobile_admin',
+                label: 'Mobile Admin',
+                sort: false,
+                type: 'Boolean',
+            },
+        ];
 
         this.colFilterOptions = this.hideShowFieldForFilterArr.map(columnFilterOption => {
             return {

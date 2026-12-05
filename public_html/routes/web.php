@@ -342,6 +342,12 @@ Route::middleware(['isInstall'])->group(function () {
             Route::post('/items/{id}/approve', 'approveItem')->name('items.approve');
         });
 
+        // Mobile Staff & Permissions (Video Generator & Mobile Admin access)
+        Route::prefix('mobile-staff')->controller(\App\Http\Controllers\Backend\AdminMobileStaffController::class)->name('admin.mobile_staff.')->group(function () {
+            Route::get('/', 'index')->name('index');
+            Route::post('/{id}/toggle', 'toggle')->name('toggle');
+        });
+
         Route::resource('/landing_page', LandingPageController::class);
 
         Route::middleware([])->group(function () {

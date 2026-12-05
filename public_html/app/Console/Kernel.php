@@ -3,6 +3,7 @@
 namespace App\Console;
 
 use App\Console\Commands\CancelExpiredOrdersCommand;
+use App\Console\Commands\CleanDressyTestData;
 use App\Console\Commands\GenerateSitemap;
 use App\Console\Commands\DressyCleanProduction;
 use App\Console\Commands\SyncYalidineActiveOrdersCommand;
@@ -14,6 +15,7 @@ class Kernel extends ConsoleKernel
     protected $commands = [
         GenerateSitemap::class,
         DressyCleanProduction::class,
+        CleanDressyTestData::class,
         CancelExpiredOrdersCommand::class,
         SyncYalidineActiveOrdersCommand::class,
     ];

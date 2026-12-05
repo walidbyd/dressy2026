@@ -56,6 +56,10 @@ class PsSharedPreferences {
         shared.getString(PsConst.VALUE_HOLDER__HEADER_TOKEN) ?? '';
     final String _userEmail =
         shared.getString(PsConst.VALUE_HOLDER__USER_EMAIL) ?? '';
+    final String _canGenerateVideos =
+        shared.getString(PsConst.VALUE_HOLDER__CAN_GENERATE_VIDEOS) ?? '0';
+    final String _isMobileAdmin =
+        shared.getString(PsConst.VALUE_HOLDER__IS_MOBILE_ADMIN) ?? '0';
     final String _userPassword =
         shared.getString(PsConst.VALUE_HOLDER__USER_PASSWORD) ?? '';
     final String _isSubLocation =
@@ -500,7 +504,9 @@ class PsSharedPreferences {
         hidePriceSetting: _hidePriceSetting,
         flutterwaveEnabled: _flutterwaveEnabled,
         flutterwavePublicKey: _flutterwavePublicKey,
-        themeComponentAttrChangeCode: _themeComponentAttrChangeCode
+        themeComponentAttrChangeCode: _themeComponentAttrChangeCode,
+        canGenerateVideos: _canGenerateVideos,
+        isMobileAdmin: _isMobileAdmin
         );
 
     _valueController.add(_valueHolder);
@@ -574,6 +580,15 @@ class PsSharedPreferences {
   Future<dynamic> replaceUserInfo(String userEmail, String userPassword) async {
     await shared.setString(PsConst.VALUE_HOLDER__USER_EMAIL, userEmail);
     await shared.setString(PsConst.VALUE_HOLDER__USER_PASSWORD, userPassword);
+    loadValueHolder();
+  }
+
+  Future<dynamic> replaceMobilePermissions(
+      String canGenerateVideos, String isMobileAdmin) async {
+    await shared.setString(
+        PsConst.VALUE_HOLDER__CAN_GENERATE_VIDEOS, canGenerateVideos);
+    await shared.setString(
+        PsConst.VALUE_HOLDER__IS_MOBILE_ADMIN, isMobileAdmin);
     loadValueHolder();
   }
 

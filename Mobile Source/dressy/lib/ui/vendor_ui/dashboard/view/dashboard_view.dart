@@ -19,6 +19,7 @@ import '../../../../config/ps_config.dart';
 import '../../../../config/route/route_paths.dart';
 import '../../../../core/vendor/constant/ps_constants.dart';
 import '../../../../core/vendor/db/common/ps_data_source_manager.dart';
+import '../../../../core/vendor/db/common/ps_shared_preferences.dart';
 import '../../../../core/vendor/provider/add_to_cart/add_to_cart_provider.dart';
 import '../../../../core/vendor/provider/app_info/app_info_provider.dart';
 import '../../../../core/vendor/provider/chat/buyer_chat_history_list_provider.dart';
@@ -416,6 +417,16 @@ class _HomeViewState extends State<DashboardView>
       // Always sync active FCM token when authenticated and listen for token refresh
       if (!Utils.isLoginUserEmpty(psValueHolder)) {
         DressyAnalyticsService.instance.setUserId(psValueHolder?.loginUserId);
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (mounted && !Utils.isLoginUserEmpty(psValueHolder)) {
+            try {
+              Provider.of<UserProvider>(context, listen: false).getUser(
+                psValueHolder!.loginUserId,
+                psValueHolder?.languageCode ?? 'fr',
+              );
+            } catch (_) {}
+          }
+        });
         final NotificationProvider syncNotiProvider = NotificationProvider(
             repo: Provider.of<NotificationRepository>(context, listen: false),
             psValueHolder: psValueHolder);
@@ -480,6 +491,8 @@ class _HomeViewState extends State<DashboardView>
         await fb_auth.FirebaseAuth.instance.signOut();
       } catch (_) {}
       DressyAnalyticsService.instance.setUserId(null);
+      psValueHolder?.canGenerateVideos = '0';
+      psValueHolder?.isMobileAdmin = '0';
       buyerListProvider = null;
       sellerListProvider = null;
       appBarTitle = 'app_name'.tr;
@@ -489,6 +502,7 @@ class _HomeViewState extends State<DashboardView>
         }
         Future<void>.microtask(() async {
           try {
+            await PsSharedPreferences.instance.replaceMobilePermissions('0', '0');
             await deleteTaskProvider.deleteTask();
             await provider.replaceLoginUserId('');
             await provider.replaceLoginUserName('');

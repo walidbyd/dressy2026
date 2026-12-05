@@ -190,6 +190,13 @@
                             Chabit Messages
                         </span>
                     </Link>
+                    <Link :href="route('admin.mobile_staff.index')" class="flex items-center gap-2.5 px-3 py-2 rounded-lg text-sm transition-colors text-secondary-700 dark:text-secondary-300 hover:bg-primary-100 dark:hover:bg-secondary-800"
+                        :class="{ 'bg-primary-500 !text-white font-semibold shadow-sm': route().current('admin.mobile_staff.*') }">
+                        <ps-icon name="users" w="18" h="18" />
+                        <span :class="{ 'inline': sideMenuStore.isFullSideMenu, 'hidden xl:hidden': !sideMenuStore.isFullSideMenu }">
+                            Mobile Staff &amp; Permissions
+                        </span>
+                    </Link>
                 </div>
             </div>
         </div>

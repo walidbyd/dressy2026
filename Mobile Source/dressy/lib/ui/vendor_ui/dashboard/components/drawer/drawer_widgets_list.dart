@@ -164,6 +164,31 @@ class DrawerWidgetState<T extends DrawerWidgetList>
                     );
                   },
                 ),
+              if (ShowcaseAdminGuard.isMobileAdmin(valueHolder, provider))
+                ListTile(
+                  leading: Icon(
+                    Icons.admin_panel_settings_outlined,
+                    size: 22,
+                    color: Utils.isLightMode(context)
+                        ? const Color(0xFFED7768)
+                        : PsColors.achromatic50,
+                  ),
+                  minLeadingWidth: 0,
+                  title: Text(
+                    'mobile_admin__drawer_title'.tr,
+                    style: Theme.of(context).textTheme.titleSmall!.copyWith(
+                          fontWeight: FontWeight.w600,
+                        ),
+                  ),
+                  onTap: () {
+                    Navigator.pop(context);
+                    Navigator.pushNamed(
+                      context,
+                      RoutePaths.mobileAdminDashboard,
+                      arguments: <String, dynamic>{'initialTab': 0},
+                    );
+                  },
+                ),
               ListTile(
                 leading: Icon(Icons.card_giftcard_outlined,
                     size: 22,
